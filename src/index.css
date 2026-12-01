@@ -151,6 +151,7 @@ select {
 }
 
 /* Force Sileo/Sonner toaster to absolute top */
+[data-sileo-viewport],
 [data-sonner-toaster],
 .sileo-toaster {
   z-index: 2147483647 !important;

@@ -46,6 +46,9 @@ pub fn run() {
     
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        // Nota (Beta): La sincronización en la nube permanece deshabilitada mientras
+        // migramos el diseño hacia AWS Serverless (Lambda Free Tier).
+        // Ver `CLOUD_SYNC_BETA.md` y `src-tauri/src/cloud/sync.rs`.
         .manage(app_state)
         .invoke_handler(tauri::generate_handler![
             // Autenticación

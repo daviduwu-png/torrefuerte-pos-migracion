@@ -166,7 +166,7 @@ export default function DatePicker({
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="w-full flex items-center gap-2 px-3 py-2.5 bg-slate-800 border border-slate-700 rounded-lg text-sm text-left focus:ring-2 focus:ring-emerald-500 outline-none transition-all hover:border-slate-500"
+        className="w-full flex items-center gap-2 px-3 py-2 bg-white/5 border border-white/5 rounded-lg text-sm text-left focus:ring-2 focus:ring-emerald-500 outline-none transition-all hover:bg-white/10 hover:border-white/10"
       >
         <Calendar className="w-4 h-4 text-slate-400 flex-shrink-0" />
         <span className={label ? "text-white" : "text-slate-500"}>

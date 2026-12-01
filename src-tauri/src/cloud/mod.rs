@@ -4,6 +4,8 @@ use s3::region::Region;
 use std::fs;
 use std::path::Path;
 
+pub mod sync;
+
 pub async fn upload_backup_to_r2(
     file_path: &Path,
     tipo: &str,          // "auto" | "corte" | "manual"

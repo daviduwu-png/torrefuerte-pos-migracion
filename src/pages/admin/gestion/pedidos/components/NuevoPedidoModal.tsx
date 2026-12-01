@@ -14,7 +14,7 @@ import DatePicker from "../../../../../components/ui/DatePicker";
 import { Producto, api } from "../../../../../api/tauri";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import logoTorre from "../../../../../assets/torre.png";
+import { getPdfLogoBase64 } from "../../../../../utils/pdfLogo";
 
 interface ItemPedido {
   producto: Producto;
@@ -155,15 +155,10 @@ export function NuevoPedidoModal({
       const doc = new jsPDF();
 
       try {
-        const response = await fetch(logoTorre);
-        const blob = await response.blob();
-        const base64 = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onloadend = () => resolve(reader.result as string);
-          reader.onerror = reject;
-          reader.readAsDataURL(blob);
-        });
-        doc.addImage(base64, "PNG", 14, 10, 40, 40);
+        const logoBase64 = await getPdfLogoBase64();
+        if (logoBase64) {
+          doc.addImage(logoBase64, "PNG", 14, 10, 40, 40);
+        }
       } catch (e) {
         console.warn("No se pudo cargar el logo:", e);
       }

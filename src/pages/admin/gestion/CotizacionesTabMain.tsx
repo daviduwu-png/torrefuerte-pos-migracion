@@ -11,7 +11,7 @@ import {
 import { notify } from "../../../utils/sileo";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import logoTorre from "../../../assets/torre.png";
+import { getPdfLogoBase64 } from "../../../utils/pdfLogo";
 import { api } from "../../../api/tauri";
 import { useClientes } from "./clientes/hooks/useClientes";
 
@@ -72,17 +72,6 @@ export default function CotizacionesTab() {
     return () => window.removeEventListener("cambiarTabGestion", checkLocalStorage);
   }, [cargarCotizacion]);
 
-  const getBase64Image = async (url: string) => {
-    const response = await fetch(url);
-    const blob = await response.blob();
-    return new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onloadend = () => resolve(reader.result as string);
-      reader.onerror = reject;
-      reader.readAsDataURL(blob);
-    });
-  };
-
   const handleGuardarYGenerar = async () => {
     if (items.length === 0) {
       notify.warning({
@@ -129,8 +118,10 @@ export default function CotizacionesTab() {
       const doc = new jsPDF();
 
       try {
-        const logoBase64 = await getBase64Image(logoTorre);
-        doc.addImage(logoBase64, "PNG", 14, 10, 40, 40);
+        const logoBase64 = await getPdfLogoBase64();
+        if (logoBase64) {
+          doc.addImage(logoBase64, "PNG", 14, 10, 40, 40);
+        }
       } catch (e) {
         console.warn("No se pudo cargar el logo:", e);
       }

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Monitor, Moon, Sun, Save, RefreshCw } from "lucide-react";
+import { Monitor, Moon, Sun, Save, RefreshCw, Cloud } from "lucide-react";
 import { api } from "../../../api/tauri";
 import { notify } from "../../../utils/sileo";
 import { Select } from "../../../components/ui/Select";
@@ -40,6 +40,8 @@ export function SistemaConfig() {
         sistema_logo: logoBase64,
         sistema_moneda: moneda,
         sistema_iva: iva,
+        // Sincronización en la nube deshabilitada en Beta (ver CLOUD_SYNC_BETA.md)
+        CLOUD_SYNC_ENABLED: "0",
       };
       const res = await api.guardarConfiguracion(configToSave);
       if (res.success) {
@@ -106,9 +108,13 @@ export function SistemaConfig() {
               <span className="text-xs font-semibold">Modo Oscuro</span>
             </button>
             <button 
-              onClick={() => setTema("light")}
-              className={`flex-1 flex flex-col items-center gap-2 p-3 rounded-lg border-2 transition-colors ${tema === "light" ? "border-blue-500 bg-blue-500/10 text-blue-400" : "border-transparent bg-slate-800 hover:bg-slate-700 text-slate-400"}`}
+              type="button"
+              disabled
+              className="relative flex-1 flex flex-col items-center gap-2 p-3 rounded-lg border-2 border-transparent bg-slate-800/50 text-slate-500 opacity-60 cursor-not-allowed"
             >
+              <div className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded text-[8px] font-bold bg-amber-500/20 text-amber-500 border border-amber-500/30 uppercase">
+                En Desarrollo
+              </div>
               <Sun size={24} />
               <span className="text-xs font-semibold">Modo Claro</span>
             </button>
@@ -143,6 +149,34 @@ export function SistemaConfig() {
                 )}
               </div>
             </div>
+          </div>
+        </div>
+
+        {/* Módulo Beta: Nube (AWS Serverless - Deshabilitado temporalmente) */}
+        <div className="bg-slate-800/50 p-4 rounded-xl border border-slate-700/50 md:col-span-2 lg:col-span-1 flex flex-col">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-sm font-bold text-slate-200 flex items-center gap-2">
+              <Cloud size={18} className="text-blue-400" /> Nube Multi-Sucursal
+            </h3>
+            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30 uppercase">
+              Beta · Próximamente
+            </span>
+          </div>
+          <div className="flex flex-col p-4 bg-slate-900/70 rounded-lg border border-slate-700/80 flex-1 opacity-75">
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-sm font-bold text-slate-300">Sincronización en la Nube</p>
+              <button
+                type="button"
+                disabled
+                title="Función en Beta: actualmente deshabilitada para priorizar la operación local"
+                className="relative inline-flex h-7 w-12 items-center rounded-full shrink-0 border-2 border-transparent bg-slate-700 cursor-not-allowed opacity-60"
+              >
+                <span className="inline-block h-5 w-5 transform rounded-full bg-slate-300 translate-x-0" />
+              </button>
+            </div>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              Esta función está en fase <span className="text-amber-400 font-semibold">Beta</span> y se encuentra desactivada mientras migramos la arquitectura a <span className="text-slate-300 font-medium">AWS Serverless (Lambda)</span>. Tu aplicación opera 100% local y tus respaldos en Cloudflare R2 siguen funcionando con normalidad.
+            </p>
           </div>
         </div>
 

@@ -2,6 +2,8 @@ use rusqlite::{Connection, Result};
 use std::path::PathBuf;
 use std::sync::Mutex;
 
+pub mod migrations;
+
 pub struct Database {
     pub conn: Mutex<Connection>,
 }
@@ -26,6 +28,7 @@ impl Database {
     pub fn init_tables(&self) -> Result<()> {
         let conn = self.conn.lock().unwrap();
         
+        // 1. Crear las tablas base si no existen
         conn.execute_batch(
             r#"
             -- ============================================
@@ -298,6 +301,19 @@ impl Database {
                 valor TEXT NOT NULL
             );
 
+            -- 17. Tabla de Sincronización (Sync Queue) para Offline-First
+            CREATE TABLE IF NOT EXISTS sync_queue (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                tabla TEXT NOT NULL,          -- ej. 'producto', 'ticket'
+                registro_id TEXT NOT NULL,    -- el UUID del registro modificado
+                accion TEXT NOT NULL          -- 'INSERT', 'UPDATE', 'DELETE'
+                CHECK(accion IN ('INSERT', 'UPDATE', 'DELETE')),
+                estado TEXT NOT NULL DEFAULT 'PENDIENTE'
+                CHECK(estado IN ('PENDIENTE', 'SINCRONIZADO', 'ERROR')),
+                fecha DATETIME DEFAULT CURRENT_TIMESTAMP
+            );
+
+
             -- DATOS INICIALES
             INSERT OR IGNORE INTO categoria (nombre) VALUES 
                 ('FERRETERIA'),
@@ -316,11 +332,17 @@ impl Database {
                 ('ticket_direccion_2', ''),
                 ('ticket_direccion_3', ''),
                 ('ticket_mensaje', 'Gracias por su compra'),
-                ('sistema_tema', 'dark');
+                ('sistema_tema', 'dark'),
+                ('SYNC_API_KEY', ''),
+                ('LAST_SYNC_EVENT_ID', '0'),
+                ('CLOUD_SYNC_ENABLED', '0');
             "#
         )?;
         
-        // --- MIGRACIONES ---
+        // --- 2. Ejecutar migración mayor de UUIDs (crea sync_uuid y triggers) ---
+        migrations::run_migrations(&conn)?;
+
+        // --- MIGRACIONES MENORES ---
         // Sanitizar datos históricos de check constraints y desactivar FK temporalmente para que los ALTER TABLE nunca fallen por datos previos
         let _ = conn.execute_batch("
             PRAGMA foreign_keys = OFF;
