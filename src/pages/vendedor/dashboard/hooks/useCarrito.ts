@@ -85,13 +85,6 @@ export function useCarrito(): UseCarritoReturn {
       showCancelButton: true,
       confirmButtonText: "Aplicar",
       cancelButtonText: "Cancelar",
-      background: "#0f172a",
-      color: "#fff",
-      confirmButtonColor: "#3b82f6",
-      cancelButtonColor: "#64748b",
-      customClass: {
-        input: "bg-slate-700 text-white border-slate-600 focus:ring-blue-500",
-      },
       inputValidator: (value) => {
         if (!value || parseFloat(value) < 0) {
           return "El precio no puede ser negativo";
@@ -117,15 +110,13 @@ export function useCarrito(): UseCarritoReturn {
         icon: "success",
         title: "Precio Actualizado",
         html: `
-          <div style="background: #ffffff10; padding: 15px; border-radius: 10px; margin-top: 10px;">
-             <p style="color: #94a3b8; font-size: 0.9em; margin: 0;">Nuevo precio establecido:</p>
-             <p style="color: #34d399; font-size: 1.5em; font-weight: bold; margin: 0;">$${precioFinal.toFixed(2)}</p>
+          <div style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); padding: 14px; border-radius: 12px; margin-top: 10px;">
+             <p style="color: #a0a0b2; font-size: 0.85em; margin: 0;">Nuevo precio establecido:</p>
+             <p style="color: #34d399; font-size: 1.5em; font-weight: 800; margin: 4px 0 0 0;">$${precioFinal.toFixed(2)}</p>
           </div>
         `,
         timer: 1500,
         showConfirmButton: false,
-        background: "#0f172a",
-        color: "#fff",
       });
     }
   }, []);

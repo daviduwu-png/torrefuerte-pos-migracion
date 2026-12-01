@@ -30,95 +30,104 @@ export function ProductosTable({
     return (
         <>
             {/* Table Area */}
-            <div className="flex-1 overflow-auto relative">
+            <div className="flex-1 overflow-auto relative custom-scrollbar">
                 {loading && (
-                    <div className="absolute inset-0 bg-slate-900/80 z-20 flex flex-col items-center justify-center ">
-                        <Loader2 className="w-12 h-12 text-amber-500 animate-spin mb-4" />
-                        <p className="text-white font-medium">Cargando inventario...</p>
+                    <div className="absolute inset-0 bg-[#0E0E15]/85 z-20 flex flex-col items-center justify-center gap-3">
+                        <Loader2 className="w-10 h-10 text-violet-500 animate-spin" />
+                        <p className="text-slate-300 text-sm font-medium">Cargando inventario...</p>
                     </div>
                 )}
 
                 <table className="w-full">
-                    <thead className="bg-slate-800/80 sticky top-0 z-10 ">
+                    <thead className="bg-[#0A0A10] sticky top-0 z-10 border-b border-white/[0.08]">
                         <tr>
-                            <th className="text-left py-2 xl:py-3 px-2 xl:px-4 text-xs font-bold text-slate-400 uppercase whitespace-nowrap">
+                            <th className="text-left py-3 px-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap">
                                 Código / ID
                             </th>
-                            <th className="text-left py-2 xl:py-3 px-2 xl:px-4 text-xs font-bold text-slate-400 uppercase whitespace-nowrap min-w-[160px] xl:min-w-[200px]">
+                            <th className="text-left py-3 px-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap min-w-[160px] xl:min-w-[200px]">
                                 Producto
                             </th>
-                            <th className="text-left py-2 xl:py-3 px-2 xl:px-4 text-xs font-bold text-slate-400 uppercase whitespace-nowrap">
+                            <th className="hidden md:table-cell text-left py-3 px-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap">
                                 Marca
                             </th>
-                            <th className="text-left py-2 xl:py-3 px-2 xl:px-4 text-xs font-bold text-slate-400 uppercase whitespace-nowrap">
+                            <th className="hidden xl:table-cell text-left py-3 px-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap">
                                 Proveed.
                             </th>
-                            <th className="text-right py-2 xl:py-3 px-2 xl:px-4 text-xs font-bold text-slate-400 uppercase whitespace-nowrap">
+                            <th className="text-right py-3 px-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap">
                                 Stock
                             </th>
-                            <th className="text-right py-2 xl:py-3 px-2 xl:px-4 text-xs font-bold text-slate-400 uppercase whitespace-nowrap">
+                            <th className="text-right py-3 px-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap">
                                 Precio
                             </th>
-                            <th className="text-center py-2 xl:py-3 px-2 xl:px-4 text-xs font-bold text-slate-400 uppercase w-16 xl:w-20 whitespace-nowrap" />
+                            <th className="text-center py-3 px-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider w-20 whitespace-nowrap" />
                         </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800">
+                    <tbody className="divide-y divide-white/[0.06]">
                         {productos.length > 0 ? (
                             productos.map((prod) => (
                                 <tr
                                     key={prod.id}
-                                    className="hover:bg-slate-800/40 transition-colors group"
+                                    className="hover:bg-white/[0.04] transition-colors group"
                                 >
-                                    <td className="py-2 xl:py-3 px-2 xl:px-4 whitespace-nowrap">
-                                        <div className="flex flex-col">
-                                            <span className="text-amber-500 font-mono text-sm font-bold">
+                                    <td className="py-2.5 px-3 whitespace-nowrap">
+                                        <div className="flex flex-col gap-0.5">
+                                            <span className="text-amber-400 font-mono text-xs font-bold">
                                                 {prod.codigo_interno || prod.codigo_barras || "S/C"}
                                             </span>
-                                            <span className="text-slate-500 text-xs font-mono">
+                                            <span className="text-slate-600 text-[10px] font-mono">
                                                 ID:{prod.id}
                                             </span>
                                         </div>
                                     </td>
-                                    <td className="py-2 xl:py-3 px-2 xl:px-4 text-white text-sm font-medium">
-                                        <div className="line-clamp-2">{prod.nombre}</div>
+                                    <td className="py-2.5 px-3 text-white text-sm font-medium max-w-[260px]">
+                                        <div className="line-clamp-2 leading-tight">{prod.nombre}</div>
                                         {prod.descripcion && prod.descripcion !== prod.nombre && (
-                                            <p className="text-slate-500 text-xs mt-0.5 truncate max-w-[200px] xl:max-w-[250px]">
+                                            <p className="text-slate-500 text-[11px] mt-0.5 truncate">
                                                 {prod.descripcion}
                                             </p>
                                         )}
                                     </td>
-                                    <td className="py-2 xl:py-3 px-2 xl:px-4 text-slate-300 text-sm whitespace-nowrap">
-                                        <span className="px-2 py-1 rounded bg-slate-800 text-xs">
-                                            {prod.marca}
-                                        </span>
+                                    <td className="hidden md:table-cell py-2.5 px-3 whitespace-nowrap">
+                                        {prod.marca ? (
+                                            <span className="px-2 py-0.5 rounded-md bg-[#14141E] border border-white/[0.08] text-slate-300 text-xs font-medium">
+                                                {prod.marca}
+                                            </span>
+                                        ) : (
+                                            <span className="text-slate-600 text-xs">—</span>
+                                        )}
                                     </td>
-                                    <td className="py-2 xl:py-3 px-2 xl:px-4 text-slate-400 text-sm whitespace-nowrap">
-                                        {prod.proveedor}
+                                    <td className="hidden xl:table-cell py-2.5 px-3 text-slate-400 text-xs whitespace-nowrap">
+                                        {prod.proveedor || "—"}
                                     </td>
                                     <td
-                                        className={`py-2 xl:py-3 px-2 xl:px-4 text-right text-sm font-bold whitespace-nowrap ${prod.stock <= 5 ? "text-red-400" : "text-slate-300"
-                                            }`}
+                                        className={`py-2.5 px-3 text-right text-sm font-bold whitespace-nowrap tabular-nums ${
+                                            prod.stock <= 0
+                                                ? "text-rose-400"
+                                                : prod.stock <= 5
+                                                  ? "text-amber-400"
+                                                  : "text-slate-200"
+                                        }`}
                                     >
                                         {prod.stock}
                                     </td>
-                                    <td className="py-2 xl:py-3 px-2 xl:px-4 text-right text-emerald-400 text-sm font-bold whitespace-nowrap">
+                                    <td className="py-2.5 px-3 text-right text-emerald-400 text-sm font-bold whitespace-nowrap tabular-nums">
                                         ${prod.precio_venta.toFixed(2)}
                                     </td>
-                                    <td className="py-2 xl:py-3 px-2 xl:px-4 whitespace-nowrap">
-                                        <div className="flex items-center justify-end gap-1">
+                                    <td className="py-2.5 px-3 whitespace-nowrap">
+                                        <div className="flex items-center justify-end gap-1.5">
                                             <button
                                                 onClick={() => onEdit(prod)}
-                                                className="p-1.5 text-blue-400 hover:bg-blue-500/10 rounded-lg"
+                                                className="p-1.5 text-sky-400 bg-sky-500/12 hover:bg-sky-500/25 border border-sky-500/30 rounded-lg transition-colors"
                                                 title="Editar"
                                             >
-                                                <Edit className="w-4 h-4" />
+                                                <Edit className="w-3.5 h-3.5" />
                                             </button>
                                             <button
                                                 onClick={() => onDelete(prod.id)}
-                                                className="p-1.5 text-red-400 hover:bg-red-500/10 rounded-lg"
+                                                className="p-1.5 text-rose-400 bg-rose-500/12 hover:bg-rose-500/25 border border-rose-500/30 rounded-lg transition-colors"
                                                 title="Eliminar"
                                             >
-                                                <Trash2 className="w-4 h-4" />
+                                                <Trash2 className="w-3.5 h-3.5" />
                                             </button>
                                         </div>
                                     </td>
@@ -126,9 +135,9 @@ export function ProductosTable({
                             ))
                         ) : (
                             <tr>
-                                <td colSpan={7} className="py-12 text-center text-slate-500">
-                                    <Search className="w-12 h-12 mx-auto mb-3 opacity-20" />
-                                    <p>No se encontraron productos con los filtros actuales.</p>
+                                <td colSpan={7} className="py-16 text-center text-slate-500">
+                                    <Search className="w-10 h-10 mx-auto mb-3 text-slate-700" />
+                                    <p className="text-sm">No se encontraron productos con los filtros actuales.</p>
                                 </td>
                             </tr>
                         )}
@@ -137,17 +146,18 @@ export function ProductosTable({
             </div>
 
             {/* Pagination Footer */}
-            <div className="p-3 border-t border-slate-800 bg-slate-900 flex items-center justify-between">
-                <div className="text-xs text-slate-400">
-                    Página {currentPage} de {totalPages}
+            <div className="px-4 py-2.5 border-t border-white/[0.08] bg-[#0A0A10] flex items-center justify-between shrink-0">
+                <div className="text-xs text-slate-500">
+                    Página <span className="text-white font-bold">{currentPage}</span> de{" "}
+                    <span className="text-white font-bold">{Math.max(1, totalPages)}</span>
                 </div>
-                <div className="flex gap-1">
+                <div className="flex items-center gap-1">
                     <button
                         onClick={() => onGoToPage(currentPage - 1)}
                         disabled={currentPage === 1}
-                        className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 disabled:opacity-30 disabled:hover:bg-transparent"
+                        className="p-1.5 rounded-lg hover:bg-white/[0.06] text-slate-400 hover:text-white disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
                     >
-                        <ChevronLeft className="w-5 h-5" />
+                        <ChevronLeft className="w-4 h-4" />
                     </button>
 
                     {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
@@ -167,10 +177,11 @@ export function ProductosTable({
                             <button
                                 key={pageNum}
                                 onClick={() => onGoToPage(pageNum)}
-                                className={`w-8 h-8 rounded-lg text-xs font-bold transition-colors ${currentPage === pageNum
-                                        ? "bg-amber-500 text-slate-900"
-                                        : "bg-slate-800 text-slate-400 hover:text-white hover:bg-slate-700"
-                                    }`}
+                                className={`w-8 h-8 rounded-lg text-xs font-bold transition-colors ${
+                                    currentPage === pageNum
+                                        ? "bg-violet-600 text-white border border-violet-400/30 shadow-sm"
+                                        : "bg-[#14141E] text-slate-400 hover:text-white hover:bg-white/[0.08] border border-white/[0.06]"
+                                }`}
                             >
                                 {pageNum}
                             </button>
@@ -179,10 +190,10 @@ export function ProductosTable({
 
                     <button
                         onClick={() => onGoToPage(currentPage + 1)}
-                        disabled={currentPage === totalPages}
-                        className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 disabled:opacity-30 disabled:hover:bg-transparent"
+                        disabled={currentPage >= totalPages}
+                        className="p-1.5 rounded-lg hover:bg-white/[0.06] text-slate-400 hover:text-white disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
                     >
-                        <ChevronRight className="w-5 h-5" />
+                        <ChevronRight className="w-4 h-4" />
                     </button>
                 </div>
             </div>

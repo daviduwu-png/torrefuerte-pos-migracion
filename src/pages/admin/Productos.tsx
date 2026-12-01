@@ -22,30 +22,30 @@ export default function Productos() {
   }, [mode]);
 
   const switchContent = (
-    <div className="flex items-center p-1 bg-slate-900/80 border border-white/5 rounded-xl shadow-lg ml-2">
+    <div className="bg-[#0A0A10] p-1 rounded-xl border border-white/10 flex items-center gap-1 ml-2">
       <button
         onClick={() => handleModeChange("gestion")}
-        className={`flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-bold transition-all duration-300 ${
+        className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
           mode === "gestion"
-            ? "bg-amber-500 text-slate-900 shadow-sm shadow-amber-900/20"
-            : "text-slate-400 hover:text-slate-200 hover:bg-white/5"
+            ? "bg-violet-600 text-white shadow-sm"
+            : "text-slate-400 hover:text-white hover:bg-white/[0.05]"
         }`}
       >
-        <Settings2 className="w-4 h-4" />
+        <Settings2 className="w-3.5 h-3.5" />
         Gestión
       </button>
       <button
         onClick={() => handleModeChange("catalogo")}
-        className={`flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-bold transition-all duration-300 ${
+        className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
           mode === "catalogo"
-            ? "bg-indigo-600 text-white shadow-sm shadow-indigo-900/20"
-            : "text-slate-400 hover:text-slate-200 hover:bg-white/5"
+            ? "bg-white text-[#08080C] shadow-sm"
+            : "text-slate-400 hover:text-white hover:bg-white/[0.05]"
         }`}
       >
-        <BookOpen className="w-4 h-4" />
+        <BookOpen className="w-3.5 h-3.5" />
         Facturables
         {pendingChangesCount > 0 && (
-          <span className="ml-1 px-1.5 py-0.5 bg-violet-500 text-white text-[9px] font-black rounded-full shadow-sm shadow-violet-900/20">
+          <span className="ml-0.5 px-1.5 py-0.5 bg-violet-600 text-white text-[10px] font-bold rounded-full leading-none">
             {pendingChangesCount}
           </span>
         )}
@@ -56,7 +56,6 @@ export default function Productos() {
   return (
     <div className="flex-1 flex flex-col min-h-0 relative overflow-hidden">
       {portalTarget && createPortal(switchContent, portalTarget)}
-      <div className="absolute top-0 right-0 w-64 h-64 bg-white/[0.02] rounded-full blur-3xl pointer-events-none -mr-32 -mt-32" />
       <div className={mode === "gestion" ? "contents" : "hidden"}>
         <GestionProductos />
       </div>

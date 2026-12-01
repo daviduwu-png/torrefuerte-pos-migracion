@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
-import { Box, X, Check, Loader2 } from "lucide-react";
+import { Box, Check, Loader2 } from "lucide-react";
 import { Categoria, api } from "../../../../api/tauri";
+import { Modal } from "../../../../components/ui/Modal";
 import { Producto, ProductoInput } from "../types";
 import { ProductoForm } from "./ProductoForm";
 
@@ -120,69 +121,24 @@ export function ProductoModal({
     );
 
   return (
-    <div
-      onClick={handleClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="bg-slate-900 w-full max-w-4xl rounded-2xl shadow-2xl border border-slate-700/50 overflow-hidden max-h-[90vh] flex flex-col"
-      >
-        {/* Header */}
-        <div className="px-6 py-4 bg-slate-900 border-b border-slate-800 flex justify-between items-center flex-shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-blue-500/20 flex items-center justify-center">
-              <Box className="w-6 h-6 text-blue-400" />
-            </div>
-            <div>
-              <h2 className="text-xl font-bold text-white">
-                {productoEditando ? "Editar Producto" : "Nuevo Producto"}
-              </h2>
-              <p className="text-slate-400 text-xs">
-                Información del inventario
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={handleClose}
-            className="text-slate-400 hover:text-white transition-colors"
-          >
-            <X className="w-6 h-6" />
-          </button>
+    <Modal
+      open={open}
+      onClose={handleClose}
+      size="4xl"
+      title={productoEditando ? "Editar Producto" : "Nuevo Producto"}
+      subtitle="Información del inventario"
+      icon={
+        <div className="w-10 h-10 rounded-xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center">
+          <Box className="w-5 h-5 text-violet-400" />
         </div>
-
-        {/* Body */}
-        <div className="p-6 overflow-y-auto custom-scrollbar flex-1 bg-slate-900/50">
-          <form id="productForm" onSubmit={handleSubmit}>
-            <ProductoForm
-              formData={formData}
-              onChange={onFormChange}
-              categorias={categorias}
-              marcas={marcas}
-              proveedores={proveedores}
-              customMarca={customMarca}
-              customProveedor={customProveedor}
-              nuevaMarca={nuevaMarca}
-              nuevoProveedor={nuevoProveedor}
-              onToggleCustomMarca={() => setCustomMarca((v) => !v)}
-              onToggleCustomProveedor={() => setCustomProveedor((v) => !v)}
-              onNuevaMarcaChange={setNuevaMarca}
-              onNuevoProveedorChange={setNuevoProveedor}
-              calcularIva={calcularIva}
-              onToggleIva={handleToggleIva}
-              precioCompraBase={precioCompraBase}
-              onPrecioCompraBaseChange={handlePrecioBaseChange}
-              globalIva={ivaGlobal}
-            />
-          </form>
-        </div>
-
-        {/* Footer */}
-        <div className="px-6 py-4 bg-slate-900 border-t border-slate-800 flex justify-end gap-3 flex-shrink-0">
+      }
+      bodyClassName="p-6 bg-[#0E0E15]"
+      footer={
+        <>
           <button
             type="button"
             onClick={handleClose}
-            className="px-6 py-2.5 rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-white font-medium transition-colors"
+            className="px-5 py-2.5 rounded-xl bg-[#14141E] hover:bg-white/[0.08] border border-white/10 text-slate-200 hover:text-white text-sm font-semibold transition-colors"
           >
             Cancelar
           </button>
@@ -190,17 +146,40 @@ export function ProductoModal({
             type="submit"
             form="productForm"
             disabled={saving}
-            className="px-6 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-lg shadow-blue-900/20 flex items-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-6 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 active:bg-violet-700 text-white border border-violet-400/30 text-sm font-bold flex items-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
           >
             {saving ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
+              <Loader2 className="w-4 h-4 animate-spin" />
             ) : (
-              <Check className="w-5 h-5" />
+              <Check className="w-4 h-4" />
             )}
             Guardar Cambios
           </button>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    >
+      <form id="productForm" onSubmit={handleSubmit}>
+        <ProductoForm
+          formData={formData}
+          onChange={onFormChange}
+          categorias={categorias}
+          marcas={marcas}
+          proveedores={proveedores}
+          customMarca={customMarca}
+          customProveedor={customProveedor}
+          nuevaMarca={nuevaMarca}
+          nuevoProveedor={nuevoProveedor}
+          onToggleCustomMarca={() => setCustomMarca((v) => !v)}
+          onToggleCustomProveedor={() => setCustomProveedor((v) => !v)}
+          onNuevaMarcaChange={setNuevaMarca}
+          onNuevoProveedorChange={setNuevoProveedor}
+          calcularIva={calcularIva}
+          onToggleIva={handleToggleIva}
+          precioCompraBase={precioCompraBase}
+          onPrecioCompraBaseChange={handlePrecioBaseChange}
+          globalIva={ivaGlobal}
+        />
+      </form>
+    </Modal>
   );
 }

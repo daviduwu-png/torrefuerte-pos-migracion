@@ -279,9 +279,21 @@ export const api = {
   imprimirTicket: async (
     ticketId: number,
     impresora?: string,
+    abrirCaja: boolean = false,
   ): Promise<ApiResponse<void>> => {
     const target = impresora ?? localStorage.getItem("printer_tickets") ?? undefined;
-    return invoke("imprimir_ticket", { ticketId, impresora: target === "auto" ? undefined : target });
+    return invoke("imprimir_ticket", {
+      ticketId,
+      impresora: target === "auto" ? undefined : target,
+      abrirCaja,
+    });
+  },
+
+  abrirCajaRegistradora: async (impresora?: string): Promise<ApiResponse<void>> => {
+    const target = impresora ?? localStorage.getItem("printer_tickets") ?? undefined;
+    return invoke("abrir_caja_registradora", {
+      impresora: target === "auto" ? undefined : target,
+    });
   },
 
   imprimirCorte: async (

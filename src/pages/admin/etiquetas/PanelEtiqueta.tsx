@@ -112,16 +112,18 @@ export function PanelEtiqueta({
       </div>
 
       {/* Nombre del producto */}
-      <div className="text-center">
-        <p className="text-slate-200 font-semibold text-sm truncate">
+      <div className="bg-[#0A0A10] border border-white/[0.06] rounded-xl px-3.5 py-2.5 text-center">
+        <p className="text-white font-semibold text-sm line-clamp-2 leading-snug">
           {producto.nombre}
         </p>
-        <p className="text-slate-500 text-xs">ID #{producto.id}</p>
+        <p className="text-slate-500 text-[11px] font-mono mt-0.5">
+          ID #{producto.id}
+        </p>
       </div>
 
       {/* Input código */}
-      <div>
-        <label className="block text-xs text-slate-400 mb-1">
+      <div className="space-y-1.5">
+        <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
           Código de barras
         </label>
         <div className="flex gap-2">
@@ -130,36 +132,41 @@ export function PanelEtiqueta({
             onChange={(e) => setCodigo(e.target.value)}
             readOnly={tieneCodigo}
             placeholder="EAN-13 o código propio"
-            className={`flex-1 glass-input rounded-lg px-3 py-2 text-sm font-mono ${tieneCodigo ? "opacity-60 cursor-not-allowed bg-slate-800/50" : ""}`}
+            className={`flex-1 min-w-0 glass-input bg-[#0A0A10] border border-white/10 rounded-xl px-3 py-2 text-xs font-mono text-white placeholder-slate-500 focus:border-violet-500 outline-none transition-colors ${
+              tieneCodigo ? "opacity-70 cursor-not-allowed bg-[#14141E]" : ""
+            }`}
           />
           {!tieneCodigo && (
             <button
+              type="button"
               onClick={() => setCodigo(codigoGenerado)}
               title="Generar EAN-13 interno"
-              className="px-3 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-300 text-xs transition-colors"
+              className="px-3 py-2 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 text-violet-300 border border-violet-500/30 text-xs font-bold transition-colors shrink-0"
             >
               Auto
             </button>
           )}
         </div>
         {tieneCodigo ? (
-          <p className="text-slate-400 text-xs mt-1 italic">
-            El código de barras ya está asignado.
+          <p className="text-emerald-400/90 text-xs flex items-center gap-1.5 pt-0.5">
+            <CheckCircle size={13} className="shrink-0" /> Código de barras
+            vinculado
           </p>
         ) : (
           <>
             {esEan13 && !ean13Ok && (
-              <p className="text-amber-400 text-xs mt-1 flex items-center gap-1">
-                <AlertTriangle size={14} /> Dígito verificador incorrecto
+              <p className="text-amber-400 text-xs flex items-center gap-1.5 pt-0.5">
+                <AlertTriangle size={13} className="shrink-0" /> Dígito
+                verificador incorrecto
               </p>
             )}
             {esEan13 && ean13Ok && (
-              <p className="text-emerald-400 text-xs mt-1 flex items-center gap-1">
-                <CheckCircle size={14} /> EAN-13 válido
+              <p className="text-emerald-400 text-xs flex items-center gap-1.5 pt-0.5">
+                <CheckCircle size={13} className="shrink-0" /> EAN-13 válido
               </p>
             )}
             {!esEan13 && codigoValido && (
-              <p className="text-sky-400 text-xs mt-1">
+              <p className="text-sky-400 text-xs pt-0.5">
                 Código personalizado (Code128)
               </p>
             )}
@@ -168,55 +175,56 @@ export function PanelEtiqueta({
       </div>
 
       {/* Controles de Impresión */}
-      <div className="flex gap-4">
-        {/* Copias */}
-        <div className="flex-1">
-          <label className="block text-xs text-slate-400 mb-1">
+      <div className="space-y-2">
+        <div className="bg-[#0A0A10] border border-white/[0.08] rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-3">
+          <span className="text-xs font-semibold text-slate-300">
             Copias a imprimir
-          </label>
-          <div className="flex items-center gap-3">
+          </span>
+          <div className="flex items-center gap-2.5">
             <button
+              type="button"
               onClick={() => setCopias((c) => Math.max(1, c - 1))}
-              className="w-8 h-8 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 flex items-center justify-center transition-colors"
+              className="w-8 h-8 rounded-lg bg-[#14141E] hover:bg-white/[0.08] border border-white/10 text-slate-200 flex items-center justify-center transition-colors"
             >
-              <Minus size={16} />
+              <Minus size={14} />
             </button>
-            <span className="text-white font-bold text-lg w-6 text-center">
+            <span className="text-white font-bold text-base w-6 text-center tabular-nums">
               {copias}
             </span>
             <button
+              type="button"
               onClick={() => setCopias((c) => Math.min(20, c + 1))}
-              className="w-8 h-8 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 flex items-center justify-center transition-colors"
+              className="w-8 h-8 rounded-lg bg-[#14141E] hover:bg-white/[0.08] border border-white/10 text-slate-200 flex items-center justify-center transition-colors"
             >
-              <Plus size={16} />
+              <Plus size={14} />
             </button>
           </div>
         </div>
 
-        <div className="flex-1 flex flex-col justify-end pb-1">
-          <p className="text-xs text-slate-500 italic">
-            La impresora se gestiona en Configuración.
-          </p>
-        </div>
+        <p className="text-[11px] text-slate-500 px-1">
+          La impresora de etiquetas se gestiona en Configuración.
+        </p>
       </div>
 
       {/* Acciones */}
       <div className="flex gap-2 pt-1">
         {!tieneCodigo && (
           <button
+            type="button"
             onClick={handleAsignar}
             disabled={guardando || !codigoValido}
-            className="flex-1 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-40 text-white text-sm font-medium transition-colors flex items-center justify-center gap-2"
+            className="flex-1 py-2.5 px-3 rounded-xl bg-violet-600 hover:bg-violet-500 active:bg-violet-700 disabled:opacity-40 disabled:cursor-not-allowed text-white border border-violet-400/30 text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-sm"
           >
-            <Save size={16} /> {guardando ? "Guardando…" : "Asignar"}
+            <Save size={15} /> {guardando ? "Guardando…" : "Asignar"}
           </button>
         )}
         <button
+          type="button"
           onClick={handleImprimir}
           disabled={imprimiendo || !codigoValido}
-          className="flex-1 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white text-sm font-medium transition-colors flex items-center justify-center gap-2"
+          className="flex-1 py-2.5 px-3 rounded-xl bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed text-[#08080C] text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-sm"
         >
-          <Printer size={16} /> {imprimiendo ? "Imprimiendo…" : "Imprimir"}
+          <Printer size={15} /> {imprimiendo ? "Imprimiendo…" : "Imprimir"}
         </button>
       </div>
     </div>

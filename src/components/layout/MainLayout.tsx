@@ -19,6 +19,7 @@ import {
   Users,
   Truck,
   Settings,
+  Menu,
 } from "lucide-react";
 
 interface MainLayoutProps {
@@ -26,117 +27,100 @@ interface MainLayoutProps {
 }
 
 const getPageInfo = (pathname: string) => {
-  // Admin Routes
   if (pathname.includes("/admin/dashboard"))
     return {
       title: "Dashboard",
       subtitle: "Resumen General",
       icon: LayoutDashboard,
-      color: "blue",
     };
   if (pathname.includes("/admin/productos"))
     return {
-      title: "Catálogo",
-      subtitle: "Gestión de Inventario",
+      title: "Productos",
+      subtitle: "Catálogo e Inventario",
       icon: Package,
-      color: "amber",
     };
   if (pathname.includes("/admin/ventas"))
     return {
       title: "Ventas",
       subtitle: "Historial de Tickets",
       icon: Receipt,
-      color: "emerald",
     };
   if (pathname.includes("/admin/devoluciones"))
     return {
       title: "Devoluciones",
       subtitle: "Gestión de Retornos",
       icon: RotateCcw,
-      color: "rose",
     };
   if (pathname.includes("/admin/importar-productos"))
     return {
       title: "Importar",
-      subtitle: "Carga Masiva",
+      subtitle: "Carga Masiva Excel",
       icon: Upload,
-      color: "cyan",
     };
   if (pathname.includes("/admin/reportes"))
     return {
       title: "Reportes",
       subtitle: "Análisis Financiero",
       icon: BarChart3,
-      color: "indigo",
     };
   if (pathname.includes("/admin/base-datos"))
     return {
-      title: "Sistema",
-      subtitle: "Base de Datos",
+      title: "Base de Datos",
+      subtitle: "Respaldos y Nube",
       icon: Database,
-      color: "slate",
     };
   if (pathname.includes("/admin/etiquetas"))
     return {
       title: "Etiquetas",
-      subtitle: "Generación de Códigos",
+      subtitle: "Códigos de Barras",
       icon: Tag,
-      color: "blue",
     };
   if (pathname.includes("/admin/gestion"))
     return {
       title: "Gestión",
-      subtitle: "Clientes",
+      subtitle: "Clientes y Cotizaciones",
       icon: Users,
-      color: "pink",
     };
   if (pathname.includes("/admin/pedidos"))
     return {
       title: "Pedidos",
       subtitle: "Órdenes a Proveedor",
       icon: Truck,
-      color: "emerald",
     };
   if (pathname.includes("/admin/configuracion"))
     return {
       title: "Configuración",
-      subtitle: "Sistema",
+      subtitle: "Ajustes del Sistema",
       icon: Settings,
-      color: "slate",
     };
 
-  // Vendedor Routes
   if (pathname.includes("/vendedor/dashboard"))
     return {
       title: "Punto de Venta",
       subtitle: "Caja Principal",
       icon: Monitor,
-      color: "teal",
     };
   if (pathname.includes("/vendedor/verificar-precios"))
     return {
       title: "Verificador",
       subtitle: "Consulta de Precios",
       icon: Search,
-      color: "pink",
     };
   if (pathname.includes("/vendedor/corte-caja"))
     return {
-      title: "Corte",
+      title: "Corte de Caja",
       subtitle: "Cierre de Turno",
       icon: Wallet,
-      color: "orange",
     };
 
   return {
     title: "TorreFuerte",
     subtitle: "POS Profesional",
     icon: Store,
-    color: "amber",
   };
 };
 
-function DateTimeDisplay({ compact = false }: { compact?: boolean }) {
+function DateTimeDisplay() {
   const [now, setNow] = useState(new Date());
 
   useEffect(() => {
@@ -153,18 +137,13 @@ function DateTimeDisplay({ compact = false }: { compact?: boolean }) {
   });
 
   return (
-    <div
-      className={`rounded-xl bg-slate-950/50 border border-white/5 shadow-inner flex items-center gap-2.5 ${compact ? "px-4 py-2" : "px-5 py-2.5"}`}
-    >
-      <p
-        className={`font-bold text-slate-200 uppercase tracking-wider ${compact ? "text-xs" : "text-xs tracking-[0.2em]"}`}
-      >
+    <div className="rounded-xl bg-[#0A0A10] border border-white/[0.08] px-3 py-1.5 sm:px-3.5 sm:py-2 flex items-center gap-2.5 shrink-0">
+      <span className="w-1.5 h-1.5 rounded-full bg-violet-400 shrink-0" />
+      <p className="hidden lg:block font-semibold text-slate-300 uppercase tracking-wider text-[11px]">
         {formatFecha(now)}
       </p>
-      <div className={`w-px bg-white/10 ${compact ? "h-3.5" : "h-4"}`} />
-      <p
-        className={`font-bold text-slate-300 font-mono tabular-nums ${compact ? "text-xs tracking-wider" : "text-xs tracking-widest"}`}
-      >
+      <div className="hidden lg:block w-px h-3.5 bg-white/10" />
+      <p className="font-bold text-white font-mono tabular-nums text-[11px] sm:text-xs tracking-wider">
         {hora}
       </p>
     </div>
@@ -173,120 +152,68 @@ function DateTimeDisplay({ compact = false }: { compact?: boolean }) {
 
 export default function MainLayout({ userType }: MainLayoutProps) {
   const location = useLocation();
-  const { subtitle, icon: Icon, color } = getPageInfo(location.pathname);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { title, subtitle, icon: Icon } = getPageInfo(location.pathname);
 
-  // Helper to get color classes safely since Tailwind doesn't support dynamic class construction fully
-  // But we can map common color names if needed, or use style={{}}.
-  // For safety with JIT, let's use style for colors or a map if strictness is needed.
-  // Or simple class names if they are safely purged. Assuming standard colors are safe.
-  // Actually, constructing `text-${color}-500` works if those classes are used elsewhere or safelisted.
-  // To be safe, let's use a lookup or inline styles for the colors.
-  // Or just trust JIT sees full strings? No, string interpolation hides them.
-  // Let's use a small map for the dynamic parts to be safe.
-
-  const colorMap: Record<string, { bg: string; text: string; border: string }> =
-    {
-      blue: {
-        bg: "bg-blue-500/10",
-        text: "text-blue-500",
-        border: "border-blue-500/20",
-      },
-      amber: {
-        bg: "bg-amber-500/10",
-        text: "text-amber-500",
-        border: "border-amber-500/20",
-      },
-      emerald: {
-        bg: "bg-emerald-500/10",
-        text: "text-emerald-500",
-        border: "border-emerald-500/20",
-      },
-      rose: {
-        bg: "bg-rose-500/10",
-        text: "text-rose-500",
-        border: "border-rose-500/20",
-      },
-      cyan: {
-        bg: "bg-cyan-500/10",
-        text: "text-cyan-500",
-        border: "border-cyan-500/20",
-      },
-      violet: {
-        bg: "bg-violet-500/10",
-        text: "text-violet-500",
-        border: "border-violet-500/20",
-      },
-      indigo: {
-        bg: "bg-indigo-500/10",
-        text: "text-indigo-500",
-        border: "border-indigo-500/20",
-      },
-      slate: {
-        bg: "bg-slate-500/10",
-        text: "text-slate-500",
-        border: "border-slate-500/20",
-      },
-      teal: {
-        bg: "bg-teal-500/10",
-        text: "text-teal-500",
-        border: "border-teal-500/20",
-      },
-      pink: {
-        bg: "bg-pink-500/10",
-        text: "text-pink-500",
-        border: "border-pink-500/20",
-      },
-      orange: {
-        bg: "bg-orange-500/10",
-        text: "text-orange-500",
-        border: "border-orange-500/20",
-      },
-    };
-
-  const colors = colorMap[color] || colorMap.amber;
   const isVendedor = userType === "vendedor";
 
   return (
-    <div className="flex h-screen overflow-hidden">
-      {/* Sidebar - Already Glass Panel */}
-      <Sidebar userType={userType} />
+    <div className="flex h-screen overflow-hidden bg-[#07070B]">
+      {/* Sidebar (Desktop Rail + Mobile Drawer) */}
+      <Sidebar
+        userType={userType}
+        mobileOpen={mobileMenuOpen}
+        onCloseMobile={() => setMobileMenuOpen(false)}
+      />
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 relative h-full overflow-hidden">
-        {/* Decorative background elements for depth */}
-        <div className="absolute top-0 left-0 w-full h-96 bg-blue-600/10 pointer-events-none -z-10" />
-        <div className="absolute bottom-0 right-0 w-96 h-96 bg-purple-600/10 pointer-events-none -z-10" />
-
         <header
-          className={`w-full pt-3 pb-1.5 relative z-50 shrink-0 ${isVendedor ? "px-2.5 lg:px-4" : "px-4 lg:px-8"}`}
+          className={`w-full pt-2.5 pb-1.5 relative z-20 shrink-0 ${
+            isVendedor ? "px-2.5 sm:px-3.5 lg:px-4" : "px-3 sm:px-4 lg:px-6"
+          }`}
         >
-          <div className="w-full px-4 py-3 rounded-2xl flex items-center justify-between bg-slate-900/60 border border-white/5 shadow-lg">
-            <div className="flex items-center gap-3">
-              <div
-                className={`p-2.5 rounded-xl ${colors.bg} ${colors.border} border`}
+          <div className="w-full px-3 sm:px-4 py-2 rounded-2xl flex items-center justify-between gap-2.5 bg-[#0E0E15] border border-white/[0.08] min-w-0">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+              {/* Botón Menú Móvil */}
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                aria-label="Abrir menú"
+                className="md:hidden p-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-white shrink-0"
               >
-                <Icon className={`w-5 h-5 ${colors.text}`} />
+                <Menu className="w-4 h-4" />
+              </button>
+
+              <div className="p-2 rounded-xl bg-violet-500/15 border border-violet-500/30 shrink-0">
+                <Icon className="w-4 h-4 text-violet-300" />
               </div>
-              <div className="flex items-center gap-2.5">
-                <span className="text-xs font-semibold text-slate-400 uppercase tracking-widest bg-white/5 px-2.5 py-0.5 rounded-full border border-white/5">
+
+              <div className="hidden sm:flex flex-col min-w-0 shrink-0 mr-1">
+                <span className="text-xs sm:text-sm font-bold text-white tracking-tight leading-tight whitespace-nowrap">
+                  {title}
+                </span>
+                <span className="hidden xl:block text-[10px] font-medium text-slate-400 leading-tight whitespace-nowrap">
                   {subtitle}
                 </span>
-                <div
-                  id="header-actions-portal"
-                  className="ml-2 flex items-center"
-                ></div>
               </div>
+
+              <div
+                id="header-actions-portal"
+                className="flex items-center gap-2 min-w-0 overflow-x-auto no-scrollbar py-0.5"
+              />
             </div>
-            <DateTimeDisplay compact />
+
+            <DateTimeDisplay />
           </div>
         </header>
 
         {/* Page Content */}
         <main
-          className={`flex-1 overflow-y-auto custom-scrollbar scroll-smooth flex flex-col ${
+          className={`flex-1 overflow-y-auto custom-scrollbar flex flex-col min-h-0 ${
             isVendedor
-              ? "min-h-0 px-2.5 lg:px-4 py-2 pb-2.5"
-              : "px-4 lg:px-8 pb-4 md:pb-6 py-4 md:py-6"
+              ? "px-2.5 sm:px-3.5 lg:px-4 py-2"
+              : "px-3 sm:px-4 lg:px-6 py-3 sm:py-4"
           }`}
         >
           <Outlet />

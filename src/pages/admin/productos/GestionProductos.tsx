@@ -87,7 +87,7 @@ export default function GestionProductos() {
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
-      <div className="flex gap-2 xl:gap-4 flex-1 min-h-0">
+      <div className="flex flex-col lg:flex-row gap-3 lg:gap-4 flex-1 min-h-0">
         <ProductosSidebar
           marcas={marcas}
           proveedores={proveedores}
@@ -102,7 +102,7 @@ export default function GestionProductos() {
           onLimpiarFiltros={limpiarFiltros}
         />
 
-        <div className="flex-1 bg-slate-900 rounded-xl border border-slate-800 flex flex-col min-w-0 overflow-hidden">
+        <div className="flex-1 bg-[#0E0E15] rounded-2xl border border-white/[0.08] flex flex-col min-w-0 min-h-0 overflow-hidden">
           <ProductosToolbar
             busqueda={busqueda}
             totalFiltrados={filteredProductos.length}

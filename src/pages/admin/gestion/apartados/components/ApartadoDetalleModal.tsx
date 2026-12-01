@@ -116,19 +116,22 @@ export function ApartadoDetalleModal({
   const handleLiquidar = async () => {
     const result = await StyledSwal.fire({
       title: "¿Liquidar apartado?",
-      text: "Se generará el ticket de venta final. ¿Cuál fue el método de pago?",
+      text: "Selecciona el método de pago para generar el ticket de venta final:",
       icon: "question",
+      input: "select",
+      inputOptions: {
+        Efectivo: "Efectivo",
+        Tarjeta: "Tarjeta",
+        Transferencia: "Transferencia",
+      },
+      inputValue: metodoPago || "Efectivo",
       showCancelButton: true,
-      confirmButtonText: "Efectivo",
-      cancelButtonText: "Tarjeta",
-      showDenyButton: true,
-      denyButtonText: "Cancelar",
-      confirmButtonColor: "#10b981",
-      cancelButtonColor: "#3b82f6",
+      confirmButtonText: "Confirmar Liquidación",
+      cancelButtonText: "Cancelar",
     });
 
-    if (result.isDenied || result.isDismissed) return;
-    const metodo = result.isConfirmed ? "Efectivo" : "Tarjeta";
+    if (!result.isConfirmed || !result.value) return;
+    const metodo = String(result.value);
 
     setProcesando(true);
     try {
@@ -138,10 +141,10 @@ export function ApartadoDetalleModal({
           title: "Liquidado",
           description: "Ticket generado correctamente.",
         });
-        
+
         // Imprimir el ticket generado
         try {
-          await api.imprimirTicket(res.data);
+          await api.imprimirTicket(res.data, undefined, true);
         } catch (e) {
           console.error("Error al imprimir:", e);
           notify.error({
@@ -163,75 +166,82 @@ export function ApartadoDetalleModal({
   };
 
   if (loading || !data)
-    return (
-      <div className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
-        <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
-      </div>
+    return createPortal(
+      <div className="fixed inset-0 z-[900] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div className="w-10 h-10 border-4 border-violet-500 border-t-transparent rounded-full animate-spin" />
+      </div>,
+      document.body,
     );
 
   const { apartado, productos, abonos } = data;
 
+  const metodoStyles: Record<string, string> = {
+    Efectivo: "bg-emerald-500/15 border-emerald-500/40 text-emerald-300",
+    Tarjeta: "bg-sky-500/15 border-sky-500/40 text-sky-300",
+    Transferencia: "bg-violet-500/15 border-violet-500/40 text-violet-300",
+  };
+
   return createPortal(
-    <div className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="w-full max-w-3xl bg-slate-900 border border-white/10 rounded-2xl shadow-2xl flex flex-col max-h-[90vh]">
+    <div className="fixed inset-0 z-[900] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+      <div className="w-full max-w-3xl bg-[#0E0E15] border border-white/[0.08] rounded-2xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-white/[0.02]">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-blue-500/20 text-blue-400 rounded-lg">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-white/[0.08] bg-[#0A0A10]">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="p-2.5 bg-violet-500/15 border border-violet-500/30 text-violet-400 rounded-xl shrink-0">
               <Package className="w-5 h-5" />
             </div>
-            <div>
-              <h2 className="text-lg font-bold text-white">
+            <div className="min-w-0">
+              <h2 className="text-lg font-bold text-white leading-tight">
                 Apartado #{apartado.id}
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-400 truncate mt-0.5">
                 Cliente: {apartado.cliente_nombre}
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-2 text-slate-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
+            className="p-2 text-slate-400 hover:text-white hover:bg-white/[0.06] rounded-lg transition-colors shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-6">
+        <div className="flex-1 overflow-y-auto custom-scrollbar p-5 sm:p-6 space-y-6">
           {/* Status & Totals */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-slate-950/50 p-4 rounded-xl border border-white/5">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="bg-[#0A0A10] p-4 rounded-xl border border-white/[0.08]">
               <p className="text-xs text-slate-400 font-medium">Estado</p>
-              <div className="mt-1">
+              <div className="mt-1.5">
                 {apartado.estado === "activo" && (
-                  <span className="inline-flex items-center px-2 py-1 rounded-md text-xs font-bold bg-amber-500/20 text-amber-400 border border-amber-500/20">
+                  <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500/12 text-amber-300 border border-amber-500/30">
                     ACTIVO
                   </span>
                 )}
                 {apartado.estado === "cancelado" && (
-                  <span className="inline-flex items-center px-2 py-1 rounded-md text-xs font-bold bg-rose-500/20 text-rose-400 border border-rose-500/20">
+                  <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-rose-500/12 text-rose-400 border border-rose-500/30">
                     CANCELADO
                   </span>
                 )}
                 {apartado.estado === "liquidado" && (
-                  <span className="inline-flex items-center px-2 py-1 rounded-md text-xs font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/20">
+                  <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/12 text-emerald-400 border border-emerald-500/30">
                     LIQUIDADO
                   </span>
                 )}
               </div>
             </div>
-            <div className="bg-slate-950/50 p-4 rounded-xl border border-white/5">
+            <div className="bg-[#0A0A10] p-4 rounded-xl border border-white/[0.08]">
               <p className="text-xs text-slate-400 font-medium">Total</p>
-              <p className="text-xl font-bold text-white mt-1">
+              <p className="text-xl font-bold text-white mt-1 font-mono">
                 ${apartado.total.toFixed(2)}
               </p>
             </div>
-            <div className="bg-slate-950/50 p-4 rounded-xl border border-white/5 relative overflow-hidden">
+            <div className="bg-[#0A0A10] p-4 rounded-xl border border-white/[0.08] relative overflow-hidden">
               <p className="text-xs text-slate-400 font-medium">
                 Monto Pendiente
               </p>
-              <p className="text-xl font-black text-rose-400 mt-1">
+              <p className="text-xl font-black text-rose-400 mt-1 font-mono">
                 ${apartado.monto_pendiente.toFixed(2)}
               </p>
             </div>
@@ -239,37 +249,39 @@ export function ApartadoDetalleModal({
 
           {/* Products Table */}
           <div>
-            <h3 className="text-sm font-semibold text-white mb-3">
+            <h3 className="text-sm font-bold text-white mb-3">
               Productos Apartados
             </h3>
-            <div className="bg-slate-950/50 rounded-xl border border-white/5 overflow-x-auto custom-scrollbar">
-              <table className="w-full text-sm text-left">
-                <thead className="text-xs text-slate-400 bg-white/[0.02] border-b border-white/5 uppercase">
+            <div className="bg-[#0A0A10] rounded-xl border border-white/[0.08] overflow-x-auto custom-scrollbar">
+              <table className="w-full text-sm text-left whitespace-nowrap">
+                <thead className="text-xs text-slate-400 bg-white/[0.02] border-b border-white/[0.08] uppercase">
                   <tr>
-                    <th className="px-4 py-3">Código</th>
-                    <th className="px-4 py-3">Producto</th>
-                    <th className="px-4 py-3 text-right">Cant.</th>
-                    <th className="px-4 py-3 text-right">Precio</th>
-                    <th className="px-4 py-3 text-right">Subtotal</th>
+                    <th className="px-4 py-3 font-semibold">Código</th>
+                    <th className="px-4 py-3 font-semibold">Producto</th>
+                    <th className="px-4 py-3 text-right font-semibold">Cant.</th>
+                    <th className="px-4 py-3 text-right font-semibold">Precio</th>
+                    <th className="px-4 py-3 text-right font-semibold">Subtotal</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/5">
+                <tbody className="divide-y divide-white/[0.06]">
                   {productos.map((prod: ApartadoProducto) => (
                     <tr
                       key={prod.producto_id}
-                      className="hover:bg-white/[0.02]"
+                      className="hover:bg-white/[0.03] transition-colors"
                     >
                       <td className="px-4 py-3 text-slate-400 font-mono text-xs">
                         {prod.codigo_interno || "-"}
                       </td>
-                      <td className="px-4 py-3 text-white">{prod.nombre}</td>
-                      <td className="px-4 py-3 text-right text-white font-medium">
+                      <td className="px-4 py-3 text-slate-100 font-medium">
+                        {prod.nombre}
+                      </td>
+                      <td className="px-4 py-3 text-right text-white font-mono">
                         {prod.cantidad}
                       </td>
-                      <td className="px-4 py-3 text-right text-slate-300">
+                      <td className="px-4 py-3 text-right text-slate-300 font-mono">
                         ${prod.precio_unitario.toFixed(2)}
                       </td>
-                      <td className="px-4 py-3 text-right text-emerald-400 font-medium">
+                      <td className="px-4 py-3 text-right text-emerald-400 font-bold font-mono">
                         ${prod.subtotal.toFixed(2)}
                       </td>
                     </tr>
@@ -282,23 +294,23 @@ export function ApartadoDetalleModal({
           {/* Historial de Abonos Table */}
           {abonos && abonos.length > 0 && (
             <div>
-              <h3 className="text-sm font-semibold text-white mb-3">
+              <h3 className="text-sm font-bold text-white mb-3">
                 Historial de Pagos
               </h3>
-              <div className="bg-slate-950/50 rounded-xl border border-white/5 overflow-x-auto custom-scrollbar">
-                <table className="w-full text-sm text-left">
-                  <thead className="text-xs text-slate-400 bg-white/[0.02] border-b border-white/5 uppercase">
+              <div className="bg-[#0A0A10] rounded-xl border border-white/[0.08] overflow-x-auto custom-scrollbar">
+                <table className="w-full text-sm text-left whitespace-nowrap">
+                  <thead className="text-xs text-slate-400 bg-white/[0.02] border-b border-white/[0.08] uppercase">
                     <tr>
-                      <th className="px-4 py-3">Fecha</th>
-                      <th className="px-4 py-3">Método</th>
-                      <th className="px-4 py-3">Notas</th>
-                      <th className="px-4 py-3 text-right">Monto</th>
+                      <th className="px-4 py-3 font-semibold">Fecha</th>
+                      <th className="px-4 py-3 font-semibold">Método</th>
+                      <th className="px-4 py-3 font-semibold">Notas</th>
+                      <th className="px-4 py-3 text-right font-semibold">Monto</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/5">
+                  <tbody className="divide-y divide-white/[0.06]">
                     {abonos.map((abono) => (
-                      <tr key={abono.id} className="hover:bg-white/[0.02]">
-                        <td className="px-4 py-3 text-slate-300">
+                      <tr key={abono.id} className="hover:bg-white/[0.03] transition-colors">
+                        <td className="px-4 py-3 text-slate-300 text-xs">
                           {new Date(
                             abono.fecha.replace(" ", "T"),
                           ).toLocaleDateString("es-MX", {
@@ -309,15 +321,15 @@ export function ApartadoDetalleModal({
                             minute: "2-digit",
                           })}
                         </td>
-                        <td className="px-4 py-3 text-white">
-                          <span className="px-2 py-1 bg-slate-800 rounded-md text-xs border border-white/10 uppercase">
+                        <td className="px-4 py-3">
+                          <span className="px-2.5 py-1 bg-[#14141E] text-slate-200 rounded-md text-xs border border-white/10 font-semibold uppercase">
                             {abono.metodo_pago}
                           </span>
                         </td>
                         <td className="px-4 py-3 text-slate-400 text-xs">
                           {abono.notas || "—"}
                         </td>
-                        <td className="px-4 py-3 text-right text-emerald-400 font-bold">
+                        <td className="px-4 py-3 text-right text-emerald-400 font-bold font-mono">
                           ${abono.monto.toFixed(2)}
                         </td>
                       </tr>
@@ -330,11 +342,11 @@ export function ApartadoDetalleModal({
 
           {/* Actions Section */}
           {apartado.estado === "activo" && !modoAbono && (
-            <div className="flex justify-end gap-3 pt-4 border-t border-white/5">
+            <div className="flex flex-wrap justify-end gap-3 pt-4 border-t border-white/[0.08]">
               <button
                 onClick={handleCancelar}
                 disabled={procesando}
-                className="px-6 py-2 bg-rose-600/10 hover:bg-rose-600/20 text-rose-400 font-semibold rounded-xl border border-rose-500/20 flex items-center gap-2 transition-colors"
+                className="px-5 py-2.5 bg-rose-500/12 hover:bg-rose-500/20 text-rose-400 font-bold rounded-xl border border-rose-500/30 flex items-center gap-2 transition-colors text-sm"
               >
                 <X className="w-4 h-4" />
                 Cancelar Apartado
@@ -342,7 +354,7 @@ export function ApartadoDetalleModal({
               {apartado.monto_pendiente > 0 && (
                 <button
                   onClick={() => setModoAbono(true)}
-                  className="px-6 py-2 bg-blue-600 hover:bg-blue-500 text-white font-semibold rounded-xl shadow-lg flex items-center gap-2"
+                  className="px-5 py-2.5 bg-violet-600 hover:bg-violet-500 active:bg-violet-700 text-white border border-violet-400/30 font-bold rounded-xl flex items-center gap-2 transition-colors text-sm"
                 >
                   <DollarSign className="w-4 h-4" />
                   Registrar Abono
@@ -352,39 +364,40 @@ export function ApartadoDetalleModal({
           )}
 
           {modoAbono && (
-            <div className="bg-blue-950/30 p-5 rounded-xl border border-blue-500/20 animate-in fade-in slide-in-from-bottom-2 mt-4">
+            <div className="bg-[#0A0A10] p-5 rounded-xl border border-violet-500/30 mt-4">
               <h3 className="text-sm font-bold text-white mb-4">
                 Registrar Nuevo Abono
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs text-slate-400 font-medium mb-1.5 block">
+                  <label className="text-xs text-slate-400 font-semibold mb-1.5 block">
                     Monto a abonar
                   </label>
                   <div className="relative">
-                    <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                    <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" />
                     <input
                       type="number"
                       value={montoAbono}
                       onChange={(e) => setMontoAbono(e.target.value)}
                       placeholder="0.00"
-                      className="w-full pl-9 pr-4 py-2.5 bg-slate-900 border border-white/10 rounded-xl text-white font-bold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
+                      className="w-full pl-9 pr-4 py-2.5 glass-input rounded-xl font-bold font-mono text-sm"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="text-xs text-slate-400 font-medium mb-1.5 block">
+                  <label className="text-xs text-slate-400 font-semibold mb-1.5 block">
                     Método de Pago
                   </label>
                   <div className="grid grid-cols-3 gap-2">
                     {["Efectivo", "Tarjeta", "Transferencia"].map((m) => (
                       <button
                         key={m}
+                        type="button"
                         onClick={() => setMetodoPago(m)}
-                        className={`py-2 px-2 rounded-lg text-xs font-semibold border transition-colors ${
+                        className={`py-2.5 px-2 rounded-xl text-xs font-bold border transition-all truncate ${
                           metodoPago === m
-                            ? "bg-blue-600/20 border-blue-500 text-blue-400"
-                            : "bg-slate-900 border-white/5 text-slate-400 hover:bg-white/5"
+                            ? metodoStyles[m]
+                            : "bg-[#14141E] border-white/10 text-slate-400 hover:bg-white/[0.06] hover:text-white"
                         }`}
                       >
                         {m}
@@ -393,17 +406,19 @@ export function ApartadoDetalleModal({
                   </div>
                 </div>
               </div>
-              <div className="flex justify-end gap-3 mt-5">
+              <div className="flex flex-wrap justify-end gap-3 mt-5">
                 <button
+                  type="button"
                   onClick={() => setModoAbono(false)}
-                  className="px-4 py-2 text-slate-400 hover:text-white font-medium"
+                  className="px-4 py-2 rounded-xl bg-[#14141E] hover:bg-white/[0.08] border border-white/12 text-slate-200 text-sm font-semibold transition-colors"
                 >
                   Cancelar
                 </button>
                 <button
+                  type="button"
                   onClick={handleAbonar}
                   disabled={procesando || !montoAbono}
-                  className="px-6 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold rounded-xl shadow-lg flex items-center gap-2"
+                  className="px-5 py-2 bg-violet-600 hover:bg-violet-500 active:bg-violet-700 disabled:opacity-50 disabled:cursor-not-allowed text-white border border-violet-400/30 text-sm font-bold rounded-xl flex items-center gap-2 transition-colors"
                 >
                   <Save className="w-4 h-4" />
                   Guardar Abono
@@ -414,19 +429,21 @@ export function ApartadoDetalleModal({
 
           {/* Liquidar Section */}
           {apartado.estado === "activo" && apartado.monto_pendiente <= 0.01 && (
-            <div className="bg-emerald-950/30 p-5 rounded-xl border border-emerald-500/20 text-center animate-in fade-in">
-              <CheckCircle className="w-12 h-12 text-emerald-400 mx-auto mb-3" />
-              <h3 className="text-lg font-bold text-white mb-2">
+            <div className="bg-[#0A0A10] p-6 rounded-xl border border-emerald-500/30 text-center">
+              <div className="w-12 h-12 rounded-2xl bg-emerald-500/12 border border-emerald-500/30 flex items-center justify-center mx-auto mb-3">
+                <CheckCircle className="w-6 h-6 text-emerald-400" />
+              </div>
+              <h3 className="text-lg font-bold text-white mb-1.5">
                 Apartado Pagado
               </h3>
-              <p className="text-slate-400 text-sm mb-5">
-                El apartado ha sido pagado en su totalidad. Liquídalo para
-                generar el ticket y descontar el stock.
+              <p className="text-slate-400 text-sm mb-5 max-w-md mx-auto">
+                El apartado ha sido cubierto en su totalidad. Liquídalo para
+                generar el ticket final y descontar el stock.
               </p>
               <button
                 onClick={handleLiquidar}
                 disabled={procesando}
-                className="px-8 py-3 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold rounded-xl shadow-lg shadow-emerald-500/20"
+                className="px-8 py-3 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white border border-emerald-400/30 font-bold rounded-xl transition-colors"
               >
                 LIQUIDAR APARTADO
               </button>

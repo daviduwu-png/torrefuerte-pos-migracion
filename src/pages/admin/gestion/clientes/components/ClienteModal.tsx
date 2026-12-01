@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
-import { X, Check, UserPlus, Loader2 } from "lucide-react";
-import { createPortal } from "react-dom";
+import { Check, UserPlus, Loader2 } from "lucide-react";
 import { notify } from "../../../../../utils/sileo";
 import { api, Cliente, ClienteInput } from "../../../../../api/tauri";
+import { Modal } from "../../../../../components/ui/Modal";
 
 const formatPhoneInput = (val: string) => {
   const cleaned = val.replace(/\D/g, "").slice(0, 10);
@@ -91,94 +91,114 @@ export function ClienteModal({ open, onClose, clienteEditando, onSuccess }: Clie
     }
   };
 
-  if (!open) return null;
-
-  return createPortal(
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-4">
-      <div className="bg-slate-900 w-full max-w-lg rounded-2xl shadow-2xl border border-slate-700/50 flex flex-col">
-        <div className="px-6 py-4 border-b border-slate-800 flex justify-between items-center">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-blue-500/20 flex items-center justify-center">
-              <UserPlus className="w-6 h-6 text-blue-400" />
-            </div>
-            <h2 className="text-xl font-bold text-white">
-              {clienteEditando ? "Editar Cliente" : "Nuevo Cliente"}
-            </h2>
-          </div>
-          <button onClick={handleClose} className="text-slate-400 hover:text-white">
-            <X className="w-6 h-6" />
-          </button>
+  return (
+    <Modal
+      open={open}
+      onClose={handleClose}
+      size="lg"
+      title={clienteEditando ? "Editar Cliente" : "Nuevo Cliente"}
+      subtitle={
+        clienteEditando
+          ? `Actualizando datos de ${clienteEditando.nombre}`
+          : "Registra un nuevo contacto en el directorio"
+      }
+      icon={
+        <div className="w-10 h-10 rounded-xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center">
+          <UserPlus className="w-5 h-5 text-violet-400" />
         </div>
-        <div className="p-6 overflow-y-auto max-h-[65vh] custom-scrollbar">
-          <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); handleGuardar(); }}>
-            <div>
-              <label className="block text-sm font-medium text-slate-400 mb-1">
-                Nombre <span className="text-rose-500">*</span>
-              </label>
-              <input
-                type="text" value={nombre} onChange={(e) => setNombre(e.target.value)}
-                className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2 text-white focus:border-blue-500 outline-none"
-                placeholder="Ej. Juan Pérez"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-slate-400 mb-1">Teléfono</label>
-                <input
-                  type="text" value={telefono} onChange={(e) => setTelefono(formatPhoneInput(e.target.value))}
-                  className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2 text-white focus:border-blue-500 outline-none"
-                  placeholder="Ej. 244 110 2030"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-400 mb-1">RFC</label>
-                <input
-                  type="text" value={rfc} onChange={(e) => setRfc(e.target.value)}
-                  className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2 text-white focus:border-blue-500 outline-none"
-                  placeholder="Opcional"
-                />
-              </div>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-slate-400 mb-1">Correo Electrónico</label>
-              <input
-                type="email" value={correo} onChange={(e) => setCorreo(e.target.value)}
-                className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2 text-white focus:border-blue-500 outline-none"
-                placeholder="ejemplo@correo.com"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-slate-400 mb-1">Dirección</label>
-              <input
-                type="text" value={direccion} onChange={(e) => setDireccion(e.target.value)}
-                className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2 text-white focus:border-blue-500 outline-none"
-                placeholder="Opcional"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-slate-400 mb-1">Notas</label>
-              <textarea
-                value={notas} onChange={(e) => setNotas(e.target.value)}
-                className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2 text-white focus:border-blue-500 outline-none resize-none h-20"
-                placeholder="Información adicional del cliente..."
-              />
-            </div>
-          </form>
-        </div>
-        <div className="px-6 py-4 border-t border-slate-800 flex justify-end gap-3">
-          <button type="button" onClick={handleClose} className="px-4 py-2 rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800">
+      }
+      footer={
+        <>
+          <button
+            type="button"
+            onClick={handleClose}
+            className="px-4 py-2 rounded-xl bg-[#14141E] hover:bg-white/[0.08] border border-white/12 text-slate-200 text-sm font-semibold transition-colors"
+          >
             Cancelar
           </button>
           <button
-            type="button" onClick={handleGuardar} disabled={guardando}
-            className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-2 disabled:opacity-50"
+            type="button"
+            onClick={handleGuardar}
+            disabled={guardando}
+            className="px-5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 active:bg-violet-700 text-white border border-violet-400/30 text-sm font-bold flex items-center gap-2 transition-colors disabled:opacity-50"
           >
             {guardando ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
             {guardando ? "Guardando..." : "Guardar"}
           </button>
+        </>
+      }
+    >
+      <form
+        className="flex flex-col gap-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          handleGuardar();
+        }}
+      >
+        <div>
+          <label className="block text-xs font-semibold text-slate-400 mb-1.5">
+            Nombre <span className="text-rose-400">*</span>
+          </label>
+          <input
+            type="text"
+            value={nombre}
+            onChange={(e) => setNombre(e.target.value)}
+            className="w-full glass-input rounded-xl px-3.5 py-2.5 text-sm"
+            placeholder="Ej. Juan Pérez"
+          />
         </div>
-      </div>
-    </div>,
-    document.body
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-400 mb-1.5">Teléfono</label>
+            <input
+              type="text"
+              value={telefono}
+              onChange={(e) => setTelefono(formatPhoneInput(e.target.value))}
+              className="w-full glass-input rounded-xl px-3.5 py-2.5 text-sm font-mono"
+              placeholder="Ej. 244 110 2030"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-400 mb-1.5">RFC</label>
+            <input
+              type="text"
+              value={rfc}
+              onChange={(e) => setRfc(e.target.value.toUpperCase())}
+              className="w-full glass-input rounded-xl px-3.5 py-2.5 text-sm font-mono uppercase"
+              placeholder="Opcional"
+            />
+          </div>
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-slate-400 mb-1.5">Correo Electrónico</label>
+          <input
+            type="email"
+            value={correo}
+            onChange={(e) => setCorreo(e.target.value)}
+            className="w-full glass-input rounded-xl px-3.5 py-2.5 text-sm"
+            placeholder="ejemplo@correo.com"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-slate-400 mb-1.5">Dirección</label>
+          <input
+            type="text"
+            value={direccion}
+            onChange={(e) => setDireccion(e.target.value)}
+            className="w-full glass-input rounded-xl px-3.5 py-2.5 text-sm"
+            placeholder="Opcional"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-slate-400 mb-1.5">Notas</label>
+          <textarea
+            value={notas}
+            onChange={(e) => setNotas(e.target.value)}
+            className="w-full glass-input rounded-xl px-3.5 py-2.5 text-sm resize-none h-20"
+            placeholder="Información adicional del cliente..."
+          />
+        </div>
+      </form>
+    </Modal>
   );
 }

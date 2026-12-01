@@ -8,53 +8,120 @@ function showWithDismiss(
   fn: (opts: SileoOptions) => string,
   opts: SileoOptions,
 ) {
-  // Por defecto dura 10 segundos
-  const duration = opts.duration !== undefined ? opts.duration : 10000;
-
+  const duration = opts.duration !== undefined ? opts.duration : 7000;
   const id = fn({ ...opts, duration });
 
-  const clear = () => {
-    sileo.dismiss(id);
-    window.removeEventListener("keydown", clear);
-    window.removeEventListener("mousedown", clear);
+  const graceMs = 4000;
+  if ((duration !== null && duration <= graceMs) || opts.button) {
+    return id;
+  }
+
+  let listenersAttached = false;
+  let graceTimer: ReturnType<typeof setTimeout> | null = null;
+  let cleanupTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const removeListeners = () => {
+    if (graceTimer) {
+      clearTimeout(graceTimer);
+      graceTimer = null;
+    }
+    if (cleanupTimer) {
+      clearTimeout(cleanupTimer);
+      cleanupTimer = null;
+    }
+    if (listenersAttached) {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("mousedown", onMouseDown);
+      listenersAttached = false;
+    }
   };
 
-  // 5 segundos de gracia antes de permitir que un click lo cierre
-  setTimeout(() => {
-    window.addEventListener("keydown", clear);
-    window.addEventListener("mousedown", clear);
-  }, 5000);
+  const onKeyDown = () => {
+    sileo.dismiss(id);
+    removeListeners();
+  };
 
-  // Limpiamos los eventos si se cierra por auto-dismiss
+  const onMouseDown = (e: MouseEvent) => {
+    const target = e.target as HTMLElement | null;
+    if (target && target.closest("[data-sileo-viewport]")) {
+      return;
+    }
+    sileo.dismiss(id);
+    removeListeners();
+  };
+
+  graceTimer = setTimeout(() => {
+    listenersAttached = true;
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("mousedown", onMouseDown);
+  }, graceMs);
+
   if (duration !== null) {
-    setTimeout(() => {
-      window.removeEventListener("keydown", clear);
-      window.removeEventListener("mousedown", clear);
+    cleanupTimer = setTimeout(() => {
+      removeListeners();
     }, duration + 100);
   }
 
   return id;
 }
 
-function withTitleColor(colorClass: string, opts: SileoOptions): SileoOptions {
+function withVariantTheme(
+  titleClass: string,
+  badgeClass: string,
+  buttonClass: string,
+  opts: SileoOptions,
+): SileoOptions {
   return {
     ...opts,
     styles: {
       ...opts.styles,
-      title: `${colorClass} !font-bold !text-xl ${opts.styles?.title || ''}`.trim()
-    }
+      title: `${titleClass} !font-bold !text-base !tracking-tight ${opts.styles?.title || ""}`.trim(),
+      badge: `${badgeClass} ${opts.styles?.badge || ""}`.trim(),
+      button: `${buttonClass} !font-semibold !rounded-lg ${opts.styles?.button || ""}`.trim(),
+    },
   };
 }
 
 export const notify = {
-  success: (opts: SileoOptions) => showWithDismiss(sileo.success, withTitleColor("!text-emerald-500", opts)),
-  error: (opts: SileoOptions) => showWithDismiss(sileo.error, withTitleColor("!text-red-500", opts)),
-  info: (opts: SileoOptions) => showWithDismiss(sileo.info, withTitleColor("!text-blue-500", opts)),
+  success: (opts: SileoOptions) =>
+    showWithDismiss(
+      sileo.success,
+      withVariantTheme(
+        "!text-emerald-400",
+        "!bg-emerald-500/15 !text-emerald-400",
+        "!bg-emerald-500/20 !text-emerald-300 hover:!bg-emerald-500/30",
+        opts,
+      ),
+    ),
+  error: (opts: SileoOptions) =>
+    showWithDismiss(
+      sileo.error,
+      withVariantTheme(
+        "!text-rose-400",
+        "!bg-rose-500/15 !text-rose-400",
+        "!bg-rose-500/20 !text-rose-300 hover:!bg-rose-500/30",
+        opts,
+      ),
+    ),
+  info: (opts: SileoOptions) =>
+    showWithDismiss(
+      sileo.info,
+      withVariantTheme(
+        "!text-sky-400",
+        "!bg-sky-500/15 !text-sky-400",
+        "!bg-sky-500/20 !text-sky-300 hover:!bg-sky-500/30",
+        opts,
+      ),
+    ),
   warning: (opts: SileoOptions) => {
-    const coloredOpts = withTitleColor("!text-amber-500", opts);
-    // Si tiene un botón, le damos aún más tiempo, pero mantenemos el comportamiento de cierre por click
+    const coloredOpts = withVariantTheme(
+      "!text-amber-400",
+      "!bg-amber-500/15 !text-amber-400",
+      "!bg-amber-500/20 !text-amber-200 hover:!bg-amber-500/30",
+      opts,
+    );
     if (opts.button) {
-      coloredOpts.duration = 15000;
+      coloredOpts.duration = opts.duration ?? 15000;
     }
     return showWithDismiss(sileo.warning, coloredOpts);
   },

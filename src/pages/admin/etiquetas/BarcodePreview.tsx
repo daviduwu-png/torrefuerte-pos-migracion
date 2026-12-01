@@ -37,9 +37,9 @@ export function BarcodePreview({ codigo, codigoInterno }: { codigo: string; codi
   }, [codigo, codigoInterno]);
 
   return (
-    <div className="flex flex-col items-center w-full bg-white rounded border border-slate-600 overflow-hidden p-2">
+    <div className="flex flex-col items-center w-full bg-white rounded-xl border border-white/15 shadow-sm overflow-hidden p-2.5">
       {codigoInterno && (
-        <div className="w-full text-left font-mono font-bold text-black text-xs pl-2 pt-1">
+        <div className="w-full text-left font-mono font-bold text-[#08080C] text-xs pl-2 pt-0.5">
           Código: {codigoInterno}
         </div>
       )}

@@ -51,13 +51,12 @@ function App() {
       <Toaster
         theme="dark"
         position="top-center"
-        offset={{ top: 20 }}
+        offset={{ top: 18 }}
         options={{
-          fill: "#000000",
+          fill: "#0d0d15",
           styles: {
-            // El título y su color se manejan individualmente en src/utils/sileo.ts
             description:
-              "!text-slate-200 !text-base !text-center !w-full !block",
+              "!text-slate-300 !text-xs sm:!text-sm !text-center !w-full !block !leading-relaxed",
           },
         }}
       />

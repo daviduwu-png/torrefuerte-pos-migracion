@@ -9,13 +9,13 @@ import {
   ArrowRightLeft,
   Wifi,
   ArrowLeft,
+  Receipt,
 } from "lucide-react";
 import { StyledSwal as Swal } from "../../utils/swal";
 import { api, CorteCaja as CorteCajaType } from "../../api/tauri";
 import { formatFechaHoraCorta } from "../../utils/dateFormat";
 import DatePicker from "../../components/ui/DatePicker";
 
-/** Devuelve la fecha de hoy en formato "YYYY-MM-DD" usando la hora local */
 function todayStr(): string {
   const now = new Date();
   const y = now.getFullYear();
@@ -24,7 +24,6 @@ function todayStr(): string {
   return `${y}-${m}-${d}`;
 }
 
-/** Convierte "YYYY-MM-DD" a un texto legible tipo "lunes 13 Jul 2026" */
 function fechaLegible(iso: string): string {
   if (!iso) return "";
   const [y, m, d] = iso.split("-").map(Number);
@@ -55,8 +54,6 @@ export default function CorteCaja() {
       if (res.success && res.data) {
         setCorte(res.data);
 
-        // Backup automático al cierre del día (solo si es el día de hoy, no históricos)
-        // Usa tipo "corte" para que sea independiente del backup del login (sin límite diario)
         if (esHoy) {
           api.crearRespaldo("corte").catch((err) => {
             console.error("Error al generar backup en corte de caja:", err);
@@ -78,7 +75,7 @@ export default function CorteCaja() {
               icon: "warning",
               title: "Corte en pantalla (Sin imprimir)",
               text: `No se pudo imprimir automáticamente: ${printRes.message}`,
-              confirmButtonColor: "#f59e0b",
+              confirmButtonColor: "#d97706",
             });
           }
         } catch (e) {
@@ -87,7 +84,7 @@ export default function CorteCaja() {
       } else {
         setError(res.message || "Error al generar el corte");
       }
-    } catch (err) {
+    } catch {
       setError("Error de comunicación");
     } finally {
       setLoading(false);
@@ -111,7 +108,7 @@ export default function CorteCaja() {
           icon: "error",
           title: "Error al reimprimir",
           text: res.message,
-          confirmButtonColor: "#ef4444",
+          confirmButtonColor: "#e11d48",
         });
       }
     } catch (e) {
@@ -120,7 +117,7 @@ export default function CorteCaja() {
         icon: "error",
         title: "Error de conexión",
         text: "No se pudo conectar con la impresora.",
-        confirmButtonColor: "#ef4444",
+        confirmButtonColor: "#e11d48",
       });
     }
   };
@@ -142,7 +139,7 @@ export default function CorteCaja() {
           icon: "error",
           title: "Error al imprimir",
           text: res.message,
-          confirmButtonColor: "#ef4444",
+          confirmButtonColor: "#e11d48",
         });
       }
     } catch (e) {
@@ -151,7 +148,7 @@ export default function CorteCaja() {
         icon: "error",
         title: "Error de conexión",
         text: "No se pudo conectar con la impresora.",
-        confirmButtonColor: "#ef4444",
+        confirmButtonColor: "#e11d48",
       });
     } finally {
       setLoadingTest(false);
@@ -159,62 +156,65 @@ export default function CorteCaja() {
   };
 
   return (
-    <div className="h-full w-full flex flex-col items-center justify-center p-2 md:p-4 xl:p-6 bg-transparent overflow-y-auto">
+    <div className="h-full w-full flex flex-col items-center justify-start lg:justify-center p-1 sm:p-3 xl:p-5 overflow-y-auto custom-scrollbar">
       {!corte ? (
-        <div className="w-full max-w-screen-2xl glass-panel rounded-3xl border border-white/10 shadow-2xl relative my-auto animate-in fade-in zoom-in duration-300">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-0">
-            <div className="bg-gradient-to-b from-slate-900/95 to-slate-900/60 p-6 md:p-8 xl:p-12 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-white/5 relative rounded-t-3xl lg:rounded-l-3xl lg:rounded-tr-none">
-              <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-emerald-500/50 to-transparent" />
-
+        <div className="w-full max-w-6xl bg-[#0E0E15] rounded-2xl border border-white/[0.08] overflow-hidden my-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-2">
+            <div className="bg-[#0A0A10] p-6 sm:p-8 xl:p-10 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-white/[0.08]">
               <div>
-                <h1 className="text-3xl md:text-4xl font-black text-white tracking-tight mb-4">
-                  Corte de Caja Diario
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-violet-300 bg-violet-500/15 border border-violet-500/30 px-3 py-1 rounded-full mb-4">
+                  Cierre de Turno
+                </span>
+
+                <h1 className="text-2xl sm:text-3xl xl:text-4xl font-black text-white tracking-tight mb-3">
+                  Resumen de ventas del día
                 </h1>
 
-                <p className="text-slate-300 text-sm md:text-base leading-relaxed mb-6">
-                  El corte de caja recopila todas las ventas registradas del
-                  período seleccionado, desglosando los ingresos por efectivo,
-                  tarjeta bancaria y transferencias electrónicas.
+                <p className="text-slate-400 text-sm sm:text-base leading-relaxed mb-6">
+                  Recopila todas las ventas registradas del período
+                  seleccionado, desglosando ingresos en efectivo, tarjeta y
+                  transferencias electrónicas.
                 </p>
 
-                <div className="p-4 bg-amber-500/10 border border-amber-500/80 bg-black rounded-2xl flex items-start gap-3 text-amber-300 text-xs md:text-sm">
+                <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-xl flex items-start gap-3 text-amber-200 text-xs sm:text-sm">
                   <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
                   <div>
-                    <span className="font-bold block mb-0.5">
+                    <span className="font-bold text-amber-300 block mb-0.5">
                       Antes de generar el corte:
                     </span>
-                    Verifique que todas las ventas en mostrador hayan sido
+                    Verifica que todas las ventas en mostrador hayan sido
                     debidamente cobradas y finalizadas.
                   </div>
                 </div>
               </div>
 
-              <div className="mt-8 pt-6 border-t border-white/10">
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-                  <div className="text-left">
-                    <p className="text-xs font-bold text-slate-300">
+              <div className="mt-8 pt-6 border-t border-white/[0.08]">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <p className="text-xs font-bold text-white">
                       Diagnóstico de Hardware
                     </p>
-                    <p className="text-xs text-slate-500">
-                      Verificar conexión con impresora POS
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      Verificar conexión con impresora térmica
                     </p>
                   </div>
                   <button
+                    type="button"
                     onClick={testImpresora}
                     disabled={loadingTest || loading}
-                    className="w-full sm:w-auto px-5 py-3 flex items-center bg-gray-700 justify-center gap-2 border border-slate-600/60 rounded-xl text-slate-300 hover:text-teal-400 hover:border-teal-500/40 hover:bg-teal-500/10 font-semibold text-xs md:text-sm transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-sm shrink-0"
+                    className="w-full sm:w-auto px-4 py-2.5 flex items-center justify-center gap-2 bg-[#14141E] hover:bg-white/[0.08] border border-white/12 hover:border-sky-500/40 rounded-xl text-slate-200 hover:text-sky-300 font-semibold text-xs sm:text-sm transition-all disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
                   >
-                    <Wifi className="w-4 h-4" />
+                    <Wifi className="w-4 h-4 text-sky-400" />
                     {loadingTest ? "Enviando prueba..." : "Probar impresora"}
                   </button>
                 </div>
               </div>
             </div>
 
-            <div className="p-6 md:p-8 xl:p-12 bg-slate-900/40 flex flex-col justify-center space-y-6 rounded-b-3xl lg:rounded-r-3xl lg:rounded-bl-none overflow-visible">
-              <div className="glass-card p-6 md:p-8 rounded-2xl border border-white/5 bg-white/[0.02]">
-                <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-3 flex items-center gap-2">
-                  <Calendar className="w-4 h-4 text-emerald-400" />
+            <div className="p-6 sm:p-8 xl:p-10 bg-[#0E0E15] flex flex-col justify-center space-y-6">
+              <div className="glass-card p-5 sm:p-6 rounded-2xl">
+                <label className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-3 flex items-center gap-2">
+                  <Calendar className="w-4 h-4 text-violet-400" />
                   Seleccionar Día de Auditoría
                 </label>
 
@@ -228,41 +228,42 @@ export default function CorteCaja() {
                   placeholder="Seleccionar fecha"
                 />
 
-                <div className="mt-3 flex items-center justify-between text-xs">
-                  <span className="text-slate-400 font-mono">
+                <div className="mt-4 pt-3 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="text-slate-400 font-medium">
                     Estado del período:
                   </span>
                   {esHoy ? (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-300 font-semibold border border-emerald-500/30">
-                      ✓ Día actual en curso
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 font-semibold border border-emerald-500/30">
+                      Día actual en curso
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-500/20 text-amber-300 font-semibold border border-amber-500/30">
-                      Corte histórico · {fechaLegible(fechaSeleccionada)}
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 font-semibold border border-amber-500/30">
+                      Histórico · {fechaLegible(fechaSeleccionada)}
                     </span>
                   )}
                 </div>
               </div>
 
-              <div className="space-y-4 pt-2">
+              <div className="space-y-3">
                 <button
+                  type="button"
                   onClick={generarCorte}
                   disabled={loading || !fechaSeleccionada}
-                  className="w-full py-5 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white rounded-2xl font-bold text-xl shadow-lg shadow-red-900/30 flex items-center justify-center gap-3 transition-all active:scale-[0.98] border-t border-white/20 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full py-4 bg-violet-600 hover:bg-violet-500 active:bg-violet-700 text-white rounded-xl font-bold text-base sm:text-lg flex items-center justify-center gap-3 transition-colors border border-violet-400/30 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {loading ? (
                     "Calculando e imprimiendo..."
                   ) : (
                     <>
-                      <Printer className="w-6 h-6" />
+                      <Printer className="w-5 h-5" />
                       GENERAR CORTE
                     </>
                   )}
                 </button>
 
                 {error && (
-                  <div className="p-4 bg-red-500/10 text-red-300 border border-red-500/20 rounded-xl text-sm font-bold flex items-center justify-center gap-2">
-                    <AlertCircle className="w-5 h-5 shrink-0" />
+                  <div className="p-3.5 bg-rose-500/12 text-rose-300 border border-rose-500/30 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
                     <span>{error}</span>
                   </div>
                 )}
@@ -271,183 +272,198 @@ export default function CorteCaja() {
           </div>
         </div>
       ) : (
-        <div className="w-full h-full max-w-screen-2xl glass-panel rounded-3xl border border-white/10 overflow-hidden animate-in fade-in zoom-in duration-300 shadow-2xl flex flex-col lg:flex-row relative">
-          {/* Línea decorativa superior */}
-          <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-emerald-500/50 to-transparent z-20" />
-
+        <div className="w-full lg:h-full max-w-7xl bg-[#0E0E15] rounded-2xl border border-white/[0.08] lg:overflow-hidden flex flex-col lg:flex-row relative">
           {/* Panel Izquierdo: Resumen y Acciones */}
-          <div className="w-full lg:w-1/3 xl:w-1/4 p-6 md:p-8 xl:p-10 bg-gradient-to-b from-slate-900/95 to-slate-900/60 border-b lg:border-b-0 lg:border-r border-white/5 flex flex-col relative z-10">
-            <div className="flex-1">
+          <div className="w-full lg:w-[320px] xl:w-[360px] p-6 sm:p-7 bg-[#0A0A10] border-b lg:border-b-0 lg:border-r border-white/[0.08] flex flex-col justify-between shrink-0">
+            <div>
               {!esHoy && (
-                <div className="mb-4 inline-flex items-center gap-1.5 bg-amber-500/15 border border-amber-500/30 text-amber-400 text-xs font-bold px-3 py-1.5 rounded-full">
+                <div className="mb-4 inline-flex items-center gap-1.5 bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-bold px-3 py-1 rounded-full">
                   <Calendar className="w-3.5 h-3.5" />
-                  Corte histórico · {fechaLegible(fechaSeleccionada)}
+                  Histórico · {fechaLegible(fechaSeleccionada)}
                 </div>
               )}
-              <p className="text-sm text-emerald-400 uppercase font-black tracking-widest mb-2 mt-2">
+
+              <p className="text-xs text-emerald-400 uppercase font-bold tracking-widest mb-1.5">
                 Total Recaudado
               </p>
-              <h2 className="text-5xl lg:text-6xl font-black text-white tracking-tighter drop-shadow-lg mb-8">
-                ${corte.total_venta.toFixed(2)}
+              <h2 className="text-4xl sm:text-5xl font-black text-white tracking-tight tabular-nums mb-6">
+                $
+                {corte.total_venta.toLocaleString("en-US", {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}
               </h2>
 
-              <div className="space-y-4">
-                <div className="flex items-center gap-3 text-sm text-slate-300 font-mono bg-white/5 px-4 py-3.5 rounded-2xl border border-white/5">
-                  <Calendar className="w-5 h-5 text-emerald-400 shrink-0" />
-                  <span className="font-semibold">
+              <div className="space-y-3">
+                <div className="flex items-center gap-3 text-xs sm:text-sm text-slate-300 font-mono bg-[#12121B] px-4 py-3 rounded-xl border border-white/[0.07]">
+                  <Calendar className="w-4 h-4 text-violet-400 shrink-0" />
+                  <span className="font-semibold truncate">
                     {formatFechaHoraCorta(corte.fecha)}
                   </span>
                 </div>
-                <div className="flex items-center gap-3 text-sm text-slate-300 font-mono bg-white/5 px-4 py-3.5 rounded-2xl border border-white/5">
-                  <div className="flex flex-row items-center justify-center gap-2">
-                    <span className="text-white font-bold text-base mb-0.5">
-                      Tickets: {corte.total_tickets}
+                <div className="flex items-center gap-3 text-xs sm:text-sm text-slate-300 bg-[#12121B] px-4 py-3 rounded-xl border border-white/[0.07]">
+                  <Receipt className="w-4 h-4 text-sky-400 shrink-0" />
+                  <div className="flex flex-wrap items-baseline gap-2">
+                    <span className="text-white font-bold">
+                      {corte.total_tickets} Tickets
                     </span>
-                    <span className="text-slate-500 text-xs">
-                      (#{corte.ticket_inicial} - #{corte.ticket_final})
+                    <span className="text-slate-400 text-xs font-mono">
+                      (#{corte.ticket_inicial} – #{corte.ticket_final})
                     </span>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div className="mt-8 pt-6 border-t border-white/10 space-y-3">
+            <div className="mt-6 pt-5 border-t border-white/[0.08] space-y-2.5">
               <button
+                type="button"
                 onClick={imprimirCorte}
-                className="w-full py-4 px-5 flex items-center justify-center bg-blue-600 hover:bg-blue-500 text-white rounded-2xl font-bold transition-all shadow-md shadow-blue-900/20 active:scale-[0.98] text-sm"
+                className="w-full py-3 px-5 flex items-center justify-center gap-2 bg-violet-600 hover:bg-violet-500 text-white rounded-xl font-bold transition-colors text-sm border border-violet-400/30"
               >
-                <Printer className="w-5 h-5 mr-2" />
+                <Printer className="w-4 h-4" />
                 Reimprimir Corte
               </button>
               <button
+                type="button"
                 onClick={() => setCorte(null)}
-                className="w-full py-4 px-5 flex items-center justify-center border border-white/15 rounded-2xl font-bold text-slate-300 hover:bg-white/10 hover:text-white transition-all shadow-md active:scale-[0.98] text-sm bg-white/[0.02]"
+                className="w-full py-3 px-5 flex items-center justify-center gap-2 border border-white/12 rounded-xl font-semibold text-slate-300 hover:bg-white/[0.06] hover:text-white transition-colors text-sm bg-[#12121B]"
               >
-                <ArrowLeft className="w-5 h-5 mr-2 text-slate-400" />
-                Volver atrás
+                <ArrowLeft className="w-4 h-4 text-slate-400" />
+                Cambiar Fecha
               </button>
             </div>
           </div>
 
           {/* Panel Derecho: Desgloses */}
-          <div className="w-full lg:w-2/3 xl:w-3/4 p-6 md:p-8 xl:p-10 bg-slate-900/40 flex flex-col gap-6 xl:gap-8 overflow-y-auto z-10">
+          <div className="flex-1 p-5 sm:p-7 xl:p-8 bg-[#0E0E15] flex flex-col gap-6 lg:overflow-y-auto custom-scrollbar min-w-0">
             {/* Tipo de Producto */}
-            <div className="flex-1 flex flex-col">
-              <h3 className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-4 flex items-center gap-2 shrink-0">
-                Desglose por tipo de producto
+            <div>
+              <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">
+                Desglose Fiscal de Productos
               </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 flex-1">
-                <div className="glass-card rounded-3xl p-6 xl:p-8 flex flex-col justify-center border border-white/5 hover:border-teal-500/30 transition-all bg-white/[0.02] hover:bg-white/[0.04] group">
-                  <div className="flex items-center gap-4 mb-4">
-                    <div className="p-3.5 bg-teal-500/10 group-hover:bg-teal-500/20 transition-colors rounded-2xl text-teal-400 shrink-0">
-                      <CreditCard className="w-7 h-7" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="glass-card rounded-2xl p-5 xl:p-6 flex flex-col justify-between gap-4">
+                  <div className="flex items-center gap-3.5">
+                    <div className="p-3 bg-violet-500/15 border border-violet-500/30 rounded-xl text-violet-300 shrink-0">
+                      <Receipt className="w-6 h-6" />
                     </div>
                     <div>
-                      <span className="text-slate-200 font-bold text-xl block mb-1">
+                      <span className="text-white font-bold text-base sm:text-lg block">
                         Facturables
                       </span>
-                      <span className="text-sm text-slate-500 font-mono block">
-                        Productos con IVA / factura
+                      <span className="text-xs text-slate-400 block">
+                        Artículos con IVA / factura
                       </span>
                     </div>
                   </div>
-                  <div className="mt-auto">
-                    <span className="font-black text-white text-4xl xl:text-5xl font-mono tracking-tight text-teal-400 drop-shadow-md">
-                      ${corte.total_facturable.toFixed(2)}
-                    </span>
-                  </div>
+                  <span className="font-black text-3xl xl:text-4xl font-mono tabular-nums tracking-tight text-violet-300">
+                    $
+                    {corte.total_facturable.toLocaleString("en-US", {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
+                  </span>
                 </div>
 
-                <div className="glass-card rounded-3xl p-6 xl:p-8 flex flex-col justify-center border border-white/5 hover:border-orange-500/30 transition-all bg-white/[0.02] hover:bg-white/[0.04] group">
-                  <div className="flex items-center gap-4 mb-4">
-                    <div className="p-3.5 bg-orange-500/10 group-hover:bg-orange-500/20 transition-colors rounded-2xl text-orange-400 shrink-0">
-                      <Banknote className="w-7 h-7" />
+                <div className="glass-card rounded-2xl p-5 xl:p-6 flex flex-col justify-between gap-4">
+                  <div className="flex items-center gap-3.5">
+                    <div className="p-3 bg-white/[0.07] border border-white/15 rounded-xl text-white shrink-0">
+                      <Banknote className="w-6 h-6" />
                     </div>
                     <div>
-                      <span className="text-slate-200 font-bold text-xl block mb-1">
+                      <span className="text-white font-bold text-base sm:text-lg block">
                         No Facturables
                       </span>
-                      <span className="text-sm text-slate-500 font-mono block">
-                        Productos sin factura
+                      <span className="text-xs text-slate-400 block">
+                        Venta general de mostrador
                       </span>
                     </div>
                   </div>
-                  <div className="mt-auto">
-                    <span className="font-black text-white text-4xl xl:text-5xl font-mono tracking-tight text-orange-400 drop-shadow-md">
-                      ${corte.total_no_facturable.toFixed(2)}
-                    </span>
-                  </div>
+                  <span className="font-black text-3xl xl:text-4xl font-mono tabular-nums tracking-tight text-white">
+                    $
+                    {corte.total_no_facturable.toLocaleString("en-US", {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
+                  </span>
                 </div>
               </div>
             </div>
 
             {/* Método de Pago */}
-            <div className="flex-1 flex flex-col">
-              <h3 className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-4 flex items-center gap-2 shrink-0">
-                Desglose por método de pago
+            <div>
+              <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">
+                Desglose por Método de Pago
               </h3>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 flex-1">
-                <div className="glass-card rounded-3xl p-6 xl:p-8 flex flex-col justify-center border border-white/5 hover:border-emerald-500/30 transition-all bg-white/[0.02] hover:bg-white/[0.04] group">
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="p-3 bg-emerald-500/10 group-hover:bg-emerald-500/20 transition-colors rounded-xl text-emerald-400 shrink-0">
-                      <Banknote className="w-6 h-6" />
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="glass-card rounded-2xl p-5 xl:p-6 flex flex-col justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2.5 bg-emerald-500/15 border border-emerald-500/30 rounded-xl text-emerald-400 shrink-0">
+                      <Banknote className="w-5 h-5" />
                     </div>
                     <div>
-                      <span className="text-slate-200 font-bold text-lg block mb-0.5">
+                      <span className="text-white font-bold text-base block">
                         Efectivo
                       </span>
-                      <span className="text-xs text-slate-500 font-mono block">
-                        Pagos en caja
+                      <span className="text-xs text-slate-400 block">
+                        Billetes y monedas
                       </span>
                     </div>
                   </div>
-                  <div className="mt-auto">
-                    <span className="font-black text-white text-3xl xl:text-4xl font-mono tracking-tight text-emerald-400 drop-shadow-md">
-                      ${corte.total_efectivo.toFixed(2)}
-                    </span>
-                  </div>
+                  <span className="font-black text-2xl xl:text-3xl font-mono tabular-nums tracking-tight text-emerald-400">
+                    $
+                    {corte.total_efectivo.toLocaleString("en-US", {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
+                  </span>
                 </div>
 
-                <div className="glass-card rounded-3xl p-6 xl:p-8 flex flex-col justify-center border border-white/5 hover:border-blue-500/30 transition-all bg-white/[0.02] hover:bg-white/[0.04] group">
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="p-3 bg-blue-500/10 group-hover:bg-blue-500/20 transition-colors rounded-xl text-blue-400 shrink-0">
-                      <CreditCard className="w-6 h-6" />
+                <div className="glass-card rounded-2xl p-5 xl:p-6 flex flex-col justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2.5 bg-sky-500/15 border border-sky-500/30 rounded-xl text-sky-400 shrink-0">
+                      <CreditCard className="w-5 h-5" />
                     </div>
                     <div>
-                      <span className="text-slate-200 font-bold text-lg block mb-0.5">
+                      <span className="text-white font-bold text-base block">
                         Tarjeta
                       </span>
-                      <span className="text-xs text-slate-500 font-mono block">
+                      <span className="text-xs text-slate-400 block">
                         Débito / Crédito
                       </span>
                     </div>
                   </div>
-                  <div className="mt-auto">
-                    <span className="font-black text-white text-3xl xl:text-4xl font-mono tracking-tight text-blue-400 drop-shadow-md">
-                      ${corte.total_tarjeta.toFixed(2)}
-                    </span>
-                  </div>
+                  <span className="font-black text-2xl xl:text-3xl font-mono tabular-nums tracking-tight text-sky-400">
+                    $
+                    {corte.total_tarjeta.toLocaleString("en-US", {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
+                  </span>
                 </div>
 
-                <div className="glass-card rounded-3xl p-6 xl:p-8 flex flex-col justify-center border border-white/5 hover:border-purple-500/30 transition-all bg-white/[0.02] hover:bg-white/[0.04] group">
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="p-3 bg-purple-500/10 group-hover:bg-purple-500/20 transition-colors rounded-xl text-purple-400 shrink-0">
-                      <ArrowRightLeft className="w-6 h-6" />
+                <div className="glass-card rounded-2xl p-5 xl:p-6 flex flex-col justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2.5 bg-violet-500/15 border border-violet-500/30 rounded-xl text-violet-300 shrink-0">
+                      <ArrowRightLeft className="w-5 h-5" />
                     </div>
                     <div>
-                      <span className="text-slate-200 font-bold text-lg block mb-0.5">
+                      <span className="text-white font-bold text-base block">
                         Transferencia
                       </span>
-                      <span className="text-xs text-slate-500 font-mono block">
+                      <span className="text-xs text-slate-400 block">
                         SPEI / Electrónico
                       </span>
                     </div>
                   </div>
-                  <div className="mt-auto">
-                    <span className="font-black text-white text-3xl xl:text-4xl font-mono tracking-tight text-purple-400 drop-shadow-md">
-                      ${corte.total_transferencia.toFixed(2)}
-                    </span>
-                  </div>
+                  <span className="font-black text-2xl xl:text-3xl font-mono tabular-nums tracking-tight text-violet-300">
+                    $
+                    {corte.total_transferencia.toLocaleString("en-US", {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
+                  </span>
                 </div>
               </div>
             </div>

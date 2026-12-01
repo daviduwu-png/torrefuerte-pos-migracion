@@ -38,7 +38,9 @@ export default function VendedorDashboard() {
     searchInputRef.current?.focus();
   }, [searchInputRef]);
 
-  const handleSeleccionarProducto = (producto: Parameters<typeof agregarAlCarrito>[0]) => {
+  const handleSeleccionarProducto = (
+    producto: Parameters<typeof agregarAlCarrito>[0],
+  ) => {
     agregarAlCarrito(producto);
     limpiarBusqueda();
   };
@@ -63,9 +65,42 @@ export default function VendedorDashboard() {
     setProcesando(false);
   };
 
+  useEffect(() => {
+    const handleShortcuts = (e: KeyboardEvent) => {
+      if (document.querySelector(".swal2-container")) return;
+
+      if (e.key === "F2") {
+        e.preventDefault();
+        setIsVerificarPreciosOpen(false);
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+      } else if (e.key === "F4") {
+        e.preventDefault();
+        setIsVerificarPreciosOpen((prev) => !prev);
+      } else if (
+        (e.key === "F9" || (e.ctrlKey && e.key === "Enter")) &&
+        !isVerificarPreciosOpen &&
+        !procesando &&
+        carrito.length > 0
+      ) {
+        e.preventDefault();
+        handleProcesarVenta();
+      }
+    };
+
+    window.addEventListener("keydown", handleShortcuts);
+    return () => window.removeEventListener("keydown", handleShortcuts);
+  }, [
+    isVerificarPreciosOpen,
+    procesando,
+    carrito.length,
+    handleProcesarVenta,
+    searchInputRef,
+  ]);
+
   return (
     <>
-      <div className="flex flex-col lg:flex-row gap-6 h-full min-h-0 w-full animate-in fade-in duration-300">
+      <div className="flex flex-col lg:flex-row gap-3.5 xl:gap-4 lg:h-full min-h-0 w-full overflow-y-auto lg:overflow-hidden">
         <BusquedaPanel
           busqueda={busqueda}
           resultados={resultados}

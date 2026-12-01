@@ -5,7 +5,7 @@ mod models;
 mod cloud;
 // Aliases for Tauri's generate_handler! — it needs the exact module path
 // where each #[command] function (and its __cmd__* helper) lives.
-use commands::impresion::ticket::imprimir_ticket;
+use commands::impresion::ticket::{abrir_caja_registradora, imprimir_ticket};
 use commands::impresion::corte::imprimir_corte;
 use commands::impresion::test_page::imprimir_test;
 use commands::impresion::diagnostico::{listar_impresoras, registrar_impresora_cups};
@@ -46,6 +46,9 @@ pub fn run() {
     
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        // Nota (Beta): La sincronización en la nube permanece deshabilitada mientras
+        // migramos el diseño hacia AWS Serverless (Lambda Free Tier).
+        // Ver `CLOUD_SYNC_BETA.md` y `src-tauri/src/cloud/sync.rs`.
         .manage(app_state)
         .invoke_handler(tauri::generate_handler![
             // Autenticación
@@ -65,6 +68,7 @@ pub fn run() {
             commands::eliminar_producto,
             commands::importar_productos_truper,
             imprimir_ticket,
+            abrir_caja_registradora,
             imprimir_corte,
             imprimir_test,
             listar_impresoras,

@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
-import { Users, Plus, Edit2, Trash2, Save, X, RefreshCw } from "lucide-react";
+import { Plus, Edit2, Trash2, Save, RefreshCw } from "lucide-react";
 import { api, Usuario, UsuarioInput } from "../../../api/tauri";
 import { notify } from "../../../utils/sileo";
 import { Select } from "../../../components/ui/Select";
+import { Modal } from "../../../components/ui/Modal";
 
 export function UsuariosConfig() {
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
@@ -129,33 +130,23 @@ export function UsuariosConfig() {
   };
 
   return (
-    <div className="bg-slate-900 rounded-xl border border-slate-800 p-6 flex flex-col gap-6 h-full min-h-0">
+    <div className="bg-[#0E0E15] rounded-xl border border-white/[0.08] p-6 flex flex-col gap-6 h-full min-h-0">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-orange-900/30 flex items-center justify-center text-orange-400">
-            <Users size={20} />
-          </div>
-          <div>
-            <h2 className="text-lg font-bold text-white">
-              Administración de Usuarios
-            </h2>
-            <p className="text-sm text-slate-400">
+        <p className="text-sm text-slate-400 max-w-md">
               Gestiona los accesos y perfiles de los vendedores
             </p>
-          </div>
-        </div>
         <button
           onClick={handleOpenNew}
-          className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium rounded-lg transition-colors"
+          className="flex items-center gap-2 px-4 py-2 bg-violet-600 hover:bg-violet-500 border border-violet-400/30 text-white text-sm font-medium rounded-lg transition-colors"
         >
           <Plus size={16} />
           Nuevo Usuario
         </button>
       </div>
 
-      <div className="overflow-x-auto overflow-y-auto custom-scrollbar flex-1 min-h-0 border border-slate-800/50 rounded-lg">
+      <div className="overflow-x-auto overflow-y-auto custom-scrollbar flex-1 min-h-0 border border-white/[0.08] rounded-lg">
         <table className="w-full text-sm text-left">
-          <thead className="text-xs text-slate-400 uppercase bg-slate-800/50 border-y border-slate-700/50">
+          <thead className="text-xs text-slate-400 uppercase bg-[#14141E] border-y border-white/[0.08]">
             <tr>
               <th className="px-4 py-3 font-medium">Nombre</th>
               <th className="px-4 py-3 font-medium">Email / Usuario</th>
@@ -170,7 +161,7 @@ export function UsuariosConfig() {
                   colSpan={4}
                   className="px-4 py-8 text-center text-slate-500"
                 >
-                  <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-blue-500" />
+                  <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-violet-300" />
                   Cargando usuarios...
                 </td>
               </tr>
@@ -187,7 +178,7 @@ export function UsuariosConfig() {
               usuarios.map((u) => (
                 <tr
                   key={u.id}
-                  className="border-b border-slate-800/50 hover:bg-slate-800/20 transition-colors"
+                  className="border-b border-white/[0.08] hover:bg-[#14141E]/20 transition-colors"
                 >
                   <td className="px-4 py-3 font-medium text-slate-200">
                     {u.nombre}
@@ -197,8 +188,8 @@ export function UsuariosConfig() {
                     <span
                       className={`px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wider ${
                         u.rol === "admin"
-                          ? "bg-purple-500/20 text-purple-400"
-                          : "bg-blue-500/20 text-blue-400"
+                          ? "bg-violet-500/20 text-violet-300"
+                          : "bg-violet-500/15 text-violet-300"
                       }`}
                     >
                       {u.rol}
@@ -208,7 +199,7 @@ export function UsuariosConfig() {
                     <div className="flex items-center justify-end gap-2">
                       <button
                         onClick={() => handleOpenEdit(u)}
-                        className="p-1.5 text-slate-400 hover:text-blue-400 hover:bg-blue-400/10 rounded-lg transition-colors"
+                        className="p-1.5 text-slate-400 hover:text-violet-300 hover:bg-violet-500/15 rounded-lg transition-colors"
                         title="Editar"
                       >
                         <Edit2 size={16} />
@@ -229,113 +220,102 @@ export function UsuariosConfig() {
         </table>
       </div>
 
-      {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <form
-            onSubmit={handleSubmit}
-            className="bg-slate-900 border border-slate-700 rounded-xl w-full max-w-md shadow-2xl overflow-hidden flex flex-col"
-          >
-            <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
-              <h3 className="text-lg font-bold text-white">
-                {editingId ? "Editar Usuario" : "Nuevo Usuario"}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowModal(false)}
-                className="text-slate-400 hover:text-white transition-colors"
-              >
-                <X size={20} />
-              </button>
-            </div>
+      <Modal
+        open={showModal}
+        onClose={() => setShowModal(false)}
+        size="md"
+        title={editingId ? "Editar Usuario" : "Nuevo Usuario"}
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setShowModal(false)}
+              className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-white transition-colors"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="usuarioForm"
+              disabled={saving}
+              className="flex items-center gap-2 px-5 py-2 bg-violet-600 hover:bg-violet-500 border border-violet-400/30 disabled:opacity-50 text-white text-sm font-bold rounded-lg transition-colors"
+            >
+              {saving ? (
+                <RefreshCw size={16} className="animate-spin" />
+              ) : (
+                <Save size={16} />
+              )}
+              Guardar
+            </button>
+          </>
+        }
+      >
+        <form id="usuarioForm" onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-400 mb-1">
+              Nombre
+            </label>
+            <input
+              type="text"
+              required
+              value={nombre}
+              onChange={(e) => setNombre(e.target.value)}
+              className="w-full glass-input rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500 transition-colors border border-white/[0.08] bg-[#14141E]"
+            />
+          </div>
 
-            <div className="p-6 flex flex-col gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-400 mb-1">
-                  Nombre
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={nombre}
-                  onChange={(e) => setNombre(e.target.value)}
-                  className="w-full glass-input rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500 transition-colors border border-slate-700 bg-slate-800/80"
-                />
-              </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-400 mb-1">
+              Email / Usuario
+            </label>
+            <input
+              type="text"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value.toLowerCase())}
+              className="w-full glass-input rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500 transition-colors border border-white/[0.08] bg-[#14141E]"
+            />
+          </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-400 mb-1">
-                  Email / Usuario
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value.toLowerCase())}
-                  className="w-full glass-input rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500 transition-colors border border-slate-700 bg-slate-800/80"
-                />
-              </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-400 mb-1">
+              Contraseña{" "}
+              {editingId && (
+                <span className="text-slate-500 font-normal">
+                  (Dejar en blanco para no cambiar)
+                </span>
+              )}
+            </label>
+            <input
+              type="password"
+              required={!editingId}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full glass-input rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500 transition-colors border border-white/[0.08] bg-[#14141E]"
+            />
+          </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-400 mb-1">
-                  Contraseña{" "}
-                  {editingId && (
-                    <span className="text-slate-500 font-normal">
-                      (Dejar en blanco para no cambiar)
-                    </span>
-                  )}
-                </label>
-                <input
-                  type="password"
-                  required={!editingId}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full glass-input rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500 transition-colors border border-slate-700 bg-slate-800/80"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-400 mb-1 flex items-center justify-between">
-                  <span>Rol</span>
-                  {editingId && usuarios.find((u) => u.id === editingId)?.rol === "admin" && (
-                    <span className="text-amber-400/80 font-normal text-[10px] bg-amber-900/20 px-2 py-0.5 rounded">No se puede cambiar el rol de un Administrador</span>
-                  )}
-                </label>
-                <Select
-                  value={rol}
-                  onChange={(val) => setRol(val)}
-                  disabled={editingId ? usuarios.find((u) => u.id === editingId)?.rol === "admin" : false}
-                  options={[
-                    { value: "normal", label: "Vendedor (Normal)" },
-                    { value: "admin", label: "Administrador" },
-                  ]}
-                />
-              </div>
-            </div>
-
-            <div className="px-6 py-4 border-t border-slate-800 flex justify-end gap-3 bg-slate-900/50">
-              <button
-                type="button"
-                onClick={() => setShowModal(false)}
-                className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-white transition-colors"
-              >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                disabled={saving}
-                className="flex items-center gap-2 px-5 py-2 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-sm font-bold rounded-lg transition-colors"
-              >
-                {saving ? (
-                  <RefreshCw size={16} className="animate-spin" />
-                ) : (
-                  <Save size={16} />
-                )}
-                Guardar
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+          <div>
+            <label className="block text-xs font-semibold text-slate-400 mb-1 flex items-center justify-between">
+              <span>Rol</span>
+              {editingId && usuarios.find((u) => u.id === editingId)?.rol === "admin" && (
+                <span className="text-amber-400/80 font-normal text-[10px] bg-amber-900/20 px-2 py-0.5 rounded">
+                  No se puede cambiar el rol de un Administrador
+                </span>
+              )}
+            </label>
+            <Select
+              value={rol}
+              onChange={(val) => setRol(val)}
+              disabled={editingId ? usuarios.find((u) => u.id === editingId)?.rol === "admin" : false}
+              options={[
+                { value: "normal", label: "Vendedor (Normal)" },
+                { value: "admin", label: "Administrador" },
+              ]}
+            />
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }
