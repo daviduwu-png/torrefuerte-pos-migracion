@@ -82,7 +82,7 @@ export function useVenta({
             if (res.success && res.data) {
                 let printErrorMsg = "";
                 try {
-                    const printRes = await api.imprimirTicket(res.data.id);
+                    const printRes = await api.imprimirTicket(res.data.id, undefined, true);
                     if (!printRes.success) printErrorMsg = printRes.message;
                 } catch {
                     printErrorMsg = "Error de comunicación con impresora";

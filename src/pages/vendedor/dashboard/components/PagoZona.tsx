@@ -69,6 +69,10 @@ export function PagoZona({
         onDineroRecibidoChange(rawValue);
     };
 
+    const recibidoNum = parseFloat(dineroRecibido) || 0;
+    const diferencia = recibidoNum - total;
+    const mostrarCambio = metodoPago === "Efectivo" && total > 0 && dineroRecibido.trim() !== "";
+
     return (
         <div className="p-4 border-t border-white/10 bg-slate-900/40 z-20 shrink-0">
             <div className="flex flex-col lg:flex-row gap-4 lg:items-end w-full">
@@ -93,12 +97,27 @@ export function PagoZona({
                 </div>
 
                 {/* Dinero Recibido o Mensaje de Referencia */}
-                <div className="flex-1">
+                <div className="flex-1 min-w-0">
                     {metodoPago === "Efectivo" ? (
                         <>
-                            <label className="text-[10px] font-bold text-slate-400 uppercase mb-2 block tracking-wider">
-                                Dinero Recibido
-                            </label>
+                            <div className="flex items-center justify-between gap-2 mb-2">
+                                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                                    Dinero Recibido
+                                </label>
+                                {mostrarCambio && (
+                                    <span
+                                        className={`text-[11px] font-bold px-2 py-0.5 rounded-md border tabular-nums ${
+                                            diferencia >= 0
+                                                ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+                                                : "bg-rose-500/15 text-rose-300 border-rose-500/30"
+                                        }`}
+                                    >
+                                        {diferencia >= 0
+                                            ? `Cambio: $${diferencia.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                                            : `Faltan: $${Math.abs(diferencia).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                                    </span>
+                                )}
+                            </div>
                             <div className="relative group">
                                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-lg group-focus-within:text-emerald-400 transition-colors">
                                     $
@@ -141,6 +160,7 @@ export function PagoZona({
                     <button
                         onClick={onProcesarVenta}
                         disabled={procesando || carritoVacio}
+                        title="Cobrar Ticket (F9 o Ctrl+Enter)"
                         className="px-6 h-[52px] bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white rounded-xl font-bold text-base shadow-lg shadow-emerald-500/20 disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-[0.98] flex items-center justify-center gap-2 border-t border-white/20"
                     >
                         {procesando ? (
@@ -148,7 +168,10 @@ export function PagoZona({
                         ) : (
                             <Printer className="w-5 h-5" />
                         )}
-                        COBRAR TICKET
+                        <span>COBRAR TICKET</span>
+                        <kbd className="hidden xl:inline-block text-[10px] font-mono bg-emerald-900/50 px-1.5 py-0.5 rounded border border-emerald-300/30 text-emerald-100">
+                            F9
+                        </kbd>
                     </button>
                 </div>
             </div>

@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
-import { Box, X, Check, Loader2 } from "lucide-react";
+import { Box, Check, Loader2 } from "lucide-react";
 import { Categoria, api } from "../../../../api/tauri";
+import { Modal } from "../../../../components/ui/Modal";
 import { Producto, ProductoInput } from "../types";
 import { ProductoForm } from "./ProductoForm";
 
@@ -120,65 +121,20 @@ export function ProductoModal({
     );
 
   return (
-    <div
-      onClick={handleClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="bg-slate-900 w-full max-w-4xl rounded-2xl shadow-2xl border border-slate-700/50 overflow-hidden max-h-[90vh] flex flex-col"
-      >
-        {/* Header */}
-        <div className="px-6 py-4 bg-slate-900 border-b border-slate-800 flex justify-between items-center flex-shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-blue-500/20 flex items-center justify-center">
-              <Box className="w-6 h-6 text-blue-400" />
-            </div>
-            <div>
-              <h2 className="text-xl font-bold text-white">
-                {productoEditando ? "Editar Producto" : "Nuevo Producto"}
-              </h2>
-              <p className="text-slate-400 text-xs">
-                Información del inventario
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={handleClose}
-            className="text-slate-400 hover:text-white transition-colors"
-          >
-            <X className="w-6 h-6" />
-          </button>
+    <Modal
+      open={open}
+      onClose={handleClose}
+      size="4xl"
+      title={productoEditando ? "Editar Producto" : "Nuevo Producto"}
+      subtitle="Información del inventario"
+      icon={
+        <div className="w-10 h-10 rounded-lg bg-blue-500/20 flex items-center justify-center">
+          <Box className="w-6 h-6 text-blue-400" />
         </div>
-
-        {/* Body */}
-        <div className="p-6 overflow-y-auto custom-scrollbar flex-1 bg-slate-900/50">
-          <form id="productForm" onSubmit={handleSubmit}>
-            <ProductoForm
-              formData={formData}
-              onChange={onFormChange}
-              categorias={categorias}
-              marcas={marcas}
-              proveedores={proveedores}
-              customMarca={customMarca}
-              customProveedor={customProveedor}
-              nuevaMarca={nuevaMarca}
-              nuevoProveedor={nuevoProveedor}
-              onToggleCustomMarca={() => setCustomMarca((v) => !v)}
-              onToggleCustomProveedor={() => setCustomProveedor((v) => !v)}
-              onNuevaMarcaChange={setNuevaMarca}
-              onNuevoProveedorChange={setNuevoProveedor}
-              calcularIva={calcularIva}
-              onToggleIva={handleToggleIva}
-              precioCompraBase={precioCompraBase}
-              onPrecioCompraBaseChange={handlePrecioBaseChange}
-              globalIva={ivaGlobal}
-            />
-          </form>
-        </div>
-
-        {/* Footer */}
-        <div className="px-6 py-4 bg-slate-900 border-t border-slate-800 flex justify-end gap-3 flex-shrink-0">
+      }
+      bodyClassName="p-6 bg-slate-900/50"
+      footer={
+        <>
           <button
             type="button"
             onClick={handleClose}
@@ -199,8 +155,31 @@ export function ProductoModal({
             )}
             Guardar Cambios
           </button>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    >
+      <form id="productForm" onSubmit={handleSubmit}>
+        <ProductoForm
+          formData={formData}
+          onChange={onFormChange}
+          categorias={categorias}
+          marcas={marcas}
+          proveedores={proveedores}
+          customMarca={customMarca}
+          customProveedor={customProveedor}
+          nuevaMarca={nuevaMarca}
+          nuevoProveedor={nuevoProveedor}
+          onToggleCustomMarca={() => setCustomMarca((v) => !v)}
+          onToggleCustomProveedor={() => setCustomProveedor((v) => !v)}
+          onNuevaMarcaChange={setNuevaMarca}
+          onNuevoProveedorChange={setNuevoProveedor}
+          calcularIva={calcularIva}
+          onToggleIva={handleToggleIva}
+          precioCompraBase={precioCompraBase}
+          onPrecioCompraBaseChange={handlePrecioBaseChange}
+          globalIva={ivaGlobal}
+        />
+      </form>
+    </Modal>
   );
 }

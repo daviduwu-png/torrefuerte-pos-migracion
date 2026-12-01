@@ -240,7 +240,7 @@ export function NuevoPedidoModal({
   if (!open) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-4">
+    <div className="fixed inset-0 z-[900] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
       <div className="bg-slate-900 w-full max-w-3xl rounded-2xl shadow-2xl border border-slate-700/50 flex flex-col max-h-[90vh]">
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-800 flex justify-between items-center flex-shrink-0">

@@ -5,79 +5,11 @@ import {
   Printer,
   RefreshCw,
   Save,
-  ChevronDown,
-  Check,
   Plus,
   X,
 } from "lucide-react";
 import { notify } from "../../../utils/sileo";
-
-// --- CUSTOM SELECT COMPONENT ---
-function CustomSelect({
-  value,
-  onChange,
-  options,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  options: { id: string; label: string }[];
-}) {
-  const [open, setOpen] = useState(false);
-  const selectedLabel =
-    options.find((o) => o.id === value)?.label || "Seleccionar...";
-
-  return (
-    <div className="relative flex-1">
-      <button
-        type="button"
-        onClick={() => setOpen(!open)}
-        className="w-full flex items-center justify-between glass-input bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 rounded-lg px-4 py-2.5 text-sm text-slate-200 transition-all text-left shadow-sm"
-      >
-        <span className="truncate pr-2">{selectedLabel}</span>
-        <ChevronDown
-          size={16}
-          className={`text-slate-400 transition-transform ${open ? "rotate-180" : ""}`}
-        />
-      </button>
-
-      {open && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute top-full left-0 right-0 mt-1.5 bg-slate-800 border border-slate-700 rounded-lg shadow-xl z-50 py-1.5 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
-            {options.length === 0 ? (
-              <div className="px-4 py-3 text-sm text-slate-500 text-center">
-                Sin opciones
-              </div>
-            ) : (
-              <div className="max-h-60 overflow-y-auto custom-scrollbar">
-                {options.map((opt) => (
-                  <button
-                    key={opt.id}
-                    onClick={() => {
-                      onChange(opt.id);
-                      setOpen(false);
-                    }}
-                    className={`w-full flex items-center gap-2 px-4 py-2.5 text-sm transition-colors text-left ${
-                      value === opt.id
-                        ? "bg-blue-600/20 text-blue-400 font-medium"
-                        : "text-slate-300 hover:bg-slate-700/50"
-                    }`}
-                  >
-                    <Check
-                      size={16}
-                      className={value === opt.id ? "opacity-100" : "opacity-0"}
-                    />
-                    <span className="truncate">{opt.label}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
+import { Select } from "../../../components/ui/Select";
 // -------------------------------
 
 export function ImpresorasConfig() {
@@ -284,10 +216,10 @@ export function ImpresorasConfig() {
       {/* ADD PRINTER MODAL */}
       {showAddModal &&
         createPortal(
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+          <div className="fixed inset-0 z-[900] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
             <form
               onSubmit={handleRegistrarCups}
-              className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md shadow-2xl p-6 animate-in fade-in zoom-in duration-200"
+              className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto custom-scrollbar shadow-2xl p-6 animate-in fade-in zoom-in duration-200"
             >
               <div className="flex items-center justify-between mb-6">
                 <h3 className="text-lg font-bold text-white flex items-center gap-2">
@@ -308,18 +240,20 @@ export function ImpresorasConfig() {
                   <label className="block text-sm font-semibold text-slate-300 mb-1.5">
                     Dispositivo Físico Detectado
                   </label>
-                  <CustomSelect
+                  <Select
                     value={selectedUri}
                     onChange={setSelectedUri}
+                    className="w-full"
                     options={
                       availableUris.length === 0
                         ? [
                             {
-                              id: "",
+                              value: "",
                               label: "No se encontraron dispositivos USB...",
+                              disabled: true,
                             },
                           ]
-                        : availableUris.map((uri) => ({ id: uri, label: uri }))
+                        : availableUris.map((uri) => ({ value: uri, label: uri }))
                     }
                   />
                   <p className="text-xs text-slate-500 mt-1">
@@ -414,17 +348,18 @@ export function ImpresorasConfig() {
               Impresora para Tickets / Cortes
             </label>
             <div className="flex gap-3">
-              <CustomSelect
+              <Select
                 value={printerTickets}
                 onChange={setPrinterTickets}
+                className="flex-1 min-w-0"
                 options={[
                   {
-                    id: "auto",
+                    value: "auto",
                     label: "Automático (Buscar en todos los puertos)",
                   },
-                  ...availablePrinters,
-                  { id: "1", label: "Antigua Config 1 (/dev/usb/lp0)" },
-                  { id: "2", label: "Antigua Config 2 (/dev/usb/lp1 o lp2)" },
+                  ...availablePrinters.map((p) => ({ value: p.id, label: p.label })),
+                  { value: "1", label: "Antigua Config 1 (/dev/usb/lp0)" },
+                  { value: "2", label: "Antigua Config 2 (/dev/usb/lp1 o lp2)" },
                 ]}
               />
               <button
@@ -444,17 +379,18 @@ export function ImpresorasConfig() {
               Impresora para Etiquetas
             </label>
             <div className="flex gap-3">
-              <CustomSelect
+              <Select
                 value={printerEtiquetas}
                 onChange={setPrinterEtiquetas}
+                className="flex-1 min-w-0"
                 options={[
                   {
-                    id: "auto",
+                    value: "auto",
                     label: "Automático (Buscar en todos los puertos)",
                   },
-                  ...availablePrinters,
-                  { id: "1", label: "Antigua Config 1 (/dev/usb/lp0)" },
-                  { id: "2", label: "Antigua Config 2 (/dev/usb/lp1 o lp2)" },
+                  ...availablePrinters.map((p) => ({ value: p.id, label: p.label })),
+                  { value: "1", label: "Antigua Config 1 (/dev/usb/lp0)" },
+                  { value: "2", label: "Antigua Config 2 (/dev/usb/lp1 o lp2)" },
                 ]}
               />
               <button

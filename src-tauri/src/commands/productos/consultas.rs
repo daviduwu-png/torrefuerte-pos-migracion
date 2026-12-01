@@ -14,9 +14,14 @@ use tauri::State;
 ///                        "ROLLO DE MALLA MOSQUITERA NEGRA")
 #[tauri::command]
 pub fn buscar_producto(query: String, state: State<AppState>) -> ApiResponse<Vec<Producto>> {
+    let trimmed = query.trim();
+    if trimmed.is_empty() {
+        return ApiResponse::error("No se encontraron productos.");
+    }
+
     let conn = state.db.conn.lock().unwrap();
 
-    // --- Búsqueda exacta por códigos ---
+    // --- Búsqueda exacta por códigos (usa índices B-Tree + statement cacheado) ---
     let sql_exacto = r#"
         SELECT id, codigo_barras, codigo_interno, nombre, descripcion, marca, proveedor,
                tipo_medida, categoria_id, precio_compra, precio_venta, precio_mayoreo,
@@ -33,9 +38,9 @@ pub fn buscar_producto(query: String, state: State<AppState>) -> ApiResponse<Vec
         LIMIT 10
     "#;
 
-    let mut stmt_exacto = conn.prepare(sql_exacto).unwrap();
+    let mut stmt_exacto = conn.prepare_cached(sql_exacto).unwrap();
     let exactos: Vec<Producto> = stmt_exacto
-        .query_map(params![&query], |row| parse_producto_row(row))
+        .query_map(params![trimmed], |row| parse_producto_row(row))
         .unwrap()
         .filter_map(|r| r.ok())
         .collect();
@@ -45,7 +50,7 @@ pub fn buscar_producto(query: String, state: State<AppState>) -> ApiResponse<Vec
     }
 
     // --- Búsqueda por nombre con tokens ---
-    let tokens: Vec<String> = query
+    let tokens: Vec<String> = trimmed
         .split_whitespace()
         .filter(|t| !t.is_empty())
         .map(|t| format!("%{}%", t))
@@ -67,10 +72,10 @@ pub fn buscar_producto(query: String, state: State<AppState>) -> ApiResponse<Vec
            FROM producto
            WHERE {conditions}
            ORDER BY nombre
-           LIMIT 50"#
+           LIMIT 30"#
     );
 
-    let mut stmt_nombre = conn.prepare(&sql_nombre).unwrap();
+    let mut stmt_nombre = conn.prepare_cached(&sql_nombre).unwrap();
 
     let params_refs: Vec<&dyn rusqlite::types::ToSql> = tokens
         .iter()

@@ -110,7 +110,7 @@ export default function Sidebar({ userType }: SidebarProps) {
   };
 
   return (
-    <aside className="w-20 [@media(max-height:768px)]:w-16 glass-panel border-r-0 border-r-white/5 flex flex-col h-screen flex-shrink-0 z-50 items-center py-4 gap-4 [@media(max-height:900px)]:py-2 [@media(max-height:900px)]:gap-1 [@media(max-height:768px)]:py-1 [@media(max-height:768px)]:gap-0.5 sticky top-0 overflow-visible transition-all">
+    <aside className="w-20 [@media(max-height:768px)]:w-16 glass-panel border-r-0 border-r-white/5 flex flex-col h-screen flex-shrink-0 z-30 items-center py-4 gap-4 [@media(max-height:900px)]:py-2 [@media(max-height:900px)]:gap-1 [@media(max-height:768px)]:py-1 [@media(max-height:768px)]:gap-0.5 sticky top-0 overflow-visible transition-all">
       {/* Logo Section */}
       <div className="w-12 h-12 [@media(max-height:900px)]:w-10 [@media(max-height:900px)]:h-10 [@media(max-height:768px)]:w-8 [@media(max-height:768px)]:h-8 flex items-center justify-center rounded-xl transition-all duration-300 group relative cursor-help border border-transparent hover:bg-white/5 mb-1 [@media(max-height:768px)]:mb-0 shrink-0">
         <img

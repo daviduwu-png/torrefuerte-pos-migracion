@@ -43,10 +43,13 @@ export function BusquedaPanel({
                     <button
                         onClick={onVerificarPrecios}
                         className="px-3 py-2 flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl transition-all duration-200 shadow-lg shadow-blue-900/30 border border-blue-500/50"
-                        title="Verificar Precio"
+                        title="Verificar Precio (F4)"
                     >
                         <ScanBarcode className="w-4 h-4" />
-                        Verificar
+                        <span>Verificar</span>
+                        <kbd className="hidden sm:inline-block text-[10px] font-mono bg-blue-800/70 px-1.5 py-0.5 rounded border border-blue-400/30 text-blue-100">
+                            F4
+                        </kbd>
                     </button>
                 </div>
 
@@ -66,10 +69,13 @@ export function BusquedaPanel({
                             placeholder="Escanear código o buscar..."
                             className="w-full pl-12 pr-4 py-4 glass-input rounded-2xl text-[13px] font-medium outline-none transition-all shadow-inner"
                         />
-                        <div className="absolute right-4 top-1/2 -translate-y-1/2">
-                            <div className="text-[10px] font-bold bg-white/10 text-slate-400 px-2 py-1 rounded border border-white/5 hidden sm:block">
+                        <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+                            <kbd className="text-[10px] font-bold bg-white/10 text-slate-400 px-2 py-1 rounded border border-white/5 hidden sm:block">
+                                F2
+                            </kbd>
+                            <kbd className="text-[10px] font-bold bg-white/10 text-slate-400 px-2 py-1 rounded border border-white/5 hidden sm:block">
                                 ENTER
-                            </div>
+                            </kbd>
                         </div>
                     </div>
 

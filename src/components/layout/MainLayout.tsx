@@ -3,6 +3,8 @@ import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import Footer from "./Footer";
 import { formatFecha } from "../../utils/dateFormat";
+import { api } from "../../api/tauri";
+import { notify } from "../../utils/sileo";
 import {
   LayoutDashboard,
   Package,
@@ -19,6 +21,8 @@ import {
   Users,
   Truck,
   Settings,
+  KeyRound,
+  Loader2,
 } from "lucide-react";
 
 interface MainLayoutProps {
@@ -245,6 +249,36 @@ export default function MainLayout({ userType }: MainLayoutProps) {
 
   const colors = colorMap[color] || colorMap.amber;
   const isVendedor = userType === "vendedor";
+  const [abriendoCaja, setAbriendoCaja] = useState(false);
+
+  const handleAbrirCaja = async () => {
+    if (abriendoCaja) return;
+    setAbriendoCaja(true);
+    try {
+      const res = await api.abrirCajaRegistradora();
+      if (res.success) {
+        notify.success({
+          title: "Caja abierta",
+          description: "Pulso enviado a la caja registradora.",
+          duration: 3000,
+        });
+      } else {
+        notify.error({
+          title: "No se pudo abrir la caja",
+          description: res.message || "Verifica la conexion con la impresora.",
+          duration: 5000,
+        });
+      }
+    } catch {
+      notify.error({
+        title: "Error de impresora",
+        description: "No se pudo comunicar con la impresora de tickets.",
+        duration: 5000,
+      });
+    } finally {
+      setAbriendoCaja(false);
+    }
+  };
 
   return (
     <div className="flex h-screen overflow-hidden">
@@ -258,7 +292,7 @@ export default function MainLayout({ userType }: MainLayoutProps) {
         <div className="absolute bottom-0 right-0 w-96 h-96 bg-purple-600/10 pointer-events-none -z-10" />
 
         <header
-          className={`w-full pt-3 pb-1.5 relative z-50 shrink-0 ${isVendedor ? "px-2.5 lg:px-4" : "px-4 lg:px-8"}`}
+          className={`w-full pt-3 pb-1.5 relative z-30 shrink-0 ${isVendedor ? "px-2.5 lg:px-4" : "px-4 lg:px-8"}`}
         >
           <div className="w-full px-4 py-3 rounded-2xl flex items-center justify-between bg-slate-900/60 border border-white/5 shadow-lg">
             <div className="flex items-center gap-3">
@@ -277,7 +311,25 @@ export default function MainLayout({ userType }: MainLayoutProps) {
                 ></div>
               </div>
             </div>
-            <DateTimeDisplay compact />
+            <div className="flex items-center gap-3">
+              {!isVendedor && (
+                <button
+                  type="button"
+                  onClick={handleAbrirCaja}
+                  disabled={abriendoCaja}
+                  title="Enviar pulso para abrir la caja registradora (solo Administrador)"
+                  className="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-xs font-bold flex items-center gap-2 transition-colors disabled:opacity-50"
+                >
+                  {abriendoCaja ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <KeyRound className="w-3.5 h-3.5" />
+                  )}
+                  <span className="hidden sm:inline">Abrir Caja</span>
+                </button>
+              )}
+              <DateTimeDisplay compact />
+            </div>
           </div>
         </header>
 

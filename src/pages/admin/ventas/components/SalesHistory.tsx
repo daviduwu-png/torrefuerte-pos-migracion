@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { api, TicketConProductos } from "../../../../api/tauri";
 import {
   Search,
@@ -241,6 +242,9 @@ export default function SalesHistory() {
       const res = await api.realizarDevolucion(devolucionData);
 
       if (res.success) {
+        // Abrir caja registradora automaticamente al completar una devolucion
+        api.abrirCajaRegistradora().catch(() => {});
+
         await Swal.fire({
           icon: "success",
           title: "Devolución Exitosa",
@@ -304,7 +308,7 @@ export default function SalesHistory() {
     if (!selectedTicket) return;
     setLoadingPrint(true);
     try {
-      const res = await api.imprimirTicket(selectedTicket.ticket.id);
+      const res = await api.imprimirTicket(selectedTicket.ticket.id, undefined, false);
       if (res.success) {
         await Swal.fire({
           icon: "success",
@@ -528,11 +532,13 @@ export default function SalesHistory() {
       </div>
 
       {/* Ticket Detail Modal */}
-      {showTicketDetail && selectedTicket && (
-        <div
-          onClick={() => setShowTicketDetail(false)}
-          className="fixed inset-0 z-[60] flex items-center justify-center p-2 sm:p-4 bg-black/80"
-        >
+      {showTicketDetail &&
+        selectedTicket &&
+        createPortal(
+          <div
+            onClick={() => setShowTicketDetail(false)}
+            className="fixed inset-0 z-[900] flex items-center justify-center p-2 sm:p-4 bg-black/80 backdrop-blur-sm"
+          >
           <div
             onClick={(e) => e.stopPropagation()}
             className="bg-white text-slate-900 w-full max-w-3xl rounded-2xl shadow-2xl overflow-hidden relative"
@@ -712,7 +718,8 @@ export default function SalesHistory() {
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );

@@ -5,8 +5,14 @@ use rusqlite::params;
 use tauri::{command, State};
 
 /// Imprime el ticket de venta completo dado su ID.
+/// Solo envia el pulso para abrir el cajon de dinero si `abrir_caja` es `Some(true)`.
 #[command]
-pub fn imprimir_ticket(ticket_id: i64, impresora: Option<String>, state: State<AppState>) -> ApiResponse<()> {
+pub fn imprimir_ticket(
+    ticket_id: i64,
+    impresora: Option<String>,
+    abrir_caja: Option<bool>,
+    state: State<AppState>,
+) -> ApiResponse<()> {
     let conn = state.db.conn.lock().unwrap();
 
     // 1. Obtener cabecera
@@ -180,10 +186,38 @@ pub fn imprimir_ticket(ticket_id: i64, impresora: Option<String>, state: State<A
     p.text(&format!("{}\n", mensaje_despedida));
     p.feed(3);
     p.cut();
-    p.pulse();
+
+    if abrir_caja.unwrap_or(false) {
+        p.pulse();
+    }
 
     match send_to_printer(&p.buffer, impresora.as_deref()) {
         Ok(_) => ApiResponse::success("Ticket enviado a impresión", ()),
+        Err(e) => ApiResponse::error(&e),
+    }
+}
+
+/// Envia unicamente el pulso ESC/POS para abrir la caja registradora sin imprimir papel.
+/// Restringido a usuarios con rol `admin` por seguridad de caja.
+#[command]
+pub fn abrir_caja_registradora(
+    impresora: Option<String>,
+    state: State<AppState>,
+) -> ApiResponse<()> {
+    let current_user = state.current_user.lock().unwrap();
+    match current_user.as_ref() {
+        Some(u) if u.rol == "admin" => {}
+        Some(_) => return ApiResponse::error("Solo administradores pueden abrir la caja manualmente"),
+        None => return ApiResponse::error("Usuario no autenticado"),
+    }
+    drop(current_user);
+
+    let mut p = EscPos::new();
+    p.init();
+    p.pulse();
+
+    match send_to_printer(&p.buffer, impresora.as_deref()) {
+        Ok(_) => ApiResponse::success("Caja registradora abierta", ()),
         Err(e) => ApiResponse::error(&e),
     }
 }

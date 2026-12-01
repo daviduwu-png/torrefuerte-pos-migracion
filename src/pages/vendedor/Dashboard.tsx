@@ -63,6 +63,35 @@ export default function VendedorDashboard() {
     setProcesando(false);
   };
 
+  // Atajos de teclado rapidos para mostrador: F2 buscar, F4 verificar precios, F9 / Ctrl+Enter cobrar
+  useEffect(() => {
+    const handleShortcuts = (e: KeyboardEvent) => {
+      // No interceptar si hay un SweetAlert abierto
+      if (document.querySelector(".swal2-container")) return;
+
+      if (e.key === "F2") {
+        e.preventDefault();
+        setIsVerificarPreciosOpen(false);
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+      } else if (e.key === "F4") {
+        e.preventDefault();
+        setIsVerificarPreciosOpen((prev) => !prev);
+      } else if (
+        (e.key === "F9" || (e.ctrlKey && e.key === "Enter")) &&
+        !isVerificarPreciosOpen &&
+        !procesando &&
+        carrito.length > 0
+      ) {
+        e.preventDefault();
+        handleProcesarVenta();
+      }
+    };
+
+    window.addEventListener("keydown", handleShortcuts);
+    return () => window.removeEventListener("keydown", handleShortcuts);
+  }, [isVerificarPreciosOpen, procesando, carrito.length, handleProcesarVenta, searchInputRef]);
+
   return (
     <>
       <div className="flex flex-col lg:flex-row gap-6 h-full min-h-0 w-full animate-in fade-in duration-300">

@@ -141,7 +141,7 @@ export function ApartadoDetalleModal({
         
         // Imprimir el ticket generado
         try {
-          await api.imprimirTicket(res.data);
+          await api.imprimirTicket(res.data, undefined, true);
         } catch (e) {
           console.error("Error al imprimir:", e);
           notify.error({
@@ -163,16 +163,17 @@ export function ApartadoDetalleModal({
   };
 
   if (loading || !data)
-    return (
-      <div className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    return createPortal(
+      <div className="fixed inset-0 z-[900] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
         <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
-      </div>
+      </div>,
+      document.body,
     );
 
   const { apartado, productos, abonos } = data;
 
   return createPortal(
-    <div className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-[900] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200">
       <div className="w-full max-w-3xl bg-slate-900 border border-white/10 rounded-2xl shadow-2xl flex flex-col max-h-[90vh]">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-white/[0.02]">

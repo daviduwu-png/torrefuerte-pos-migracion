@@ -13,6 +13,7 @@
  */
 
 import { useState, useEffect, useRef, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { Calendar, ChevronLeft, ChevronRight } from "lucide-react";
 import { Select } from "./Select";
 
@@ -90,25 +91,70 @@ export default function DatePicker({
   }, [value]);
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const [coords, setCoords] = useState<{
+    top: number;
+    left: number;
+    openUp: boolean;
+  }>({
+    top: 0,
+    left: 0,
+    openUp: false,
+  });
+
+  const updatePosition = useCallback(() => {
+    if (!containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const popoverWidth = 264;
+    const estimatedHeight = 310;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const openUp = spaceBelow < estimatedHeight && rect.top > spaceBelow;
+    const clampedLeft = Math.min(
+      Math.max(8, rect.left),
+      Math.max(8, window.innerWidth - popoverWidth - 8),
+    );
+
+    setCoords({
+      top: openUp ? rect.top - 4 : rect.bottom + 4,
+      left: clampedLeft,
+      openUp,
+    });
+  }, []);
 
   // Cerrar al hacer click fuera
   const handleOutsideClick = useCallback((e: MouseEvent) => {
+    const target = e.target as HTMLElement | null;
+    if (!target) return;
     if (
-      containerRef.current &&
-      !containerRef.current.contains(e.target as Node)
+      (containerRef.current && containerRef.current.contains(target)) ||
+      (popoverRef.current && popoverRef.current.contains(target)) ||
+      target.closest('[data-ui-portal="select"]')
     ) {
-      setOpen(false);
+      return;
     }
+    setOpen(false);
   }, []);
 
   useEffect(() => {
-    if (open) {
-      document.addEventListener("mousedown", handleOutsideClick);
-    } else {
+    if (!open) return;
+    updatePosition();
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+
+    return () => {
       document.removeEventListener("mousedown", handleOutsideClick);
-    }
-    return () => document.removeEventListener("mousedown", handleOutsideClick);
-  }, [open, handleOutsideClick]);
+      document.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
+    };
+  }, [open, handleOutsideClick, updatePosition]);
 
   // Navegar mes
   const prevMonth = () => {
@@ -174,83 +220,94 @@ export default function DatePicker({
         </span>
       </button>
 
-      {/* ── Popover ── */}
-      {open && (
-        <div
-          className="absolute z-[200] mt-1 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-3 w-64"
-          style={{ top: "100%", left: 0 }}
-        >
-          {/* Cabecera: mes / año */}
-          <div className="flex items-center justify-between mb-3">
-            <button
-              type="button"
-              onClick={prevMonth}
-              className="p-1 rounded-lg hover:bg-slate-700 text-slate-400 hover:text-white transition-colors"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
+      {/* ── Popover (portaled a body para evitar cortes dentro de modales) ── */}
+      {open &&
+        createPortal(
+          <div
+            ref={popoverRef}
+            data-ui-portal="datepicker"
+            className="z-[950] bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-3 w-64"
+            style={{
+              position: "fixed",
+              top: coords.top,
+              left: coords.left,
+              transform: coords.openUp ? "translateY(-100%)" : undefined,
+            }}
+          >
+            {/* Cabecera: mes / año */}
+            <div className="flex items-center justify-between mb-3">
+              <button
+                type="button"
+                onClick={prevMonth}
+                className="p-1 rounded-lg hover:bg-slate-700 text-slate-400 hover:text-white transition-colors"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
 
-            <div className="flex items-center gap-1.5">
-              <Select
-                value={String(viewMonth)}
-                onChange={(val) => setViewMonth(Number(val))}
-                options={MESES.map((m, i) => {
-                  const disabled =
-                    maxParsed !== null &&
-                    viewYear === maxParsed.year &&
-                    i > maxParsed.month;
-                  return { value: String(i), label: m, disabled };
-                })}
-                className="w-28"
-              />
+              <div className="flex items-center gap-1.5">
+                <Select
+                  value={String(viewMonth)}
+                  onChange={(val) => setViewMonth(Number(val))}
+                  options={MESES.map((m, i) => {
+                    const disabled =
+                      maxParsed !== null &&
+                      viewYear === maxParsed.year &&
+                      i > maxParsed.month;
+                    return { value: String(i), label: m, disabled };
+                  })}
+                  className="w-28"
+                />
 
-              <Select
-                value={String(viewYear)}
-                onChange={(val) => setViewYear(Number(val))}
-                options={years.map((y) => ({ value: String(y), label: String(y) }))}
-                className="w-20"
-              />
+                <Select
+                  value={String(viewYear)}
+                  onChange={(val) => setViewYear(Number(val))}
+                  options={years.map((y) => ({
+                    value: String(y),
+                    label: String(y),
+                  }))}
+                  className="w-20"
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={nextMonth}
+                disabled={!canGoNext}
+                className="p-1 rounded-lg hover:bg-slate-700 text-slate-400 hover:text-white transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
             </div>
 
-            <button
-              type="button"
-              onClick={nextMonth}
-              disabled={!canGoNext}
-              className="p-1 rounded-lg hover:bg-slate-700 text-slate-400 hover:text-white transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
+            {/* Cabecera días de la semana */}
+            <div className="grid grid-cols-7 mb-1">
+              {DIAS_SEMANA.map((d) => (
+                <div
+                  key={d}
+                  className="text-center text-[10px] font-bold text-slate-500 py-1"
+                >
+                  {d}
+                </div>
+              ))}
+            </div>
 
-          {/* Cabecera días de la semana */}
-          <div className="grid grid-cols-7 mb-1">
-            {DIAS_SEMANA.map((d) => (
-              <div
-                key={d}
-                className="text-center text-[10px] font-bold text-slate-500 py-1"
-              >
-                {d}
-              </div>
-            ))}
-          </div>
+            {/* Grid de días */}
+            <div className="grid grid-cols-7 gap-px">
+              {cells.map((day, idx) => {
+                if (day === null) return <div key={`e-${idx}`} />;
 
-          {/* Grid de días */}
-          <div className="grid grid-cols-7 gap-px">
-            {cells.map((day, idx) => {
-              if (day === null) return <div key={`e-${idx}`} />;
+                const dateStr = formatDate(viewYear, viewMonth, day);
+                const isSelected = dateStr === value;
+                const isToday = dateStr === todayStr;
+                const isFuture = effectiveMax ? dateStr > effectiveMax : false;
 
-              const dateStr = formatDate(viewYear, viewMonth, day);
-              const isSelected = dateStr === value;
-              const isToday = dateStr === todayStr;
-              const isFuture = effectiveMax ? dateStr > effectiveMax : false;
-
-              return (
-                <button
-                  key={day}
-                  type="button"
-                  onClick={() => !isFuture && selectDay(day)}
-                  disabled={isFuture}
-                  className={`
+                return (
+                  <button
+                    key={day}
+                    type="button"
+                    onClick={() => !isFuture && selectDay(day)}
+                    disabled={isFuture}
+                    className={`
                     h-8 w-full rounded-lg text-xs font-medium transition-colors
                     ${
                       isFuture
@@ -262,30 +319,31 @@ export default function DatePicker({
                             : "text-slate-300 hover:bg-slate-700 hover:text-white"
                     }
                   `}
-                >
-                  {day}
-                </button>
-              );
-            })}
-          </div>
+                  >
+                    {day}
+                  </button>
+                );
+              })}
+            </div>
 
-          {/* Atajo: Hoy */}
-          <div className="mt-2 pt-2 border-t border-slate-800">
-            <button
-              type="button"
-              onClick={() => {
-                onChange(todayStr);
-                setViewYear(today.getFullYear());
-                setViewMonth(today.getMonth());
-                setOpen(false);
-              }}
-              className="w-full text-xs text-emerald-400 hover:text-emerald-300 font-medium py-1 transition-colors"
-            >
-              Hoy
-            </button>
-          </div>
-        </div>
-      )}
+            {/* Atajo: Hoy */}
+            <div className="mt-2 pt-2 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={() => {
+                  onChange(todayStr);
+                  setViewYear(today.getFullYear());
+                  setViewMonth(today.getMonth());
+                  setOpen(false);
+                }}
+                className="w-full text-xs text-emerald-400 hover:text-emerald-300 font-medium py-1 transition-colors"
+              >
+                Hoy
+              </button>
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

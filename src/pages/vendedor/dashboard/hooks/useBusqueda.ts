@@ -20,25 +20,33 @@ export function useBusqueda(): UseBusquedaReturn {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastSearchQuery = useRef("");
+  const requestIdRef = useRef(0);
 
   const ejecutarBusqueda = useCallback(async (query: string) => {
-    if (query.length < 1) {
+    const trimmed = query.trim();
+    if (trimmed.length < 1) {
       setResultados([]);
       lastSearchQuery.current = "";
       return;
     }
+
+    const reqId = ++requestIdRef.current;
     try {
-      const res = await api.buscarProducto(query);
+      const res = await api.buscarProducto(trimmed);
+      // Descartar respuesta si el usuario ya escribio una consulta mas reciente
+      if (reqId !== requestIdRef.current) return;
+
       if (res.success && res.data && res.data.length > 0) {
         setResultados(res.data.slice(0, 10));
       } else {
         setResultados([]);
       }
-      lastSearchQuery.current = query.trim();
+      lastSearchQuery.current = trimmed;
     } catch (error) {
+      if (reqId !== requestIdRef.current) return;
       console.error("Error buscando producto:", error);
       setResultados([]);
-      lastSearchQuery.current = query.trim();
+      lastSearchQuery.current = trimmed;
     }
   }, []);
 
@@ -46,13 +54,16 @@ export function useBusqueda(): UseBusquedaReturn {
     (query: string) => {
       setBusqueda(query);
       if (debounceRef.current) clearTimeout(debounceRef.current);
-      if (query.length < 1) {
+      if (query.trim().length < 1) {
+        requestIdRef.current++;
         setResultados([]);
+        lastSearchQuery.current = "";
         return;
       }
+      // 90ms aprovecha la velocidad de SQLite local sin saturar el IPC
       debounceRef.current = setTimeout(() => {
         ejecutarBusqueda(query);
-      }, 200);
+      }, 90);
     },
     [ejecutarBusqueda],
   );
@@ -74,8 +85,12 @@ export function useBusqueda(): UseBusquedaReturn {
       }
 
       if (debounceRef.current) clearTimeout(debounceRef.current);
+      const reqId = ++requestIdRef.current;
+
       try {
         const res = await api.buscarProducto(currentQuery);
+        if (reqId !== requestIdRef.current) return;
+
         if (res.success && res.data && res.data.length > 0) {
           setResultados(res.data.slice(0, 10));
         } else {
@@ -83,6 +98,7 @@ export function useBusqueda(): UseBusquedaReturn {
         }
         lastSearchQuery.current = currentQuery;
       } catch (error) {
+        if (reqId !== requestIdRef.current) return;
         console.error("Error buscando producto:", error);
         setResultados([]);
         lastSearchQuery.current = currentQuery;
@@ -92,8 +108,11 @@ export function useBusqueda(): UseBusquedaReturn {
   );
 
   const limpiarBusqueda = useCallback(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    requestIdRef.current++;
     setBusqueda("");
     setResultados([]);
+    lastSearchQuery.current = "";
     searchInputRef.current?.focus();
   }, []);
 
