@@ -240,53 +240,53 @@ export function NuevoPedidoModal({
   if (!open) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[900] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-      <div className="bg-slate-900 w-full max-w-3xl rounded-2xl shadow-2xl border border-slate-700/50 flex flex-col max-h-[90vh]">
+    <div className="fixed inset-0 z-[900] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+      <div className="bg-[#0E0E15] w-full max-w-3xl rounded-2xl shadow-2xl border border-white/[0.08] flex flex-col max-h-[90vh] overflow-hidden">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-800 flex justify-between items-center flex-shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-emerald-500/20 flex items-center justify-center">
-              <ShoppingCart className="w-6 h-6 text-emerald-500" />
+        <div className="px-5 sm:px-6 py-4 border-b border-white/[0.08] bg-[#0A0A10] flex justify-between items-center shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center shrink-0">
+              <ShoppingCart className="w-5 h-5 text-violet-400" />
             </div>
-            <div>
-              <h2 className="text-xl font-bold text-white">
+            <div className="min-w-0">
+              <h2 className="text-lg sm:text-xl font-bold text-white leading-tight">
                 Nueva Orden de Pedido
               </h2>
-              <p className="text-sm text-slate-400 mt-0.5">
+              <p className="text-xs text-slate-400 mt-0.5 truncate">
                 Genera una lista de reabastecimiento para tu proveedor
               </p>
             </div>
           </div>
           <button
             onClick={handleClose}
-            className="text-slate-400 hover:text-white transition-colors"
+            className="p-1.5 text-slate-400 hover:text-white hover:bg-white/[0.06] rounded-lg transition-colors shrink-0"
           >
-            <X className="w-6 h-6" />
+            <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Body scrollable */}
-        <div className="p-6 overflow-y-auto flex-1 custom-scrollbar">
+        <div className="p-5 sm:p-6 overflow-y-auto flex-1 custom-scrollbar">
           <div className="flex flex-col gap-5">
             {/* Proveedor y marca */}
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-slate-400 mb-1">
+                <label className="block text-xs font-semibold text-slate-400 mb-1.5">
                   Proveedor
                 </label>
-                <div className="w-full bg-slate-800/50 border border-slate-700/50 rounded-lg px-4 py-2 text-slate-300 select-none cursor-not-allowed">
+                <div className="w-full bg-[#0A0A10] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-slate-300 select-none cursor-not-allowed truncate">
                   {proveedor || "Cargando proveedor..."}
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-400 mb-1">
+                <label className="block text-xs font-semibold text-slate-400 mb-1.5">
                   Marca
                 </label>
                 <input
                   list="marcas-list"
                   value={marca}
                   onChange={(e) => setMarca(e.target.value)}
-                  className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2 text-white focus:border-emerald-500 outline-none"
+                  className="w-full glass-input rounded-xl px-3.5 py-2.5 text-sm"
                   placeholder="Marca (opcional)"
                 />
                 <datalist id="marcas-list">
@@ -299,8 +299,8 @@ export function NuevoPedidoModal({
 
             {/* Fecha */}
             <div>
-              <label className="block text-sm font-medium text-slate-400 mb-1">
-                Fecha del Pedido <span className="text-rose-500">*</span>
+              <label className="block text-xs font-semibold text-slate-400 mb-1.5">
+                Fecha del Pedido <span className="text-rose-400">*</span>
               </label>
               <DatePicker
                 value={fecha}
@@ -312,7 +312,7 @@ export function NuevoPedidoModal({
             {/* Lista de productos */}
             <div>
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-semibold text-white">
+                <h3 className="text-sm font-bold text-white">
                   Productos a Pedir{" "}
                   <span className="text-slate-400 font-normal">
                     ({items.length})
@@ -321,7 +321,7 @@ export function NuevoPedidoModal({
               </div>
 
               {items.length === 0 ? (
-                <div className="py-10 flex flex-col items-center gap-2 text-slate-500 border border-dashed border-slate-700 rounded-xl">
+                <div className="py-10 flex flex-col items-center gap-2 text-slate-500 border border-dashed border-white/10 rounded-xl bg-[#0A0A10]/60">
                   <ShoppingCart className="w-8 h-8 opacity-40" />
                   <p className="text-sm">No hay productos en el pedido.</p>
                   <p className="text-xs">
@@ -329,25 +329,25 @@ export function NuevoPedidoModal({
                   </p>
                 </div>
               ) : (
-                <div className="rounded-xl border border-white/5 overflow-hidden">
-                  <table className="w-full text-sm text-left">
-                    <thead className="text-xs text-slate-400 uppercase bg-slate-800/80 border-b border-white/5">
+                <div className="rounded-xl border border-white/[0.08] bg-[#0A0A10] overflow-x-auto custom-scrollbar">
+                  <table className="w-full text-sm text-left whitespace-nowrap">
+                    <thead className="text-xs text-slate-400 uppercase bg-white/[0.02] border-b border-white/[0.08]">
                       <tr>
-                        <th className="px-4 py-3">Producto</th>
-                        <th className="px-4 py-3">Stock</th>
-                        <th className="px-4 py-3">Cantidad</th>
+                        <th className="px-4 py-3 font-semibold">Producto</th>
+                        <th className="px-4 py-3 font-semibold">Stock</th>
+                        <th className="px-4 py-3 font-semibold">Cantidad</th>
                         <th className="px-4 py-3"></th>
                       </tr>
                     </thead>
-                    <tbody>
+                    <tbody className="divide-y divide-white/[0.06]">
                       {items.map((item, index) => (
                         <tr
                           key={item.producto.id}
-                          className="border-b border-white/5 bg-slate-900/30"
+                          className="hover:bg-white/[0.03] transition-colors"
                         >
                           <td className="px-4 py-3">
                             <div className="flex flex-col">
-                              <span className="font-medium text-slate-200">
+                              <span className="font-medium text-slate-100">
                                 {item.producto.nombre}
                               </span>
                               <span className="text-xs text-slate-500 font-mono mt-0.5">
@@ -358,18 +358,23 @@ export function NuevoPedidoModal({
                           </td>
                           <td className="px-4 py-3">
                             <span
-                              className={`text-sm font-bold ${item.producto.stock === 0 ? "text-rose-500" : "text-amber-400"}`}
+                              className={`inline-flex px-2 py-0.5 rounded-full text-xs font-bold font-mono border ${
+                                item.producto.stock === 0
+                                  ? "bg-rose-500/12 text-rose-400 border-rose-500/30"
+                                  : "bg-amber-500/12 text-amber-300 border-amber-500/30"
+                              }`}
                             >
                               {item.producto.stock}
                             </span>
                           </td>
                           <td className="px-4 py-3">
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-1.5">
                               <button
+                                type="button"
                                 onClick={() => handleCantidadChange(index, -1)}
-                                className="w-7 h-7 rounded-lg bg-slate-700 hover:bg-slate-600 flex items-center justify-center transition-colors"
+                                className="w-7 h-7 rounded-lg bg-[#14141E] hover:bg-white/[0.08] border border-white/10 flex items-center justify-center transition-colors"
                               >
-                                <Minus className="w-3 h-3 text-white" />
+                                <Minus className="w-3 h-3 text-slate-200" />
                               </button>
                               <input
                                 type="number"
@@ -378,20 +383,22 @@ export function NuevoPedidoModal({
                                 onChange={(e) =>
                                   handleCantidadDirecta(index, e.target.value)
                                 }
-                                className="w-14 text-center bg-slate-800 border border-slate-700 rounded-lg py-1 text-white text-sm outline-none focus:border-emerald-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                className="w-14 text-center glass-input rounded-lg py-1 text-sm font-mono font-bold [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                               />
                               <button
+                                type="button"
                                 onClick={() => handleCantidadChange(index, 1)}
-                                className="w-7 h-7 rounded-lg bg-slate-700 hover:bg-slate-600 flex items-center justify-center transition-colors"
+                                className="w-7 h-7 rounded-lg bg-[#14141E] hover:bg-white/[0.08] border border-white/10 flex items-center justify-center transition-colors"
                               >
-                                <Plus className="w-3 h-3 text-white" />
+                                <Plus className="w-3 h-3 text-slate-200" />
                               </button>
                             </div>
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="px-4 py-3 text-right">
                             <button
+                              type="button"
                               onClick={() => handleRemove(index)}
-                              className="p-1.5 text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors"
+                              className="p-1.5 text-rose-400 hover:bg-rose-500/12 rounded-lg transition-colors"
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -406,13 +413,13 @@ export function NuevoPedidoModal({
 
             {/* Notas */}
             <div>
-              <label className="block text-sm font-medium text-slate-400 mb-1">
+              <label className="block text-xs font-semibold text-slate-400 mb-1.5">
                 Notas adicionales (Opcional)
               </label>
               <textarea
                 value={notas}
                 onChange={(e) => setNotas(e.target.value)}
-                className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2 text-white focus:border-emerald-500 outline-none resize-none h-20"
+                className="w-full glass-input rounded-xl px-3.5 py-2.5 text-sm resize-none h-20"
                 placeholder="Instrucciones especiales, condiciones de entrega, etc."
               />
             </div>
@@ -420,21 +427,21 @@ export function NuevoPedidoModal({
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 border-t border-slate-800 flex justify-between items-center flex-shrink-0">
+        <div className="px-5 sm:px-6 py-4 border-t border-white/[0.08] bg-[#0A0A10] flex flex-wrap justify-between items-center gap-3 shrink-0">
           <p className="text-xs text-slate-500">
             {items.length} producto(s) · PDF con logo TorreFuerte
           </p>
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-2.5 ml-auto">
             <button
               onClick={handleClose}
-              className="px-4 py-2 rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800 transition-colors"
+              className="px-4 py-2 rounded-xl bg-[#14141E] hover:bg-white/[0.08] border border-white/12 text-slate-200 text-sm font-semibold transition-colors"
             >
               Cancelar
             </button>
             <button
               onClick={handleGuardarYGenerar}
               disabled={guardandoEnSistema || generandoPdf}
-              className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-2 transition-colors disabled:opacity-50"
+              className="px-5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 active:bg-violet-700 text-white border border-violet-400/30 text-sm font-bold flex items-center gap-2 transition-colors disabled:opacity-50"
             >
               {guardandoEnSistema || generandoPdf ? (
                 <Loader2 className="w-4 h-4 animate-spin" />

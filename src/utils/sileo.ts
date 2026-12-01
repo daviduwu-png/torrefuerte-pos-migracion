@@ -8,12 +8,10 @@ function showWithDismiss(
   fn: (opts: SileoOptions) => string,
   opts: SileoOptions,
 ) {
-  // Por defecto dura 10 segundos
-  const duration = opts.duration !== undefined ? opts.duration : 10000;
+  const duration = opts.duration !== undefined ? opts.duration : 7000;
   const id = fn({ ...opts, duration });
 
-  // Si la duracion es <= 5s o tiene boton interactivo, dejamos que Sileo gestione su cierre sin interferir
-  const graceMs = 5000;
+  const graceMs = 4000;
   if ((duration !== null && duration <= graceMs) || opts.button) {
     return id;
   }
@@ -45,7 +43,6 @@ function showWithDismiss(
 
   const onMouseDown = (e: MouseEvent) => {
     const target = e.target as HTMLElement | null;
-    // No cerrar prematuramente si el usuario hizo clic dentro del propio toast de Sileo
     if (target && target.closest("[data-sileo-viewport]")) {
       return;
     }
@@ -68,25 +65,61 @@ function showWithDismiss(
   return id;
 }
 
-function withTitleColor(colorClass: string, opts: SileoOptions): SileoOptions {
+function withVariantTheme(
+  titleClass: string,
+  badgeClass: string,
+  buttonClass: string,
+  opts: SileoOptions,
+): SileoOptions {
   return {
     ...opts,
     styles: {
       ...opts.styles,
-      title: `${colorClass} !font-bold !text-xl ${opts.styles?.title || ""}`.trim(),
+      title: `${titleClass} !font-bold !text-base !tracking-tight ${opts.styles?.title || ""}`.trim(),
+      badge: `${badgeClass} ${opts.styles?.badge || ""}`.trim(),
+      button: `${buttonClass} !font-semibold !rounded-lg ${opts.styles?.button || ""}`.trim(),
     },
   };
 }
 
 export const notify = {
   success: (opts: SileoOptions) =>
-    showWithDismiss(sileo.success, withTitleColor("!text-emerald-500", opts)),
+    showWithDismiss(
+      sileo.success,
+      withVariantTheme(
+        "!text-emerald-400",
+        "!bg-emerald-500/15 !text-emerald-400",
+        "!bg-emerald-500/20 !text-emerald-300 hover:!bg-emerald-500/30",
+        opts,
+      ),
+    ),
   error: (opts: SileoOptions) =>
-    showWithDismiss(sileo.error, withTitleColor("!text-red-500", opts)),
+    showWithDismiss(
+      sileo.error,
+      withVariantTheme(
+        "!text-rose-400",
+        "!bg-rose-500/15 !text-rose-400",
+        "!bg-rose-500/20 !text-rose-300 hover:!bg-rose-500/30",
+        opts,
+      ),
+    ),
   info: (opts: SileoOptions) =>
-    showWithDismiss(sileo.info, withTitleColor("!text-blue-500", opts)),
+    showWithDismiss(
+      sileo.info,
+      withVariantTheme(
+        "!text-sky-400",
+        "!bg-sky-500/15 !text-sky-400",
+        "!bg-sky-500/20 !text-sky-300 hover:!bg-sky-500/30",
+        opts,
+      ),
+    ),
   warning: (opts: SileoOptions) => {
-    const coloredOpts = withTitleColor("!text-amber-500", opts);
+    const coloredOpts = withVariantTheme(
+      "!text-amber-400",
+      "!bg-amber-500/15 !text-amber-400",
+      "!bg-amber-500/20 !text-amber-200 hover:!bg-amber-500/30",
+      opts,
+    );
     if (opts.button) {
       coloredOpts.duration = opts.duration ?? 15000;
     }

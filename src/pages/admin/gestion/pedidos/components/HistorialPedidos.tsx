@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from "react";
-import { CheckCircle, Clock, Package, Eye, Filter, ChevronDown, FileDown } from "lucide-react";
+import { CheckCircle, Clock, Package, Eye, Filter, FileDown, Send, XCircle } from "lucide-react";
 import { api, PedidoProveedor } from "../../../../../api/tauri";
 import { notify } from "../../../../../utils/sileo";
+import { Select } from "../../../../../components/ui/Select";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { getPdfLogoBase64 } from "../../../../../utils/pdfLogo";
@@ -14,8 +15,6 @@ export default function HistorialPedidos() {
   const [filtroProveedor, setFiltroProveedor] = useState<string>("");
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedPedidoId, setSelectedPedidoId] = useState<number | null>(null);
-  const [dropdownEstadoOpen, setDropdownEstadoOpen] = useState(false);
-  const [dropdownProveedorOpen, setDropdownProveedorOpen] = useState(false);
   const [proveedores, setProveedores] = useState<string[]>([]);
 
   useEffect(() => {
@@ -129,187 +128,163 @@ export default function HistorialPedidos() {
     }
   };
 
+  const estadoAccent =
+    filtroEstado === "recibido"
+      ? "emerald"
+      : filtroEstado === "enviado"
+        ? "sky"
+        : filtroEstado === "pendiente"
+          ? "amber"
+          : filtroEstado === "cancelado"
+            ? "rose"
+            : "violet";
+
   return (
-    <div className="flex flex-col lg:flex-row gap-6 h-full min-h-0">
+    <div className="flex flex-col lg:flex-row gap-4 lg:gap-6 lg:h-full min-h-0 flex-1 animate-in fade-in duration-300">
       {/* Sidebar (Left) */}
-      <div className="glass-panel rounded-2xl shadow-lg border border-white/10 shrink-0 w-full lg:w-72 flex flex-col relative z-20">
-        <div className="p-4 sm:p-5 flex flex-col gap-6 h-full overflow-y-auto custom-scrollbar min-h-0">
+      <div className="bg-[#0E0E15] border border-white/[0.08] rounded-2xl shrink-0 w-full lg:w-72 xl:w-80 flex flex-col relative z-20">
+        <div className="p-4 sm:p-5 flex flex-col gap-5 lg:h-full overflow-y-auto custom-scrollbar min-h-0">
+
           <div>
-            <h3 className="text-[10px] font-bold text-slate-500 uppercase mb-3 tracking-widest flex items-center gap-2">
-              <Filter className="w-3.5 h-3.5" />
+            <h3 className="text-[10px] font-bold text-slate-400 uppercase mb-3 tracking-widest flex items-center gap-2">
+              <Filter className="w-3.5 h-3.5 text-violet-400" />
               Filtros de Búsqueda
             </h3>
-            
-            <div className="flex flex-col gap-5">
+
+            <div className="flex flex-col gap-4">
               {/* Proveedor */}
               <div>
-                <label className="block text-xs font-semibold text-slate-400 mb-2">Proveedor</label>
-                <div className="relative group w-full">
-                  <button
-                    onClick={() => setDropdownProveedorOpen(!dropdownProveedorOpen)}
-                    className="w-full flex items-center justify-between pl-3 pr-3 py-2.5 bg-slate-900/50 border border-white/10 rounded-xl text-sm text-white hover:border-emerald-500/50 focus:border-emerald-500/50 outline-none transition-all shadow-inner"
-                  >
-                    <span className="truncate pr-2 text-xs font-medium">
-                      {filtroProveedor || "Todos los proveedores"}
-                    </span>
-                    <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${dropdownProveedorOpen ? 'rotate-180' : ''}`} />
-                  </button>
-
-                  {dropdownProveedorOpen && (
-                    <>
-                      <div 
-                        className="fixed inset-0 z-10" 
-                        onClick={() => setDropdownProveedorOpen(false)}
-                      />
-                      <div className="absolute top-full left-0 right-0 mt-2 py-2 bg-slate-800 border border-white/10 rounded-xl shadow-xl z-20 animate-in fade-in slide-in-from-top-2 duration-200 overflow-hidden max-h-60 overflow-y-auto custom-scrollbar">
-                        <button
-                          onClick={() => {
-                            setFiltroProveedor("");
-                            setDropdownProveedorOpen(false);
-                          }}
-                          className={`w-full text-left px-4 py-2.5 text-xs transition-colors ${
-                            !filtroProveedor
-                              ? "bg-emerald-500/20 text-emerald-400 font-bold border-l-2 border-emerald-500"
-                              : "text-slate-300 hover:bg-white/5 hover:text-white border-l-2 border-transparent"
-                          }`}
-                        >
-                          Todos los proveedores
-                        </button>
-                        {proveedores.map((prov) => (
-                          <button
-                            key={prov}
-                            onClick={() => {
-                              setFiltroProveedor(prov);
-                              setDropdownProveedorOpen(false);
-                            }}
-                            className={`w-full text-left px-4 py-2.5 text-xs transition-colors ${
-                              filtroProveedor === prov
-                                ? "bg-emerald-500/20 text-emerald-400 font-bold border-l-2 border-emerald-500"
-                                : "text-slate-300 hover:bg-white/5 hover:text-white border-l-2 border-transparent"
-                            }`}
-                          >
-                            {prov}
-                          </button>
-                        ))}
-                      </div>
-                    </>
-                  )}
-                </div>
+                <label className="block text-xs font-semibold text-slate-400 mb-1.5">
+                  Proveedor
+                </label>
+                <Select
+                  value={filtroProveedor}
+                  onChange={setFiltroProveedor}
+                  searchable
+                  searchPlaceholder="Buscar proveedor..."
+                  accent="violet"
+                  className="w-full"
+                  options={[
+                    { value: "", label: "Todos los proveedores" },
+                    ...proveedores.map((prov) => ({ value: prov, label: prov })),
+                  ]}
+                />
               </div>
 
               {/* Estado */}
               <div>
-                <label className="block text-xs font-semibold text-slate-400 mb-2">Estado del Pedido</label>
-                <div className="relative group w-full">
-                  <button
-                    onClick={() => setDropdownEstadoOpen(!dropdownEstadoOpen)}
-                    className="w-full flex items-center justify-between pl-3 pr-3 py-2.5 bg-slate-900/50 border border-white/10 rounded-xl text-sm text-white hover:border-blue-500/50 focus:border-blue-500/50 outline-none transition-all shadow-inner"
-                  >
-                    <span className="truncate pr-2 text-xs font-medium">
-                      {opcionesFiltro.find(o => o.value === filtroEstado)?.label || "Todos los estados"}
-                    </span>
-                    <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${dropdownEstadoOpen ? 'rotate-180' : ''}`} />
-                  </button>
-
-                  {dropdownEstadoOpen && (
-                    <>
-                      <div 
-                        className="fixed inset-0 z-10" 
-                        onClick={() => setDropdownEstadoOpen(false)}
-                      />
-                      <div className="absolute top-full left-0 right-0 mt-2 py-2 bg-slate-800 border border-white/10 rounded-xl shadow-xl z-20 animate-in fade-in slide-in-from-top-2 duration-200 overflow-hidden">
-                        {opcionesFiltro.map((opt) => (
-                          <button
-                            key={opt.value}
-                            onClick={() => {
-                              setFiltroEstado(opt.value);
-                              setDropdownEstadoOpen(false);
-                            }}
-                            className={`w-full text-left px-4 py-2.5 text-xs transition-colors ${
-                              filtroEstado === opt.value
-                                ? "bg-blue-500/20 text-blue-400 font-bold border-l-2 border-blue-500"
-                                : "text-slate-300 hover:bg-white/5 hover:text-white border-l-2 border-transparent"
-                            }`}
-                          >
-                            {opt.label}
-                          </button>
-                        ))}
-                      </div>
-                    </>
-                  )}
-                </div>
+                <label className="block text-xs font-semibold text-slate-400 mb-1.5">
+                  Estado del Pedido
+                </label>
+                <Select
+                  value={filtroEstado}
+                  onChange={setFiltroEstado}
+                  searchable={false}
+                  accent={estadoAccent}
+                  className="w-full"
+                  options={opcionesFiltro}
+                />
               </div>
+            </div>
+          </div>
+
+          <div className="lg:mt-auto pt-4 border-t border-white/[0.08] flex flex-col gap-3">
+            <div className="flex items-center justify-between px-3.5 py-2.5 bg-[#0A0A10] border border-white/[0.08] rounded-xl">
+              <span className="text-xs font-semibold text-slate-400">
+                Total de Pedidos
+              </span>
+              <span className="text-sm font-bold text-white font-mono">
+                {pedidos.length}
+              </span>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="glass-panel rounded-2xl overflow-hidden border border-white/10 flex-1 flex flex-col min-h-0 relative z-10">
+      <div className="bg-[#0E0E15] rounded-2xl overflow-hidden border border-white/[0.08] flex-1 flex flex-col min-h-[360px] lg:min-h-0 relative z-10">
         <div className="flex-1 overflow-auto custom-scrollbar">
-        {loading ? (
-          <div className="flex items-center justify-center h-full text-slate-500">
-            <div className="animate-spin w-8 h-8 border-2 border-slate-700 border-t-emerald-500 rounded-full mr-3" />
-            Cargando pedidos...
-          </div>
-        ) : pedidos.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-full text-slate-500 gap-3">
-            <Package className="w-12 h-12 opacity-30" />
-            <p>No se encontraron pedidos.</p>
-          </div>
-        ) : (
-          <table className="w-full text-sm text-left">
-            <thead className="text-xs text-slate-400 uppercase bg-slate-800/80 sticky top-0">
-              <tr>
-                <th className="px-4 py-3">ID</th>
-                <th className="px-4 py-3">Proveedor</th>
-                <th className="px-4 py-3">Fecha</th>
-                <th className="px-4 py-3">Estado</th>
-                <th className="px-4 py-3">Items</th>
-                <th className="px-4 py-3 text-right">Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {pedidos.map((p) => (
-                <tr key={p.id} className="border-b border-white/5 hover:bg-slate-800/40 transition-colors">
-                  <td className="px-4 py-3 font-mono text-slate-300">#{p.id}</td>
-                  <td className="px-4 py-3 font-medium text-white">{p.proveedor}</td>
-                  <td className="px-4 py-3 text-slate-400">{new Date(p.fecha).toLocaleString()}</td>
-                  <td className="px-4 py-3">
-                    <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-semibold ${
-                      p.estado === 'recibido' ? 'bg-emerald-500/20 text-emerald-400' :
-                      p.estado === 'pendiente' ? 'bg-amber-500/20 text-amber-400' :
-                      p.estado === 'cancelado' ? 'bg-rose-500/20 text-rose-400' :
-                      'bg-blue-500/20 text-blue-400'
-                    }`}>
-                      {p.estado === 'recibido' && <CheckCircle className="w-3 h-3" />}
-                      {p.estado === 'pendiente' && <Clock className="w-3 h-3" />}
-                      {p.estado.charAt(0).toUpperCase() + p.estado.slice(1)}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-slate-400">{p.total_items} artículos</td>
-                  <td className="px-4 py-3 text-right">
-                    <div className="flex items-center justify-end gap-2">
-                      <button
-                        onClick={() => handleReimprimirPDF(p)}
-                        className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg transition-colors"
-                        title="Reimprimir PDF"
-                      >
-                        <FileDown className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={() => verDetalles(p.id)}
-                        className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg transition-colors"
-                        title="Ver detalles"
-                      >
-                        <Eye className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </td>
+          {loading ? (
+            <div className="flex items-center justify-center h-full min-h-[240px] text-slate-400 py-16">
+              <div className="animate-spin w-7 h-7 border-2 border-white/10 border-t-violet-500 rounded-full mr-3" />
+              Cargando pedidos...
+            </div>
+          ) : pedidos.length === 0 ? (
+            <div className="flex flex-col items-center justify-center h-full min-h-[240px] text-slate-500 gap-3 py-16">
+              <Package className="w-10 h-10 opacity-30" />
+              <p className="text-sm">No se encontraron pedidos.</p>
+            </div>
+          ) : (
+            <table className="w-full text-sm text-left whitespace-nowrap">
+              <thead className="text-xs text-slate-400 uppercase bg-[#0A0A10] border-b border-white/[0.08] sticky top-0 z-10">
+                <tr>
+                  <th className="px-4 py-3.5 font-semibold">ID</th>
+                  <th className="px-4 py-3.5 font-semibold">Proveedor</th>
+                  <th className="px-4 py-3.5 font-semibold">Fecha</th>
+                  <th className="px-4 py-3.5 font-semibold">Estado</th>
+                  <th className="px-4 py-3.5 font-semibold">Items</th>
+                  <th className="px-4 py-3.5 font-semibold text-right">Acciones</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+              </thead>
+              <tbody className="divide-y divide-white/[0.06]">
+                {pedidos.map((p) => (
+                  <tr
+                    key={p.id}
+                    className="hover:bg-white/[0.04] transition-colors"
+                  >
+                    <td className="px-4 py-3.5 font-mono text-slate-300 font-semibold">
+                      #{p.id}
+                    </td>
+                    <td className="px-4 py-3.5 font-medium text-slate-100">
+                      {p.proveedor}
+                    </td>
+                    <td className="px-4 py-3.5 text-slate-400 text-xs">
+                      {new Date(p.fecha).toLocaleString("es-MX")}
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold border ${
+                          p.estado === "recibido"
+                            ? "bg-emerald-500/12 text-emerald-400 border-emerald-500/30"
+                            : p.estado === "pendiente"
+                              ? "bg-amber-500/12 text-amber-300 border-amber-500/30"
+                              : p.estado === "cancelado"
+                                ? "bg-rose-500/12 text-rose-400 border-rose-500/30"
+                                : "bg-sky-500/12 text-sky-300 border-sky-500/30"
+                        }`}
+                      >
+                        {p.estado === "recibido" && <CheckCircle className="w-3 h-3" />}
+                        {p.estado === "pendiente" && <Clock className="w-3 h-3" />}
+                        {p.estado === "enviado" && <Send className="w-3 h-3" />}
+                        {p.estado === "cancelado" && <XCircle className="w-3 h-3" />}
+                        {p.estado.charAt(0).toUpperCase() + p.estado.slice(1)}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3.5 text-slate-400 font-mono text-xs">
+                      {p.total_items} artículos
+                    </td>
+                    <td className="px-4 py-3.5 text-right">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <button
+                          onClick={() => handleReimprimirPDF(p)}
+                          className="p-2 bg-sky-500/12 hover:bg-sky-500/20 text-sky-300 border border-sky-500/30 rounded-lg transition-colors"
+                          title="Reimprimir PDF"
+                        >
+                          <FileDown className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => verDetalles(p.id)}
+                          className="p-2 bg-[#14141E] hover:bg-violet-500/15 text-slate-200 hover:text-violet-300 border border-white/10 hover:border-violet-500/30 rounded-lg transition-colors"
+                          title="Ver detalles"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </div>
       </div>
 

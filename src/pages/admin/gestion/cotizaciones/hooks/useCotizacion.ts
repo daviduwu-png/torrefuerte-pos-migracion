@@ -121,9 +121,9 @@ export function useCotizacion(): UseCotizacionReturn {
       await Swal.fire({
         icon: "success",
         title: "Precio Actualizado",
-        html: `<div style="background:#ffffff10;padding:15px;border-radius:10px;margin-top:10px;">
-                 <p style="color:#94a3b8;font-size:.9em;margin:0">Nuevo precio:</p>
-                 <p style="color:#34d399;font-size:1.5em;font-weight:bold;margin:0">$${precio.toFixed(2)}</p>
+        html: `<div style="background:#0A0A10;border:1px solid rgba(255,255,255,0.08);padding:14px;border-radius:12px;margin-top:10px;">
+                 <p style="color:#94a3b8;font-size:.85em;margin:0 0 4px 0">Nuevo precio preferencial:</p>
+                 <p style="color:#34d399;font-size:1.5em;font-weight:700;font-family:monospace;margin:0">$${precio.toFixed(2)}</p>
                </div>`,
         timer: 1500,
         showConfirmButton: false,

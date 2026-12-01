@@ -6,12 +6,12 @@ import {
   ShoppingCart,
   RefreshCw,
   Filter,
-  ChevronDown,
   Search,
 } from "lucide-react";
 import { usePedidos } from "./pedidos/hooks/usePedidos";
 import { NuevoPedidoModal } from "./pedidos/components/NuevoPedidoModal";
 import { ProductosTabla } from "./pedidos/components/ProductosTabla";
+import { Select } from "../../../components/ui/Select";
 import { notify } from "../../../utils/sileo";
 import { Producto } from "../../../api/tauri";
 
@@ -34,7 +34,6 @@ export default function PedidosTab() {
   const [modalOpen, setModalOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [filtroProveedor, setFiltroProveedor] = useState("");
-  const [dropdownOpen, setDropdownOpen] = useState(false);
   const [busqueda, setBusqueda] = useState("");
 
   const handleCambiarTab = useCallback((tab: SubTab) => {
@@ -51,25 +50,28 @@ export default function PedidosTab() {
         key: "sin_stock" as SubTab,
         label: "Sin Stock",
         count: sinStock.length,
-        icon: <AlertCircle className="w-4 h-4" />,
-        color: "bg-rose-600 text-white shadow-sm shadow-rose-900/30",
-        inactive: "text-rose-400 hover:text-white hover:bg-white/5",
+        icon: <AlertCircle className="w-4 h-4 text-rose-400" />,
+        activeClass:
+          "bg-rose-500/12 border-rose-500/35 text-rose-200 shadow-sm",
+        activeBadge: "bg-rose-500/20 text-rose-300",
       },
       {
         key: "critico" as SubTab,
         label: "Stock Crítico",
         count: stockCritico.length,
-        icon: <AlertTriangle className="w-4 h-4" />,
-        color: "bg-amber-500 text-white shadow-sm shadow-amber-900/30",
-        inactive: "text-amber-400 hover:text-white hover:bg-white/5",
+        icon: <AlertTriangle className="w-4 h-4 text-amber-400" />,
+        activeClass:
+          "bg-amber-500/12 border-amber-500/35 text-amber-200 shadow-sm",
+        activeBadge: "bg-amber-500/20 text-amber-300",
       },
       {
         key: "mas_vendidos" as SubTab,
         label: "Más Vendidos",
         count: masVendidos.length,
-        icon: <TrendingUp className="w-4 h-4" />,
-        color: "bg-emerald-600 text-white shadow-sm shadow-emerald-900/30",
-        inactive: "text-emerald-400 hover:text-white hover:bg-white/5",
+        icon: <TrendingUp className="w-4 h-4 text-emerald-400" />,
+        activeClass:
+          "bg-emerald-500/12 border-emerald-500/35 text-emerald-200 shadow-sm",
+        activeBadge: "bg-emerald-500/20 text-emerald-300",
       },
     ],
     [sinStock.length, stockCritico.length, masVendidos.length],
@@ -204,16 +206,24 @@ export default function PedidosTab() {
     }
   }, [activeTab]);
 
+  const proveedorOptions = useMemo(
+    () => [
+      { value: "", label: "Todos los proveedores" },
+      ...proveedores.map((prov) => ({ value: prov, label: prov })),
+    ],
+    [proveedores],
+  );
+
   return (
-    <div className="flex flex-col lg:flex-row animate-in fade-in duration-300 h-full min-h-0 overflow-hidden gap-6">
+    <div className="flex flex-col lg:flex-row animate-in fade-in duration-300 lg:h-full min-h-0 flex-1 gap-4 lg:gap-6">
       {/* Sidebar Panel (Left) */}
-      <div className="glass-panel rounded-2xl shadow-lg border border-white/10 shrink-0 w-full lg:w-72 flex flex-col relative z-20">
-        <div className="p-4 sm:p-5 flex flex-col gap-6 h-full overflow-y-auto custom-scrollbar min-h-0">
-          
+      <div className="bg-[#0E0E15] border border-white/[0.08] rounded-2xl shrink-0 w-full lg:w-72 xl:w-80 flex flex-col relative z-20">
+        <div className="p-4 sm:p-5 flex flex-col gap-5 lg:h-full overflow-y-auto custom-scrollbar min-h-0">
+
           {/* Tabs */}
           <div>
-            <h3 className="text-[10px] font-bold text-slate-500 uppercase mb-3 tracking-widest flex items-center gap-2">
-              <Filter className="w-3.5 h-3.5" />
+            <h3 className="text-[10px] font-bold text-slate-400 uppercase mb-2.5 tracking-widest flex items-center gap-2">
+              <Filter className="w-3.5 h-3.5 text-violet-400" />
               Estado de Inventario
             </h3>
             <div className="flex flex-col gap-2">
@@ -221,10 +231,10 @@ export default function PedidosTab() {
                 <button
                   key={tab.key}
                   onClick={() => handleCambiarTab(tab.key)}
-                  className={`flex items-center justify-between gap-1.5 px-3 py-2.5 rounded-xl text-xs font-bold transition-all border ${
+                  className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-bold transition-all border ${
                     activeTab === tab.key
-                      ? tab.color + " border-transparent ring-1 ring-white/10"
-                      : "bg-slate-900/50 border-white/5 text-slate-400 hover:bg-slate-800 hover:text-white"
+                      ? tab.activeClass
+                      : "bg-[#0A0A10] border-white/[0.08] text-slate-400 hover:bg-white/[0.04] hover:text-white"
                   }`}
                 >
                   <div className="flex items-center gap-2">
@@ -232,8 +242,10 @@ export default function PedidosTab() {
                     {tab.label}
                   </div>
                   <span
-                    className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
-                      activeTab === tab.key ? "bg-white/20 text-white" : "bg-white/10"
+                    className={`px-2 py-0.5 rounded-md text-[10px] font-bold font-mono ${
+                      activeTab === tab.key
+                        ? tab.activeBadge
+                        : "bg-white/[0.06] text-slate-400"
                     }`}
                   >
                     {tab.count.toLocaleString()}
@@ -243,83 +255,39 @@ export default function PedidosTab() {
             </div>
           </div>
 
-          <div className="border-t border-white/5"></div>
+          <div className="border-t border-white/[0.08]" />
 
           {/* Filtro Proveedor */}
           <div>
-            <h3 className="text-[10px] font-bold text-slate-500 uppercase mb-3 tracking-widest flex items-center gap-2">
-              <TrendingUp className="w-3.5 h-3.5" />
+            <h3 className="text-[10px] font-bold text-slate-400 uppercase mb-2.5 tracking-widest flex items-center gap-2">
+              <TrendingUp className="w-3.5 h-3.5 text-violet-400" />
               Proveedor
             </h3>
-            <div className="relative group w-full">
-              <button
-                onClick={() => setDropdownOpen(!dropdownOpen)}
-                className="w-full flex items-center justify-between pl-3 pr-3 py-2.5 bg-slate-900/50 border border-white/10 rounded-xl text-sm text-white hover:border-emerald-500/50 focus:border-emerald-500/50 outline-none transition-all shadow-inner"
-              >
-                <span className="truncate pr-2 text-xs font-medium">
-                  {filtroProveedor || "Todos los proveedores"}
-                </span>
-                <ChevronDown
-                  className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${dropdownOpen ? "rotate-180" : ""}`}
-                />
-              </button>
-
-              {dropdownOpen && (
-                <>
-                  <div
-                    className="fixed inset-0 z-10"
-                    onClick={() => setDropdownOpen(false)}
-                  />
-                  <div className="absolute top-full left-0 right-0 mt-2 py-2 bg-slate-800 border border-white/10 rounded-xl shadow-xl z-20 animate-in fade-in slide-in-from-top-2 duration-200 overflow-hidden max-h-60 overflow-y-auto custom-scrollbar">
-                    <button
-                      onClick={() => {
-                        setFiltroProveedor("");
-                        setPage(1);
-                        setSeleccionados(new Set());
-                        setDropdownOpen(false);
-                      }}
-                      className={`w-full text-left px-4 py-2.5 text-xs transition-colors ${
-                        !filtroProveedor
-                          ? "bg-emerald-500/20 text-emerald-400 font-bold border-l-2 border-emerald-500"
-                          : "text-slate-300 hover:bg-white/5 hover:text-white border-l-2 border-transparent"
-                      }`}
-                    >
-                      Todos los proveedores
-                    </button>
-                    {proveedores.map((prov) => (
-                      <button
-                        key={prov}
-                        onClick={() => {
-                          setFiltroProveedor(prov);
-                          setPage(1);
-                          setSeleccionados(new Set());
-                          setDropdownOpen(false);
-                        }}
-                        className={`w-full text-left px-4 py-2.5 text-xs transition-colors ${
-                          filtroProveedor === prov
-                            ? "bg-emerald-500/20 text-emerald-400 font-bold border-l-2 border-emerald-500"
-                            : "text-slate-300 hover:bg-white/5 hover:text-white border-l-2 border-transparent"
-                        }`}
-                      >
-                        {prov}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
+            <Select
+              value={filtroProveedor}
+              onChange={(val) => {
+                setFiltroProveedor(val);
+                setPage(1);
+                setSeleccionados(new Set());
+              }}
+              options={proveedorOptions}
+              searchable
+              searchPlaceholder="Buscar proveedor..."
+              accent="violet"
+              className="w-full"
+            />
           </div>
 
-          <div className="border-t border-white/5"></div>
+          <div className="border-t border-white/[0.08]" />
 
           {/* Búsqueda */}
           <div>
-            <h3 className="text-[10px] font-bold text-slate-500 uppercase mb-3 tracking-widest flex items-center gap-2">
-              <Search className="w-3.5 h-3.5" />
+            <h3 className="text-[10px] font-bold text-slate-400 uppercase mb-2.5 tracking-widest flex items-center gap-2">
+              <Search className="w-3.5 h-3.5 text-violet-400" />
               Búsqueda Rápida
             </h3>
             <div className="relative group">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-emerald-400 transition-colors" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 group-focus-within:text-violet-400 transition-colors pointer-events-none" />
               <input
                 type="text"
                 placeholder="Buscar código o nombre..."
@@ -328,24 +296,26 @@ export default function PedidosTab() {
                   setBusqueda(e.target.value);
                   setPage(1);
                 }}
-                className="w-full pl-9 pr-4 py-2.5 bg-slate-900/50 border border-white/10 rounded-xl text-xs text-white placeholder:text-slate-500 focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/50 outline-none transition-all shadow-inner"
+                className="w-full pl-9 pr-4 py-2.5 glass-input rounded-xl text-xs sm:text-sm"
               />
             </div>
           </div>
 
           {/* Botones de acción inferiores */}
-          <div className="mt-auto flex flex-col gap-3 pt-4 border-t border-white/5">
+          <div className="lg:mt-auto flex flex-col gap-2.5 pt-4 border-t border-white/[0.08]">
             {seleccionados.size > 0 && (
-              <div className="flex items-center justify-between px-3 py-2 bg-emerald-500/10 border border-emerald-500/30 rounded-xl">
+              <div className="flex items-center justify-between px-3 py-2 bg-violet-500/15 border border-violet-500/30 rounded-xl">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-sm text-emerald-400 font-bold">
+                  <span className="text-sm text-violet-300 font-bold font-mono">
                     {seleccionados.size}
                   </span>
-                  <span className="text-[10px] uppercase font-bold text-emerald-500/70">seleccionados</span>
+                  <span className="text-[10px] uppercase font-bold text-violet-300/80">
+                    seleccionados
+                  </span>
                 </div>
                 <button
                   onClick={() => setSeleccionados(new Set())}
-                  className="text-emerald-400 hover:text-emerald-300 px-2 py-1 bg-emerald-500/20 rounded-md transition-colors text-[10px] font-bold"
+                  className="text-violet-200 hover:text-white px-2 py-1 bg-violet-500/25 hover:bg-violet-500/40 rounded-md transition-colors text-[10px] font-bold"
                   title="Limpiar selección"
                 >
                   Limpiar
@@ -355,7 +325,7 @@ export default function PedidosTab() {
 
             <button
               onClick={handleRefresh}
-              className="w-full flex items-center justify-center gap-2 p-2.5 text-slate-400 hover:text-white bg-slate-900/50 hover:bg-slate-800 border border-white/10 rounded-xl text-xs font-bold transition-all shadow-sm"
+              className="w-full flex items-center justify-center gap-2 p-2.5 text-slate-200 bg-[#14141E] hover:bg-white/[0.08] border border-white/12 rounded-xl text-xs font-bold transition-all"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               Recargar Datos
@@ -364,7 +334,7 @@ export default function PedidosTab() {
             <button
               onClick={handleAbrirPedido}
               disabled={seleccionados.size === 0}
-              className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-sm font-bold transition-all shadow-lg shadow-emerald-900/20 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-violet-600 hover:bg-violet-500 active:bg-violet-700 text-white border border-violet-400/30 rounded-xl text-sm font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <ShoppingCart className="w-4 h-4" />
               Generar Pedido
@@ -374,7 +344,7 @@ export default function PedidosTab() {
       </div>
 
       {/* Main Content (Table) */}
-      <div className="glass-panel rounded-2xl overflow-hidden border border-white/10 flex-1 flex flex-col min-h-0 relative z-10">
+      <div className="bg-[#0E0E15] rounded-2xl overflow-hidden border border-white/[0.08] flex-1 flex flex-col min-h-[380px] lg:min-h-0 relative z-10">
         <ProductosTabla
           productos={productosFiltrados}
           loading={loading}

@@ -2,26 +2,28 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Custom CSS Variables for TorreFuerte POS */
+/* Design System Tokens — Obsidian Black, Crisp White, Electric Purple & Jewel Semantic Accents */
 :root {
-  /* Primary Colors - Elegant dark theme for hardware store */
-  --color-primary: #1e3a5f;
-  --color-primary-light: #2d5a87;
-  --color-primary-dark: #132740;
+  --color-primary: #7c3aed;
+  --color-primary-hover: #6d28d9;
+  --color-primary-light: #a78bfa;
 
-  /* Glassmorphism Colors & Effects */
-  --glass-bg: rgba(30, 41, 59, 0.7);
-  --glass-border: rgba(255, 255, 255, 0.08);
-  --glass-highlight: rgba(255, 255, 255, 0.05);
-  --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.36);
+  --surface-canvas: #07070b;
+  --surface-deep: #0a0a10;
+  --surface-panel: #0e0e15;
+  --surface-card: #14141e;
+  --surface-card-hover: #191926;
+  --surface-input: #0a0a10;
 
-  /* Text Colors */
-  --color-text-primary: #f8fafc;
-  --color-text-secondary: #94a3b8;
-  --color-text-muted: #64748b;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.15);
+  --border-brand: rgba(124, 58, 237, 0.45);
+
+  --color-text-primary: #ffffff;
+  --color-text-secondary: #a0a0b2;
+  --color-text-muted: #6e6e80;
 }
 
-/* Global Styles */
 * {
   margin: 0;
   padding: 0;
@@ -49,19 +51,12 @@ body {
     -apple-system,
     sans-serif;
 
-  /* Force OS native components (like select dropdowns) to use dark mode */
   color-scheme: dark;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 
-  /* Rich Gradient Background - Tema oscuro elegante */
-  background: radial-gradient(
-    circle at 10% 20%,
-    rgb(15, 23, 42) 0%,
-    rgb(30, 58, 138) 90%
-  );
-  background-attachment: fixed;
-
+  background-color: var(--surface-canvas);
   color: var(--color-text-primary);
-  /* Removido overflow: hidden para permitir scroll natural */
 }
 
 /* Hide default password reveal button in Edge/IE */
@@ -70,56 +65,65 @@ input[type="password"]::-ms-clear {
   display: none;
 }
 
-/* Utility Class for Glass Effect */
+/* Core Surface & Component Utilities */
 @layer components {
   .glass-panel {
-    background-color: rgb(15 23 42 / 0.85);
-    border: 1px solid rgb(255 255 255 / 0.1);
-    box-shadow:
-      0 20px 25px -5px rgb(0 0 0 / 0.1),
-      0 8px 10px -6px rgb(0 0 0 / 0.1);
+    background-color: var(--surface-panel);
+    border: 1px solid var(--border-subtle);
   }
 
   .glass-card {
-    background-color: rgb(30 41 59 / 0.8);
-    border: 1px solid rgb(255 255 255 / 0.05);
-    transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
+    background-color: var(--surface-card);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease;
   }
 
   .glass-card:hover {
-    background-color: rgb(30 41 59 / 0.6);
+    background-color: var(--surface-card-hover);
+    border-color: rgba(139, 92, 246, 0.28);
   }
 
   .glass-input {
-    background-color: rgb(2 6 23 / 0.5);
-    border: 1px solid rgb(51 65 85 / 0.5);
-    color: white;
-    transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
+    background-color: var(--surface-input);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+    transition:
+      border-color 150ms ease,
+      box-shadow 150ms ease;
   }
 
   .glass-input::placeholder {
-    color: rgb(100 116 139); /* slate-500 */
+    color: #6e6e80;
   }
 
   .glass-input:focus {
-    border-color: rgb(59 130 246 / 0.5);
-    box-shadow: 0 0 0 2px rgb(59 130 246 / 0.2);
-    outline: 2px solid transparent;
-    outline-offset: 2px;
+    border-color: #8b5cf6;
+    box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.18);
+    outline: none;
   }
 
   .glass-button {
-    background-color: rgb(37 99 235 / 0.95);
-    color: white;
-    box-shadow:
-      0 10px 15px -3px rgb(30 58 138 / 0.2),
-      0 4px 6px -4px rgb(30 58 138 / 0.2);
-    border: 1px solid rgb(96 165 250 / 0.2);
-    transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
+    background-color: #7c3aed;
+    color: #ffffff;
+    border: 1px solid rgba(167, 139, 250, 0.25);
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease;
   }
 
   .glass-button:hover {
-    background-color: rgb(59 130 246 / 0.9);
+    background-color: #6d28d9;
+    border-color: rgba(167, 139, 250, 0.4);
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
   }
 }
 
@@ -134,20 +138,48 @@ input[type="password"]::-ms-clear {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(167, 139, 250, 0.4);
 }
 
-/* Smooth transitions for interactive elements */
-button,
-a,
-input,
-select {
-  transition: all 0.2s ease-in-out;
+/* SweetAlert2 Obsidian Theme Unification */
+.swal2-popup {
+  background: #0e0e15 !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 1rem !important;
+}
+
+.swal2-title {
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.015em !important;
+}
+
+.swal2-html-container,
+.swal2-input-label {
+  color: #a0a0b2 !important;
+}
+
+.swal2-input,
+.swal2-select,
+.swal2-textarea {
+  background-color: #0a0a10 !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 0.75rem !important;
+  box-shadow: none !important;
+}
+
+.swal2-input:focus,
+.swal2-select:focus,
+.swal2-textarea:focus {
+  border-color: #8b5cf6 !important;
+  box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.2) !important;
 }
 
 /* Force Sileo/Sonner toaster to absolute top */

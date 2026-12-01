@@ -27,14 +27,12 @@ export default function Reportes() {
           icon: "success",
           title: "Exportación exitosa",
           text: res.message,
-          confirmButtonColor: "#10b981",
         });
       } else {
         await Swal.fire({
           icon: "error",
           title: "Error al exportar",
           text: res.message,
-          confirmButtonColor: "#ef4444",
         });
       }
     } catch (error) {
@@ -43,7 +41,6 @@ export default function Reportes() {
         icon: "error",
         title: "Error de conexión",
         text: "No se pudo comunicar con el sistema.",
-        confirmButtonColor: "#ef4444",
       });
     } finally {
       setLoading(false);
@@ -85,127 +82,133 @@ export default function Reportes() {
       descripcion: "Ventas del día actual",
       periodo: "dia" as const,
       icon: Clock,
-      color: "from-blue-500 to-blue-600",
-      shadow: "shadow-blue-500/20",
-      border: "border-blue-500/20",
+      iconBg: "bg-violet-500/15 border-violet-500/30",
+      iconColor: "text-violet-400",
     },
     {
       titulo: "Reporte Semanal",
       descripcion: "Últimos 7 días",
       periodo: "semana" as const,
       icon: CalendarDays,
-      color: "from-emerald-500 to-emerald-600",
-      shadow: "shadow-emerald-500/20",
-      border: "border-emerald-500/20",
+      iconBg: "bg-sky-500/12 border-sky-500/30",
+      iconColor: "text-sky-400",
     },
     {
       titulo: "Reporte Mensual",
       descripcion: "Último mes",
       periodo: "mes" as const,
       icon: Calendar,
-      color: "from-purple-500 to-purple-600",
-      shadow: "shadow-purple-500/20",
-      border: "border-purple-500/20",
+      iconBg: "bg-emerald-500/12 border-emerald-500/30",
+      iconColor: "text-emerald-400",
     },
     {
       titulo: "Reporte Anual",
       descripcion: "Último año",
       periodo: "anual" as const,
       icon: TrendingUp,
-      color: "from-amber-500 to-amber-600",
-      shadow: "shadow-amber-500/20",
-      border: "border-amber-500/20",
+      iconBg: "bg-amber-500/12 border-amber-500/30",
+      iconColor: "text-amber-400",
     },
   ];
 
   return (
-    <div className="w-full h-full flex flex-col px-4 sm:px-6 lg:px-8 pb-8">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 flex-1 items-stretch">
-        
+    <div className="w-full lg:h-full flex flex-col pb-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 flex-1 items-stretch">
         {/* Columna Izquierda: Reporte Personalizado y Nota */}
-        <div className="lg:col-span-7 xl:col-span-8 flex flex-col space-y-6">
+        <div className="lg:col-span-7 xl:col-span-8 flex flex-col gap-5">
           {/* Reporte Personalizado por Rango de Fechas */}
-          <div className="glass-card p-6 rounded-2xl border border-slate-800 flex-1 flex flex-col">
-            <div className="flex items-center gap-3 mb-6 shrink-0">
-              <div className="w-10 h-10 rounded-lg bg-emerald-500/20 flex items-center justify-center">
-                <CalendarRange className="w-6 h-6 text-emerald-400" />
+          <div className="bg-[#0E0E15] rounded-2xl border border-white/[0.08] overflow-hidden flex-1 flex flex-col">
+            <div className="px-6 py-4 bg-[#0A0A10] border-b border-white/[0.08] flex items-center gap-3 shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center shrink-0">
+                <CalendarRange className="w-5 h-5 text-violet-400" />
               </div>
-              <div>
-                <h2 className="text-lg font-bold text-white">
+              <div className="min-w-0">
+                <h2 className="text-base sm:text-lg font-bold text-white truncate">
                   Reporte Personalizado
                 </h2>
-                <p className="text-slate-400 text-xs">
+                <p className="text-slate-400 text-xs truncate">
                   Genera un reporte financiero completo por rango de fechas
                 </p>
               </div>
             </div>
 
-            <div className="bg-slate-900/50 rounded-lg p-5 border border-slate-800 flex-1 flex flex-col">
-              <p className="text-sm text-slate-400 mb-4 shrink-0">
-                Este reporte genera un archivo Excel con 3 hojas detalladas:
-              </p>
-              <ul className="list-disc list-inside space-y-1 text-slate-500 text-sm mb-6 shrink-0">
-                <li>Ventas Totales (Desglose de productos y ganancia)</li>
-                <li>Solo Facturables (Para contabilidad fiscal)</li>
-                <li>Devoluciones (Registro de retornos)</li>
-              </ul>
+            <div className="p-5 sm:p-6 flex-1 flex flex-col">
+              <div className="bg-[#0A0A10] rounded-xl p-5 border border-white/[0.07] flex-1 flex flex-col">
+                <p className="text-sm text-slate-300 font-medium mb-3 shrink-0">
+                  Este reporte genera un archivo Excel con 3 hojas detalladas:
+                </p>
+                <ul className="space-y-2 text-slate-400 text-xs sm:text-sm mb-6 shrink-0">
+                  <li className="flex items-center gap-2.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
+                    <span><strong className="text-slate-200 font-semibold">Ventas Totales</strong> — Desglose de productos y ganancia</span>
+                  </li>
+                  <li className="flex items-center gap-2.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0" />
+                    <span><strong className="text-slate-200 font-semibold">Solo Facturables</strong> — Para contabilidad fiscal</span>
+                  </li>
+                  <li className="flex items-center gap-2.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-rose-400 shrink-0" />
+                    <span><strong className="text-slate-200 font-semibold">Devoluciones</strong> — Registro detallado de retornos</span>
+                  </li>
+                </ul>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6 relative">
-                <div className="flex-1">
-                  <label className="text-xs font-bold text-slate-400 uppercase mb-2 block">
-                    Fecha Inicio
-                  </label>
-                  <DatePicker
-                    value={fechaInicio}
-                    onChange={(val) => setFechaInicio(val)}
-                    className="w-full"
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6 relative">
+                  <div className="flex-1">
+                    <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 block">
+                      Fecha Inicio
+                    </label>
+                    <DatePicker
+                      value={fechaInicio}
+                      onChange={(val) => setFechaInicio(val)}
+                      className="w-full"
+                    />
+                  </div>
+                  <div className="flex-1">
+                    <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 block">
+                      Fecha Fin
+                    </label>
+                    <DatePicker
+                      value={fechaFin}
+                      onChange={(val) => setFechaFin(val)}
+                      className="w-full"
+                    />
+                  </div>
                 </div>
-                <div className="flex-1">
-                  <label className="text-xs font-bold text-slate-400 uppercase mb-2 block">
-                    Fecha Fin
-                  </label>
-                  <DatePicker
-                    value={fechaFin}
-                    onChange={(val) => setFechaFin(val)}
-                    className="w-full"
-                  />
-                </div>
+
+                <button
+                  onClick={() => handleExportarExcel(fechaInicio, fechaFin)}
+                  disabled={loading}
+                  className="w-full mt-auto py-3.5 bg-violet-600 hover:bg-violet-500 active:bg-violet-700 text-white border border-violet-400/30 rounded-xl font-bold flex items-center justify-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+                >
+                  {loading ? (
+                    <>
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      Generando Excel...
+                    </>
+                  ) : (
+                    <>
+                      <FileDown className="w-5 h-5" />
+                      Generar Reporte Personalizado
+                    </>
+                  )}
+                </button>
               </div>
-
-              <button
-                onClick={() => handleExportarExcel(fechaInicio, fechaFin)}
-                disabled={loading}
-                className="w-full mt-auto py-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold flex items-center justify-center gap-2 transition-all shadow-lg shadow-emerald-900/20 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {loading ? (
-                  <>
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                    Generando Excel...
-                  </>
-                ) : (
-                  <>
-                    <FileDown className="w-5 h-5" />
-                    GENERAR REPORTE PERSONALIZADO
-                  </>
-                )}
-              </button>
             </div>
           </div>
 
           {/* Nota informativa */}
-          <div className="bg-blue-500/10 border border-blue-500/30 rounded-xl p-4 shrink-0">
-            <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center flex-shrink-0">
-                <FileDown className="w-4 h-4 text-blue-400" />
+          <div className="bg-[#0E0E15] border border-violet-500/25 rounded-2xl p-4 sm:p-5 shrink-0">
+            <div className="flex items-start gap-3.5">
+              <div className="w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center shrink-0">
+                <FileDown className="w-4 h-4 text-violet-300" />
               </div>
-              <div>
-                <h3 className="text-blue-300 font-bold text-sm mb-1">
+              <div className="min-w-0">
+                <h3 className="text-white font-bold text-sm mb-1">
                   Ubicación de Reportes
                 </h3>
-                <p className="text-blue-200/70 text-xs">
+                <p className="text-slate-400 text-xs leading-relaxed">
                   Los archivos Excel se guardan automáticamente en:{" "}
-                  <code className="bg-blue-900/30 px-2 py-0.5 rounded text-blue-300">
+                  <code className="bg-[#0A0A10] border border-white/10 px-2 py-0.5 rounded-md text-violet-200 font-mono text-[11px] break-all">
                     Documents/Reportes_TorreFuerte/
                   </code>
                 </p>
@@ -215,12 +218,20 @@ export default function Reportes() {
         </div>
 
         {/* Columna Derecha: Reportes Rápidos */}
-        <div className="lg:col-span-5 xl:col-span-4 flex flex-col gap-4 h-full">
-          <h2 className="text-lg font-bold text-white flex items-center gap-2 mb-2 lg:mb-0 shrink-0">
-            <Clock className="w-5 h-5 text-emerald-400" />
-            Reportes Rápidos
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3 flex-1">
+        <div className="lg:col-span-5 xl:col-span-4 bg-[#0E0E15] border border-white/[0.08] rounded-2xl overflow-hidden flex flex-col">
+          <div className="px-5 py-4 bg-[#0A0A10] border-b border-white/[0.08] flex items-center gap-2.5 shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-violet-500/15 border border-violet-500/30 flex items-center justify-center shrink-0">
+              <Clock className="w-4 h-4 text-violet-400" />
+            </div>
+            <div>
+              <h2 className="text-sm sm:text-base font-bold text-white">
+                Reportes Rápidos
+              </h2>
+              <p className="text-[11px] text-slate-400">Exportación directa en un clic</p>
+            </div>
+          </div>
+
+          <div className="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3 flex-1">
             {reportesRapidos.map((reporte, idx) => {
               const IconComponent = reporte.icon;
               return (
@@ -231,32 +242,29 @@ export default function Reportes() {
                     handleExportarExcel(inicio, fin);
                   }}
                   disabled={loading}
-                  className={`glass-card p-4 rounded-xl group border-l-4 ${reporte.border} hover:scale-[1.02] transition-transform disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 flex items-center gap-4 text-left w-full h-full relative overflow-hidden`}
+                  className="bg-[#0A0A10] hover:bg-[#14141E] p-4 rounded-xl group border border-white/[0.08] hover:border-violet-500/40 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-4 text-left w-full"
                 >
                   <div
-                    className={`w-12 h-12 shrink-0 rounded-xl bg-gradient-to-br ${reporte.color} flex items-center justify-center shadow-lg ${reporte.shadow}`}
+                    className={`w-11 h-11 shrink-0 rounded-xl border flex items-center justify-center ${reporte.iconBg}`}
                   >
-                    <IconComponent className="w-5 h-5 text-white" />
+                    <IconComponent className={`w-5 h-5 ${reporte.iconColor}`} />
                   </div>
                   <div className="flex-1 min-w-0">
                     <h3 className="text-white font-bold text-sm truncate">
                       {reporte.titulo}
                     </h3>
-                    <p className="text-slate-400 text-xs truncate">
+                    <p className="text-slate-400 text-xs truncate mt-0.5">
                       {reporte.descripcion}
                     </p>
                   </div>
-                  
-                  {/* Indicador de exportación en hover */}
-                  <div className="absolute right-0 top-0 bottom-0 w-12 bg-gradient-to-l from-white/10 to-transparent flex items-center justify-end pr-3 opacity-0 group-hover:opacity-100 transition-opacity translate-x-full group-hover:translate-x-0">
-                    <FileDown className="w-4 h-4 text-white" />
+                  <div className="w-8 h-8 rounded-lg bg-white/[0.03] group-hover:bg-violet-500/15 border border-white/[0.06] group-hover:border-violet-500/30 flex items-center justify-center transition-colors shrink-0">
+                    <FileDown className="w-4 h-4 text-slate-400 group-hover:text-violet-300 transition-colors" />
                   </div>
                 </button>
               );
             })}
           </div>
         </div>
-
       </div>
     </div>
   );

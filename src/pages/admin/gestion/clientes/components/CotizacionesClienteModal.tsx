@@ -7,7 +7,6 @@ import {
   Download,
   Trash2,
   CopyPlus,
-  ChevronDown,
   CheckCircle2,
   Clock,
   Send,
@@ -15,6 +14,7 @@ import {
 } from "lucide-react";
 import { api, Cliente, Cotizacion } from "../../../../../api/tauri";
 import { notify } from "../../../../../utils/sileo";
+import { Select } from "../../../../../components/ui/Select";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { getPdfLogoBase64 } from "../../../../../utils/pdfLogo";
@@ -25,6 +25,38 @@ interface Props {
   cliente: Cliente | null;
 }
 
+type JewelAccent = "violet" | "emerald" | "amber" | "sky" | "rose";
+
+function getEstadoAccent(estado: string): JewelAccent {
+  switch (estado) {
+    case "vigente":
+      return "emerald";
+    case "enviada":
+      return "sky";
+    case "aprobada":
+      return "violet";
+    case "cancelada":
+      return "rose";
+    default:
+      return "violet";
+  }
+}
+
+function getEstadoIcon(estado: string) {
+  switch (estado) {
+    case "vigente":
+      return <Clock className="w-3.5 h-3.5 text-emerald-400" />;
+    case "enviada":
+      return <Send className="w-3.5 h-3.5 text-sky-400" />;
+    case "aprobada":
+      return <CheckCircle2 className="w-3.5 h-3.5 text-violet-400" />;
+    case "cancelada":
+      return <XCircle className="w-3.5 h-3.5 text-rose-400" />;
+    default:
+      return <FileText className="w-3.5 h-3.5 text-violet-400" />;
+  }
+}
+
 function FiltroSelector({
   estado,
   onCambiar,
@@ -32,91 +64,23 @@ function FiltroSelector({
   estado: string;
   onCambiar: (est: string) => void;
 }) {
-  const [open, setOpen] = useState(false);
-
-  const estados = [
-    {
-      value: "todas",
-      label: "Todos los estados",
-      icon: FileText,
-      color: "text-slate-300",
-      bg: "bg-slate-800",
-      border: "border-slate-700",
-    },
-    {
-      value: "vigente",
-      label: "Vigentes",
-      icon: Clock,
-      color: "text-emerald-400",
-      bg: "bg-emerald-500/10",
-      border: "border-emerald-500/20",
-    },
-    {
-      value: "enviada",
-      label: "Enviadas",
-      icon: Send,
-      color: "text-blue-400",
-      bg: "bg-blue-500/10",
-      border: "border-blue-500/20",
-    },
-    {
-      value: "aprobada",
-      label: "Aprobadas",
-      icon: CheckCircle2,
-      color: "text-purple-400",
-      bg: "bg-purple-500/10",
-      border: "border-purple-500/20",
-    },
-    {
-      value: "cancelada",
-      label: "Canceladas",
-      icon: XCircle,
-      color: "text-slate-400",
-      bg: "bg-slate-500/10",
-      border: "border-slate-500/20",
-    },
-  ];
-
-  const actual = estados.find((e) => e.value === estado) || estados[0];
-  const Icon = actual.icon;
-
   return (
-    <div className="relative">
-      <button
-        onClick={() => setOpen(!open)}
-        className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${actual.bg} ${actual.color} ${actual.border} hover:bg-white/5 shadow-inner`}
-      >
-        <Icon className="w-3.5 h-3.5" />
-        {actual.label}
-        <ChevronDown
-          className={`w-3.5 h-3.5 ml-1 opacity-70 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
-        />
-      </button>
-
-      {open && (
-        <>
-          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div className="absolute top-full mt-1.5 right-0 w-44 bg-slate-800 border border-white/10 rounded-xl shadow-xl z-20 py-1.5 animate-in fade-in zoom-in-95 duration-200">
-            {estados.map((est) => {
-              const EstIcon = est.icon;
-              return (
-                <button
-                  key={est.value}
-                  onClick={() => {
-                    onCambiar(est.value);
-                    setOpen(false);
-                  }}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 text-xs font-bold transition-colors hover:bg-white/5 ${est.value === estado ? est.color + " bg-white/5" : "text-slate-400"}`}
-                >
-                  <EstIcon className="w-3.5 h-3.5" />
-                  {est.label}
-                </button>
-              );
-            })}
-          </div>
-        </>
-      )}
-    </div>
+    <Select
+      size="sm"
+      searchable={false}
+      value={estado}
+      onChange={onCambiar}
+      accent={getEstadoAccent(estado)}
+      icon={getEstadoIcon(estado)}
+      className="w-44"
+      options={[
+        { value: "todas", label: "Todos los estados" },
+        { value: "vigente", label: "Vigentes" },
+        { value: "enviada", label: "Enviadas" },
+        { value: "aprobada", label: "Aprobadas" },
+        { value: "cancelada", label: "Canceladas" },
+      ]}
+    />
   );
 }
 
@@ -125,85 +89,26 @@ function EstadoSelector({
   onCambiar,
 }: {
   estado: string;
-  onCambiar: (est: any) => void;
+  onCambiar: (est: "vigente" | "enviada" | "aprobada" | "cancelada") => void;
 }) {
-  const [open, setOpen] = useState(false);
-
-  const estados = [
-    {
-      value: "vigente",
-      label: "Vigente",
-      icon: Clock,
-      color: "text-emerald-400",
-      bg: "bg-emerald-500/10",
-      border: "border-emerald-500/20",
-    },
-    {
-      value: "enviada",
-      label: "Enviada",
-      icon: Send,
-      color: "text-blue-400",
-      bg: "bg-blue-500/10",
-      border: "border-blue-500/20",
-    },
-    {
-      value: "aprobada",
-      label: "Aprobada",
-      icon: CheckCircle2,
-      color: "text-purple-400",
-      bg: "bg-purple-500/10",
-      border: "border-purple-500/20",
-    },
-    {
-      value: "cancelada",
-      label: "Cancelada",
-      icon: XCircle,
-      color: "text-slate-400",
-      bg: "bg-slate-500/10",
-      border: "border-slate-500/20",
-    },
-  ];
-
-  const actual = estados.find((e) => e.value === estado) || estados[0];
-  const Icon = actual.icon;
-
   return (
-    <div className="relative">
-      <button
-        onClick={() => setOpen(!open)}
-        className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase border transition-all ${actual.bg} ${actual.color} ${actual.border} hover:bg-white/5 shadow-inner`}
-      >
-        <Icon className="w-3 h-3" />
-        {actual.label}
-        <ChevronDown
-          className={`w-3 h-3 ml-0.5 opacity-70 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
-        />
-      </button>
-
-      {open && (
-        <>
-          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div className="absolute top-full mt-1.5 left-0 w-36 bg-slate-800 border border-white/10 rounded-xl shadow-xl z-20 py-1.5 animate-in fade-in zoom-in-95 duration-200">
-            {estados.map((est) => {
-              const EstIcon = est.icon;
-              return (
-                <button
-                  key={est.value}
-                  onClick={() => {
-                    onCambiar(est.value);
-                    setOpen(false);
-                  }}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 text-[10px] font-bold uppercase transition-colors hover:bg-white/5 ${est.value === estado ? est.color + " bg-white/5" : "text-slate-400"}`}
-                >
-                  <EstIcon className="w-3.5 h-3.5" />
-                  {est.label}
-                </button>
-              );
-            })}
-          </div>
-        </>
-      )}
-    </div>
+    <Select
+      size="sm"
+      searchable={false}
+      value={estado}
+      onChange={(val) =>
+        onCambiar(val as "vigente" | "enviada" | "aprobada" | "cancelada")
+      }
+      accent={getEstadoAccent(estado)}
+      icon={getEstadoIcon(estado)}
+      className="w-36"
+      options={[
+        { value: "vigente", label: "Vigente" },
+        { value: "enviada", label: "Enviada" },
+        { value: "aprobada", label: "Aprobada" },
+        { value: "cancelada", label: "Cancelada" },
+      ]}
+    />
   );
 }
 
@@ -457,28 +362,28 @@ export function CotizacionesClienteModal({ open, onClose, cliente }: Props) {
   if (!open || !cliente) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[900] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-slate-900 border border-white/10 rounded-2xl w-full max-w-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+    <div className="fixed inset-0 z-[900] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+      <div className="bg-[#0E0E15] border border-white/[0.08] rounded-2xl w-full max-w-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-white/10 bg-slate-800/50">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-blue-500/10 rounded-lg border border-blue-500/20">
-              <FileText className="w-5 h-5 text-blue-500" />
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-white/[0.08] bg-[#0A0A10]">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="p-2.5 bg-amber-500/12 rounded-xl border border-amber-500/30 shrink-0">
+              <FileText className="w-5 h-5 text-amber-400" />
             </div>
-            <div>
-              <h2 className="text-lg font-bold text-white">
+            <div className="min-w-0">
+              <h2 className="text-base sm:text-lg font-bold text-white leading-tight">
                 Cotizaciones Guardadas
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-400 truncate mt-0.5">
                 Cliente: {cliente.nombre}
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 ml-auto">
             <FiltroSelector estado={filtroEstado} onCambiar={setFiltroEstado} />
             <button
               onClick={onClose}
-              className="p-1.5 text-slate-400 hover:text-white hover:bg-white/5 rounded-lg transition-colors"
+              className="p-1.5 text-slate-400 hover:text-white hover:bg-white/[0.06] rounded-lg transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
@@ -486,10 +391,10 @@ export function CotizacionesClienteModal({ open, onClose, cliente }: Props) {
         </div>
 
         {/* Content */}
-        <div className="p-4 pb-48 min-h-[350px] overflow-y-auto custom-scrollbar flex-1">
+        <div className="p-5 min-h-[280px] overflow-y-auto custom-scrollbar flex-1">
           {loading ? (
             <div className="flex flex-col items-center justify-center py-12 gap-3">
-              <Loader2 className="w-8 h-8 text-blue-500 animate-spin" />
+              <Loader2 className="w-8 h-8 text-violet-400 animate-spin" />
               <p className="text-sm text-slate-400">Cargando cotizaciones...</p>
             </div>
           ) : cotizaciones.length === 0 ? (
@@ -511,11 +416,11 @@ export function CotizacionesClienteModal({ open, onClose, cliente }: Props) {
               {filtradas.map((cotizacion) => (
                 <div
                   key={cotizacion.id}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-slate-800/40 border border-white/5 rounded-xl hover:bg-slate-800/60 transition-colors gap-4"
+                  className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-[#14141E] border border-white/[0.08] rounded-xl hover:border-white/[0.15] transition-colors gap-4"
                 >
-                  <div className="flex flex-col">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="text-sm font-bold text-slate-200">
+                  <div className="flex flex-col min-w-0">
+                    <div className="flex flex-wrap items-center gap-2.5 mb-1.5">
+                      <span className="text-sm font-bold text-slate-100 font-mono">
                         Folio #{cotizacion.id}
                       </span>
                       <EstadoSelector
@@ -525,7 +430,7 @@ export function CotizacionesClienteModal({ open, onClose, cliente }: Props) {
                         }
                       />
                     </div>
-                    <div className="text-xs text-slate-400 flex items-center gap-2">
+                    <div className="text-xs text-slate-400 flex flex-wrap items-center gap-2">
                       <span>
                         {new Date(
                           cotizacion.fecha.replace(" ", "T"),
@@ -540,7 +445,7 @@ export function CotizacionesClienteModal({ open, onClose, cliente }: Props) {
                       {cotizacion.notas && (
                         <>
                           <span className="w-1 h-1 bg-slate-600 rounded-full" />
-                          <span className="truncate max-w-[200px]">
+                          <span className="truncate max-w-[220px]">
                             {cotizacion.notas}
                           </span>
                         </>
@@ -548,34 +453,34 @@ export function CotizacionesClienteModal({ open, onClose, cliente }: Props) {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-4 sm:justify-end">
-                    <div className="text-right">
-                      <p className="text-xs text-slate-400 mb-0.5">Total</p>
-                      <p className="font-bold text-emerald-400">
+                  <div className="flex items-center justify-between sm:justify-end gap-4 pt-2 sm:pt-0 border-t sm:border-t-0 border-white/[0.06]">
+                    <div className="sm:text-right">
+                      <p className="text-[11px] text-slate-400 mb-0.5">Total</p>
+                      <p className="font-bold text-emerald-400 font-mono">
                         ${cotizacion.total.toFixed(2)}
                       </p>
                     </div>
 
-                    <div className="w-px h-8 bg-white/10 hidden sm:block" />
+                    <div className="w-px h-8 bg-white/[0.08] hidden sm:block" />
 
                     <div className="flex items-center gap-1.5">
                       <button
                         onClick={() => handleCargarAlCarrito(cotizacion.id)}
-                        className="p-2 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 rounded-lg transition-colors border border-amber-500/20"
+                        className="p-2 bg-amber-500/12 hover:bg-amber-500/20 text-amber-300 rounded-lg transition-colors border border-amber-500/30"
                         title="Cargar al generador"
                       >
                         <CopyPlus className="w-4 h-4" />
                       </button>
                       <button
                         onClick={() => handleImprimir(cotizacion.id)}
-                        className="p-2 bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 rounded-lg transition-colors border border-blue-500/20"
+                        className="p-2 bg-sky-500/12 hover:bg-sky-500/20 text-sky-300 rounded-lg transition-colors border border-sky-500/30"
                         title="Exportar/Imprimir PDF"
                       >
                         <Download className="w-4 h-4" />
                       </button>
                       <button
                         onClick={() => handleEliminar(cotizacion.id)}
-                        className="p-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 rounded-lg transition-colors border border-rose-500/20"
+                        className="p-2 bg-rose-500/12 hover:bg-rose-500/20 text-rose-400 rounded-lg transition-colors border border-rose-500/30"
                         title="Eliminar Cotización"
                       >
                         <Trash2 className="w-4 h-4" />

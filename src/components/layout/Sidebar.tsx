@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -14,8 +15,12 @@ import {
   Users,
   Truck,
   Settings,
+  KeyRound,
+  Loader2,
+  X,
 } from "lucide-react";
 import torreLogo from "../../assets/torre.png";
+import { api } from "../../api/tauri";
 import { notify } from "../../utils/sileo";
 import { globalPendingState } from "../../utils/pendingState";
 
@@ -27,171 +32,283 @@ interface NavItem {
 
 interface SidebarProps {
   userType: "admin" | "vendedor";
+  mobileOpen?: boolean;
+  onCloseMobile?: () => void;
 }
 
 const adminNavItems: NavItem[] = [
-  {
-    path: "/admin/dashboard",
-    label: "Dashboard",
-    icon: LayoutDashboard,
-  },
-  {
-    path: "/admin/productos",
-    label: "Productos",
-    icon: ShoppingBag,
-  },
+  { path: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { path: "/admin/productos", label: "Productos", icon: ShoppingBag },
   {
     path: "/admin/importar-productos",
     label: "Importar Productos",
     icon: Upload,
   },
-  {
-    path: "/admin/devoluciones",
-    label: "Devoluciones",
-    icon: RotateCcw,
-  },
-  {
-    path: "/admin/ventas",
-    label: "Ventas / Tickets",
-    icon: Receipt,
-  },
-  {
-    path: "/admin/reportes",
-    label: "Reportes",
-    icon: BarChart3,
-  },
-  {
-    path: "/admin/base-datos",
-    label: "Base de Datos",
-    icon: Database,
-  },
-  {
-    path: "/admin/etiquetas",
-    label: "Etiquetas",
-    icon: Tag,
-  },
-  {
-    path: "/admin/gestion",
-    label: "Gestión",
-    icon: Users,
-  },
-  {
-    path: "/admin/pedidos",
-    label: "Pedidos",
-    icon: Truck,
-  },
-  {
-    path: "/admin/configuracion",
-    label: "Configuración",
-    icon: Settings,
-  },
+  { path: "/admin/devoluciones", label: "Devoluciones", icon: RotateCcw },
+  { path: "/admin/ventas", label: "Ventas / Tickets", icon: Receipt },
+  { path: "/admin/reportes", label: "Reportes", icon: BarChart3 },
+  { path: "/admin/base-datos", label: "Base de Datos", icon: Database },
+  { path: "/admin/etiquetas", label: "Etiquetas", icon: Tag },
+  { path: "/admin/gestion", label: "Gestión", icon: Users },
+  { path: "/admin/pedidos", label: "Pedidos", icon: Truck },
+  { path: "/admin/configuracion", label: "Configuración", icon: Settings },
 ];
 
 const vendedorNavItems: NavItem[] = [
-  {
-    path: "/vendedor/dashboard",
-    label: "Dashboard",
-    icon: LayoutDashboard,
-  },
-  {
-    path: "/vendedor/corte-caja",
-    label: "Corte de Caja",
-    icon: Wallet,
-  },
+  { path: "/vendedor/dashboard", label: "Punto de Venta", icon: LayoutDashboard },
+  { path: "/vendedor/corte-caja", label: "Corte de Caja", icon: Wallet },
 ];
 
-export default function Sidebar({ userType }: SidebarProps) {
+export default function Sidebar({
+  userType,
+  mobileOpen = false,
+  onCloseMobile,
+}: SidebarProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const navItems = userType === "admin" ? adminNavItems : vendedorNavItems;
+  const [abriendoCaja, setAbriendoCaja] = useState(false);
 
   const handleLogout = () => {
+    onCloseMobile?.();
     navigate("/");
   };
 
+  const handleAbrirCaja = async () => {
+    if (abriendoCaja) return;
+    setAbriendoCaja(true);
+    try {
+      const res = await api.abrirCajaRegistradora();
+      if (res.success) {
+        notify.success({
+          title: "Caja abierta",
+          description: "Pulso enviado a la caja registradora.",
+          duration: 3000,
+        });
+      } else {
+        notify.error({
+          title: "No se pudo abrir la caja",
+          description: res.message || "Verifica la conexión con la impresora.",
+          duration: 5000,
+        });
+      }
+    } catch {
+      notify.error({
+        title: "Error de impresora",
+        description: "No se pudo comunicar con la impresora de tickets.",
+        duration: 5000,
+      });
+    } finally {
+      setAbriendoCaja(false);
+    }
+  };
+
+  const handleNavClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    targetPath: string,
+  ) => {
+    if (
+      globalPendingState.count > 0 &&
+      location.pathname === "/admin/productos" &&
+      targetPath !== "/admin/productos"
+    ) {
+      e.preventDefault();
+      const notifId = notify.warning({
+        title: "¿Salir sin guardar?",
+        description: `Tienes ${globalPendingState.count} cambio(s) sin aplicar. Haz clic abajo para descartarlos y salir.`,
+        duration: 15000,
+        button: {
+          title: "Descartar y salir",
+          onClick: () => {
+            notify.dismiss(notifId);
+            globalPendingState.discard();
+            onCloseMobile?.();
+            navigate(targetPath);
+          },
+        },
+      });
+      return;
+    }
+    onCloseMobile?.();
+  };
+
   return (
-    <aside className="w-20 [@media(max-height:768px)]:w-16 glass-panel border-r-0 border-r-white/5 flex flex-col h-screen flex-shrink-0 z-30 items-center py-4 gap-4 [@media(max-height:900px)]:py-2 [@media(max-height:900px)]:gap-1 [@media(max-height:768px)]:py-1 [@media(max-height:768px)]:gap-0.5 sticky top-0 overflow-visible transition-all">
-      {/* Logo Section */}
-      <div className="w-12 h-12 [@media(max-height:900px)]:w-10 [@media(max-height:900px)]:h-10 [@media(max-height:768px)]:w-8 [@media(max-height:768px)]:h-8 flex items-center justify-center rounded-xl transition-all duration-300 group relative cursor-help border border-transparent hover:bg-white/5 mb-1 [@media(max-height:768px)]:mb-0 shrink-0">
-        <img
-          src={torreLogo}
-          alt="TorreFuerte Logo"
-          className="w-full h-full object-contain opacity-80 group-hover:opacity-100 transition-opacity"
+    <>
+      {/* Backdrop Móvil */}
+      {mobileOpen && (
+        <div
+          onClick={onCloseMobile}
+          className="fixed inset-0 z-40 bg-black/75 md:hidden"
         />
+      )}
 
-        <div className="absolute left-full ml-4 px-3 py-1.5 bg-slate-800 text-white text-xs font-bold rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-[100] shadow-xl border border-white/10 hidden md:block">
-          TorreFuerte POS
-          <div className="absolute top-1/2 -left-1 -translate-y-1/2 w-2 h-2 bg-slate-800 rotate-45 border-l border-b border-white/10"></div>
+      {/* Cajón Lateral Móvil (< md) */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-[#09090F] border-r border-white/10 flex flex-col md:hidden transition-transform duration-200 ${
+          mobileOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
+        <div className="px-4 py-3.5 border-b border-white/[0.08] flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl border border-white/10 bg-[#12121B] p-1 flex items-center justify-center">
+              <img
+                src={torreLogo}
+                alt="TorreFuerte"
+                className="w-full h-full object-contain"
+              />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-white leading-tight">
+                TorreFuerte
+              </p>
+              <p className="text-[10px] font-semibold uppercase tracking-widest text-violet-400">
+                {userType === "admin" ? "Panel Admin" : "Punto de Venta"}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onCloseMobile}
+            aria-label="Cerrar menú"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.08]"
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
-      </div>
 
-      {/* Navigation */}
-      <nav className="w-full flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar space-y-2 [@media(max-height:900px)]:space-y-1 [@media(max-height:768px)]:space-y-0 flex flex-col items-center px-2 py-1">
-        {navItems.map((item) => {
-          const isActive = location.pathname === item.path;
-          const IconComponent = item.icon;
-          return (
-            <NavLink
-              key={item.path}
-              to={item.path}
-              title={item.label}
-              onClick={(e) => {
-                if (
-                  globalPendingState.count > 0 &&
-                  location.pathname === "/admin/productos" &&
-                  item.path !== "/admin/productos"
-                ) {
-                  e.preventDefault();
-                  const notifId = notify.warning({
-                    title: "¿Salir sin guardar?",
-                    description: `Tienes ${globalPendingState.count} cambio(s) sin aplicar. Haz clic aquí para descartarlos y salir.`,
-                    duration: 15000,
-                    button: {
-                      title: "Descartar y salir",
-                      onClick: () => {
-                        notify.dismiss(notifId);
-                        globalPendingState.discard();
-                        navigate(item.path);
-                      },
-                    },
-                  });
+        <nav className="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-1">
+          {navItems.map((item) => {
+            const IconComponent = item.icon;
+            return (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                onClick={(e) => handleNavClick(e, item.path)}
+                className={({ isActive }) =>
+                  `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                    isActive
+                      ? "bg-violet-600 text-white shadow-sm"
+                      : "text-slate-400 hover:text-white hover:bg-white/[0.05]"
+                  }`
                 }
-              }}
-              className={({ isActive }) => `
-                flex items-center justify-center w-12 h-12 [@media(max-height:900px)]:w-10 [@media(max-height:900px)]:h-10 [@media(max-height:768px)]:w-9 [@media(max-height:768px)]:h-9 rounded-xl shrink-0
-                transition-all duration-300 group relative
-                ${isActive
-                  ? "bg-blue-600/20 text-blue-400 shadow-lg shadow-blue-900/10 border border-blue-500/30"
-                  : "text-slate-400 hover:text-white hover:bg-white/5 border border-transparent"
-                }
-              `}
+              >
+                <IconComponent className="w-4 h-4 shrink-0" />
+                <span className="truncate">{item.label}</span>
+              </NavLink>
+            );
+          })}
+        </nav>
+
+        <div className="p-3 border-t border-white/[0.08] space-y-2">
+          {userType === "admin" && (
+            <button
+              type="button"
+              onClick={handleAbrirCaja}
+              disabled={abriendoCaja}
+              className="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-violet-200 bg-violet-500/15 hover:bg-violet-500/25 border border-violet-500/30 disabled:opacity-50 transition-colors"
             >
-              <IconComponent className="w-6 h-6 [@media(max-height:900px)]:w-5 [@media(max-height:900px)]:h-5 [@media(max-height:768px)]:w-4 [@media(max-height:768px)]:h-4 transition-all" />
-              {isActive && (
-                <div className="absolute inset-0 bg-blue-500/10 rounded-xl -z-10" />
+              {abriendoCaja ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <KeyRound className="w-4 h-4" />
               )}
-            </NavLink>
-          );
-        })}
-      </nav>
-
-      {/* User Info Section */}
-      <div className="flex flex-col items-center gap-4 [@media(max-height:900px)]:gap-2 [@media(max-height:768px)]:gap-1 shrink-0 pb-2">
-        <button
-          onClick={handleLogout}
-          title="Cerrar Sesión"
-          className="w-10 h-10 flex items-center justify-center text-slate-400 hover:text-red-400 hover:bg-slate-800/50 rounded-xl transition-colors group relative [@media(max-height:900px)]:w-8 [@media(max-height:900px)]:h-8 [@media(max-height:768px)]:w-8 [@media(max-height:768px)]:h-8 shrink-0"
-        >
-          <LogOut className="w-5 h-5 [@media(max-height:900px)]:w-4 [@media(max-height:900px)]:h-4 [@media(max-height:768px)]:w-4 [@media(max-height:768px)]:h-4" />
-        </button>
-
-        <div 
-          title={`Usuario: ${userType}`}
-          className="w-10 h-10 [@media(max-height:900px)]:w-8 [@media(max-height:900px)]:h-8 [@media(max-height:768px)]:w-8 [@media(max-height:768px)]:h-8 bg-slate-800 rounded-full flex items-center justify-center border border-white/10 group relative cursor-default shrink-0"
-        >
-          <User className="w-5 h-5 text-slate-400 [@media(max-height:900px)]:w-4 [@media(max-height:900px)]:h-4 [@media(max-height:768px)]:w-4 [@media(max-height:768px)]:h-4" />
+              <span>Abrir Caja Registradora</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 transition-colors"
+          >
+            <LogOut className="w-4 h-4" />
+            <span>Cerrar Sesión</span>
+          </button>
         </div>
-      </div>
-    </aside>
+      </aside>
+
+      {/* Rail Lateral Desktop / POS (md+) */}
+      <aside className="hidden md:flex w-16 lg:w-[74px] bg-[#09090F] border-r border-white/[0.08] flex-col h-screen flex-shrink-0 z-30 items-center py-3.5 gap-3 [@media(max-height:860px)]:py-2 [@media(max-height:860px)]:gap-1.5 sticky top-0 overflow-visible">
+        {/* Logo */}
+        <div className="w-11 h-11 [@media(max-height:860px)]:w-9 [@media(max-height:860px)]:h-9 flex items-center justify-center rounded-xl transition-colors group relative cursor-default border border-white/[0.08] bg-[#12121B] hover:border-violet-500/40 shrink-0 p-1">
+          <img
+            src={torreLogo}
+            alt="TorreFuerte Logo"
+            className="w-full h-full object-contain opacity-95 group-hover:opacity-100 transition-opacity"
+          />
+
+          <div className="absolute left-full ml-3 px-3 py-1.5 bg-[#0E0E16] text-white text-xs font-bold rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-[100] shadow-2xl border border-white/12">
+            TorreFuerte <span className="text-violet-400">POS</span>
+          </div>
+        </div>
+
+        {/* Navegación */}
+        <nav className="w-full flex-1 overflow-y-auto overflow-x-hidden no-scrollbar space-y-1.5 [@media(max-height:860px)]:space-y-1 flex flex-col items-center px-2 py-1">
+          {navItems.map((item) => {
+            const IconComponent = item.icon;
+            return (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                title={item.label}
+                onClick={(e) => handleNavClick(e, item.path)}
+                className={({ isActive }) => `
+                  flex items-center justify-center w-11 h-11 [@media(max-height:860px)]:w-9 [@media(max-height:860px)]:h-9 rounded-xl shrink-0
+                  transition-all group relative
+                  ${
+                    isActive
+                      ? "bg-violet-600 text-white shadow-sm border border-violet-400/30"
+                      : "text-slate-400 hover:text-white hover:bg-white/[0.06] border border-transparent"
+                  }
+                `}
+              >
+                {({ isActive }) => (
+                  <>
+                    {isActive && (
+                      <span className="absolute -left-2 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-white" />
+                    )}
+                    <IconComponent className="w-[18px] h-[18px] [@media(max-height:768px)]:w-4 [@media(max-height:768px)]:h-4" />
+                  </>
+                )}
+              </NavLink>
+            );
+          })}
+        </nav>
+
+        {/* Acciones Rápidas & Usuario */}
+        <div className="flex flex-col items-center gap-2 [@media(max-height:860px)]:gap-1.5 shrink-0 pt-1 border-t border-white/[0.06] w-11">
+          {userType === "admin" && (
+            <button
+              type="button"
+              onClick={handleAbrirCaja}
+              disabled={abriendoCaja}
+              title="Abrir Caja Registradora"
+              className="w-10 h-10 [@media(max-height:860px)]:w-8 [@media(max-height:860px)]:h-8 flex items-center justify-center text-amber-300 bg-amber-500/12 hover:bg-amber-500/20 border border-amber-500/30 rounded-xl transition-colors shrink-0 disabled:opacity-50"
+            >
+              {abriendoCaja ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <KeyRound className="w-4 h-4" />
+              )}
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            title="Cerrar Sesión"
+            className="w-10 h-10 [@media(max-height:860px)]:w-8 [@media(max-height:860px)]:h-8 flex items-center justify-center text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-xl transition-colors shrink-0"
+          >
+            <LogOut className="w-4 h-4" />
+          </button>
+
+          <div
+            title={`Perfil activo: ${userType === "admin" ? "Administrador" : "Vendedor"}`}
+            className="w-9 h-9 [@media(max-height:860px)]:w-8 [@media(max-height:860px)]:h-8 bg-[#14141E] rounded-full flex items-center justify-center border border-violet-500/30 cursor-default shrink-0"
+          >
+            <User className="w-4 h-4 text-violet-300" />
+          </div>
+        </div>
+      </aside>
+    </>
   );
 }

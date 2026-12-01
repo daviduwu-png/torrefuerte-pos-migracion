@@ -27,22 +27,22 @@ const TABS: {
     id: "general",
     label: "General",
     icon: LayoutGrid,
-    color: "text-slate-400 hover:text-slate-200 hover:bg-white/5",
-    activeColor: "bg-blue-600 text-white shadow-sm shadow-blue-900/20",
+    color: "text-slate-400 hover:text-white hover:bg-white/[0.04] border border-transparent",
+    activeColor: "bg-violet-600 text-white border border-violet-400/30 shadow-sm",
   },
   {
     id: "facturables",
-    label: "Solo Facturables",
+    label: "Facturables",
     icon: Receipt,
-    color: "text-slate-400 hover:text-slate-200 hover:bg-white/5",
-    activeColor: "bg-emerald-600 text-white shadow-sm shadow-emerald-900/20",
+    color: "text-slate-400 hover:text-white hover:bg-white/[0.04] border border-transparent",
+    activeColor: "bg-white text-[#08080C] border border-white font-bold shadow-sm",
   },
   {
     id: "no_facturables",
     label: "No Facturables",
     icon: Ban,
-    color: "text-slate-400 hover:text-slate-200 hover:bg-white/5",
-    activeColor: "bg-amber-600 text-white shadow-sm shadow-amber-900/20",
+    color: "text-slate-400 hover:text-white hover:bg-white/[0.04] border border-transparent",
+    activeColor: "bg-[#14141E] text-white border border-white/15 shadow-sm",
   },
 ];
 
@@ -82,17 +82,18 @@ export default function AdminDashboard() {
   const portalContent = (
     <div className="flex items-center gap-2">
       {/* Tabs de filtro */}
-      <div className="flex items-center gap-1 p-1 bg-slate-900/80 border border-white/5 rounded-xl shadow-lg">
+      <div className="bg-[#0A0A10] p-1 rounded-xl border border-white/10 flex items-center gap-1">
         {TABS.map(({ id, label, icon: Icon, color, activeColor }) => (
           <button
             key={id}
             onClick={() => setActiveTab(id)}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-300 ${
+            title={label}
+            className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200 ${
               activeTab === id ? activeColor : color
             }`}
           >
-            <Icon className="w-3.5 h-3.5" />
-            {label}
+            <Icon className="w-3.5 h-3.5 shrink-0" />
+            <span className="hidden sm:inline whitespace-nowrap">{label}</span>
           </button>
         ))}
       </div>
@@ -102,7 +103,7 @@ export default function AdminDashboard() {
         value={fechaBase}
         onChange={setFechaBase}
         maxDate={hoyISO()}
-        className="w-44"
+        className="w-32 sm:w-36"
       />
     </div>
   );
@@ -112,54 +113,63 @@ export default function AdminDashboard() {
       <>
         {portalTarget && createPortal(portalContent, portalTarget)}
         <div className="flex h-full items-center justify-center p-8 text-center text-slate-400">
-          <div className="animate-pulse flex flex-col items-center">
-            <TrendingUp className="w-10 h-10 mb-4 opacity-50" />
-            <p>Cargando dashboard...</p>
+          <div className="animate-pulse flex flex-col items-center gap-3">
+            <div className="w-12 h-12 rounded-2xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center">
+              <TrendingUp className="w-6 h-6 text-violet-400" />
+            </div>
+            <p className="text-sm font-medium text-slate-400">Cargando métricas del dashboard...</p>
           </div>
         </div>
       </>
     );
   }
 
-  const statsDisplay = [
+  const esHoy = fechaBase === hoyISO();
+  const [fy, fm, fd] = fechaBase.split("-").map(Number);
+  const fechaCorta = new Date(fy, fm - 1, fd).toLocaleDateString("es-MX", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+  const sufijo = esHoy ? "Hoy" : fechaCorta;
+
+  const statsDisplay: {
+    label: string;
+    value: string;
+    change: string;
+    icon: typeof DollarSign;
+    accent: "purple" | "white" | "emerald" | "rose" | "sky" | "amber";
+  }[] = [
     {
-      label: "Ventas del Día",
+      label: esHoy ? "Ventas del Día" : "Ventas del día",
       value: `$${estadisticas.ventas_hoy.toLocaleString("en-US", {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       })}`,
-      change: "Hoy",
+      change: `Ingresos ${sufijo}`,
       icon: DollarSign,
-      color: "from-emerald-500 to-emerald-600",
-      shadow: "shadow-emerald-500/20",
-      border: "border-emerald-500/20",
+      accent: "emerald",
     },
     {
       label: "Tickets / Clientes",
       value: estadisticas.tickets_hoy.toLocaleString("en-US"),
-      change: "Hoy",
+      change: "Operaciones",
       icon: Users,
-      color: "from-blue-500 to-blue-600",
-      shadow: "shadow-blue-500/20",
-      border: "border-blue-500/20",
+      accent: "purple",
     },
     {
       label: "Devoluciones",
       value: estadisticas.devoluciones_hoy.toLocaleString("en-US"),
-      change: "Hoy",
+      change: `Retornos ${sufijo}`,
       icon: RotateCcw,
-      color: "from-amber-500 to-amber-600",
-      shadow: "shadow-amber-500/20",
-      border: "border-amber-500/20",
+      accent: "rose",
     },
     {
       label: "Prods. Vendidos",
       value: estadisticas.productos_vendidos.toLocaleString("en-US"),
-      change: "Hoy",
+      change: "Unidades",
       icon: Package,
-      color: "from-purple-500 to-purple-600",
-      shadow: "shadow-purple-500/20",
-      border: "border-purple-500/20",
+      accent: "sky",
     },
   ];
 
@@ -167,7 +177,7 @@ export default function AdminDashboard() {
     <>
       {portalTarget && createPortal(portalContent, portalTarget)}
       <div className="space-y-4 pb-6">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           {statsDisplay.map((stat, index) => (
             <StatCard key={index} {...stat} />
           ))}
@@ -178,42 +188,42 @@ export default function AdminDashboard() {
             title="Ventas Diarias"
             subtitle="Últimos 7 días"
             icon={TrendingUp}
-            iconColor="text-blue-400"
-            iconBg="bg-blue-500/20"
+            iconColor="text-violet-400"
+            iconBg="bg-violet-500/15"
             data={ventasDiarias}
             type="line"
-            chartColor="#3b82f6"
+            chartColor="#8b5cf6"
           />
           <ChartCard
             title="Ventas Semanales"
             subtitle="Últimas 4 semanas (Lunes a Sábado)"
             icon={Calendar}
-            iconColor="text-emerald-400"
-            iconBg="bg-emerald-500/20"
+            iconColor="text-white"
+            iconBg="bg-white/[0.06]"
             data={ventasSemanales}
             type="bar"
-            chartColor="#10b981"
+            chartColor="#e4e4ea"
           />
           <ChartCard
             title="Ventas Mensuales"
             subtitle="Vista anual"
             icon={TrendingUp}
-            iconColor="text-purple-400"
-            iconBg="bg-purple-500/20"
+            iconColor="text-violet-300"
+            iconBg="bg-violet-500/15"
             data={ventasMensuales}
             type="bar"
-            chartColor="#a855f7"
+            chartColor="#a78bfa"
             xAxisAngle={-35}
           />
           <ChartCard
             title="Ventas Anuales"
             subtitle="Últimos 5 años"
             icon={TrendingUp}
-            iconColor="text-amber-400"
-            iconBg="bg-amber-500/20"
+            iconColor="text-white"
+            iconBg="bg-white/[0.06]"
             data={ventasAnuales}
             type="bar"
-            chartColor="#f59e0b"
+            chartColor="#7c3aed"
           />
         </div>
       </div>

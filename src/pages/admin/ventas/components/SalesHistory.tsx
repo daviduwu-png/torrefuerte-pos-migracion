@@ -12,15 +12,45 @@ import {
   Printer,
   Clock,
   Calendar,
+  ChevronDown,
 } from "lucide-react";
 import { StyledSwal as Swal } from "../../../../utils/swal";
 import { formatFechaHoraCorta, getFechaHoy } from "../../../../utils/dateFormat";
 import DatePicker from "../../../../components/ui/DatePicker";
 
+const FILTER_LABELS: Record<"hoy" | "semana" | "mes" | "anio" | "custom", string> = {
+  hoy: "Hoy",
+  semana: "Semana",
+  mes: "Mes",
+  anio: "Este Año",
+  custom: "Rango",
+};
+
+function getMetodoPagoBadge(metodo?: string): string {
+  const normalized = (metodo || "").toLowerCase();
+  if (normalized.includes("efectivo")) {
+    return "bg-emerald-500/12 border-emerald-500/30 text-emerald-300";
+  }
+  if (
+    normalized.includes("tarjeta") ||
+    normalized.includes("débito") ||
+    normalized.includes("debito") ||
+    normalized.includes("crédito") ||
+    normalized.includes("credito")
+  ) {
+    return "bg-sky-500/12 border-sky-500/30 text-sky-300";
+  }
+  if (normalized.includes("transferencia") || normalized.includes("spei")) {
+    return "bg-violet-500/15 border-violet-500/30 text-violet-300";
+  }
+  return "bg-white/[0.05] border-white/10 text-slate-300";
+}
+
 export default function SalesHistory() {
   const [loading, setLoading] = useState(false);
   const [fechaInicio, setFechaInicio] = useState("");
   const [fechaFin, setFechaFin] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   // Results State
   const [tickets, setTickets] = useState<TicketConProductos[]>([]);
@@ -89,9 +119,6 @@ export default function SalesHistory() {
           icon: "info",
           title: "Aviso",
           text: response.message || "No se encontraron tickets.",
-          background: "#1e293b",
-          color: "#fff",
-          confirmButtonColor: "#3b82f6",
         });
       }
     } catch (error) {
@@ -107,13 +134,11 @@ export default function SalesHistory() {
         icon: "warning",
         title: "Atención",
         text: "Seleccione ambas fechas antes de filtrar.",
-        background: "#1e293b",
-        color: "#fff",
-        confirmButtonColor: "#f59e0b",
       });
       return;
     }
     setActiveFilter("custom");
+    setFiltersOpen(false);
     fetchTickets("custom", fechaInicio, fechaFin);
   };
 
@@ -122,17 +147,10 @@ export default function SalesHistory() {
       title: "Buscar Ticket",
       input: "text",
       inputLabel: "Ingrese el ID o Folio del Ticket:",
+      inputPlaceholder: "Ej. 1042 o TF-0001042",
       showCancelButton: true,
       confirmButtonText: "Buscar",
       cancelButtonText: "Cancelar",
-      background: "#1e293b",
-      color: "#fff",
-      confirmButtonColor: "#3b82f6",
-      cancelButtonColor: "#64748b",
-      customClass: {
-        input: "bg-slate-800 text-white border-slate-600 focus:ring-blue-500",
-        popup: "rounded-2xl border border-white/10 shadow-2xl glass-panel",
-      },
     });
 
     if (!id || !id.trim()) return;
@@ -144,14 +162,12 @@ export default function SalesHistory() {
       if (response.success && response.data && response.data.length > 0) {
         setTickets(response.data);
         setModalTitle(`Resultados para: "${trimmedId}"`);
+        setFiltersOpen(false);
       } else {
         Swal.fire({
           icon: "error",
           title: "Error",
           text: "Ticket no encontrado",
-          background: "#1e293b",
-          color: "#fff",
-          confirmButtonColor: "#ef4444",
         });
       }
     } catch (error) {
@@ -166,9 +182,9 @@ export default function SalesHistory() {
     const { value: cantidad } = await Swal.fire({
       title: "Realizar Devolución",
       html: `
-        <p class="text-sm text-slate-400 mb-4">Producto: <b>${producto.nombre}</b></p>
-        <p class="text-xs text-slate-500 mb-2">Vendidos: ${producto.cantidad}</p>
-        <label class="block text-left text-xs font-bold text-slate-300 mb-1">Cantidad a devolver:</label>
+        <p style="font-size:0.875rem;color:#94a3b8;margin-bottom:0.75rem;">Producto: <b style="color:#ffffff;">${producto.nombre}</b></p>
+        <p style="font-size:0.75rem;color:#64748b;margin-bottom:0.5rem;">Vendidos disponibles: <b style="color:#cbd5e1;">${producto.cantidad}</b></p>
+        <label style="display:block;text-align:left;font-size:0.75rem;font-weight:700;color:#cbd5e1;margin-bottom:0.25rem;">Cantidad a devolver:</label>
       `,
       input: "number",
       inputValue: 1,
@@ -180,18 +196,15 @@ export default function SalesHistory() {
       showCancelButton: true,
       confirmButtonText: "Siguiente",
       cancelButtonText: "Cancelar",
-      confirmButtonColor: "#ef4444",
-      background: "#1e293b",
-      color: "#ebe6e6ff",
       inputValidator: (value: string) => {
-        return !value ? "Debes seleccionar un motivo" : null;
-      },
-      customClass: {
-        input:
-          "bg-slate-100 text-slate-900 font-semibold border-slate-300 focus:ring-blue-500",
-        popup: "rounded-3xl border border-slate-700 shadow-2xl",
-        confirmButton: "rounded-xl px-6 py-3",
-        cancelButton: "rounded-xl px-6 py-3",
+        const num = Number(value);
+        if (!value || isNaN(num) || num <= 0) {
+          return "Ingresa una cantidad válida mayor a 0";
+        }
+        if (num > producto.cantidad) {
+          return `Máximo ${producto.cantidad} unidad(es) disponible(s)`;
+        }
+        return null;
       },
     });
 
@@ -211,19 +224,9 @@ export default function SalesHistory() {
       inputPlaceholder: "Selecciona un motivo",
       showCancelButton: true,
       confirmButtonText: "Confirmar Devolución",
-      confirmButtonColor: "#ef4444",
-      background: "#1e293b",
-      color: "#ebe6e6ff",
-
+      cancelButtonText: "Cancelar",
       inputValidator: (value: string) => {
         return !value ? "Debes seleccionar un motivo" : null;
-      },
-      customClass: {
-        input:
-          "bg-slate-100 text-slate-900 font-semibold border-slate-300 focus:ring-blue-500",
-        popup: "rounded-3xl border border-slate-700 shadow-2xl",
-        confirmButton: "rounded-xl px-6 py-3",
-        cancelButton: "rounded-xl px-6 py-3",
       },
     });
 
@@ -249,9 +252,6 @@ export default function SalesHistory() {
           icon: "success",
           title: "Devolución Exitosa",
           text: `Se ha registrado la devolución de ${cantidad} unidad(es).`,
-          background: "#1e293b",
-          color: "#fff",
-          confirmButtonColor: "#10b981",
         });
 
         // Update local state to reflect change immediately (optional but good for UX)
@@ -290,9 +290,6 @@ export default function SalesHistory() {
         icon: "error",
         title: "Error",
         text: error.message || "No se pudo procesar la devolución",
-        background: "#1e293b",
-        color: "#fff",
-        confirmButtonColor: "#ef4444",
       });
     } finally {
       setLoading(false);
@@ -316,17 +313,12 @@ export default function SalesHistory() {
           text: "Copia del ticket enviada a la impresora.",
           timer: 2000,
           showConfirmButton: false,
-          background: "#1e293b",
-          color: "#fff",
         });
       } else {
         await Swal.fire({
           icon: "error",
           title: "Error al imprimir",
           text: res.message,
-          background: "#1e293b",
-          color: "#fff",
-          confirmButtonColor: "#ef4444",
         });
       }
     } catch (e) {
@@ -335,9 +327,6 @@ export default function SalesHistory() {
         icon: "error",
         title: "Error de conexión",
         text: "No se pudo conectar con la impresora.",
-        background: "#1e293b",
-        color: "#fff",
-        confirmButtonColor: "#ef4444",
       });
     } finally {
       setLoadingPrint(false);
@@ -345,45 +334,91 @@ export default function SalesHistory() {
   };
 
   return (
-    <div className="flex flex-col lg:flex-row h-full gap-6 animate-in fade-in duration-300">
+    <div className="flex flex-col lg:flex-row lg:h-full gap-5">
       {/* Panel de Filtros (Izquierda) */}
-      <div className="glass-panel rounded-2xl shadow-lg border border-white/10 shrink-0 w-full lg:w-72 flex flex-col relative z-20">
-        <div className="p-4 sm:p-5 flex flex-col gap-6 h-full overflow-y-auto custom-scrollbar">
-          
+      <div className="bg-[#0E0E15] border border-white/[0.08] rounded-2xl shrink-0 w-full lg:w-72 flex flex-col relative z-20 overflow-hidden">
+        {/* Subheader / Mobile Collapsible Bar */}
+        <div className="bg-[#0A0A10] px-4 py-3.5 border-b border-white/[0.08] flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-7 h-7 rounded-lg bg-violet-500/15 border border-violet-500/30 flex items-center justify-center shrink-0">
+              <Filter className="w-3.5 h-3.5 text-violet-400" />
+            </div>
+            <span className="text-xs font-bold text-white uppercase tracking-wider truncate">
+              Filtros
+            </span>
+            <span className="lg:hidden inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-violet-500/15 border border-violet-500/30 text-violet-300">
+              {FILTER_LABELS[activeFilter]}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 lg:hidden">
+            <button
+              type="button"
+              onClick={handleSearchById}
+              disabled={loading}
+              className="px-2.5 py-1.5 bg-[#14141E] hover:bg-white/[0.08] border border-white/[0.12] text-slate-200 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors"
+            >
+              <Search className="w-3.5 h-3.5 text-amber-300" />
+              <span>Folio</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setFiltersOpen((prev) => !prev)}
+              aria-expanded={filtersOpen}
+              className="px-2.5 py-1.5 bg-[#14141E] hover:bg-white/[0.08] border border-white/10 text-slate-200 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors"
+            >
+              <span>{filtersOpen ? "Ocultar" : "Mostrar"}</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                  filtersOpen ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+          </div>
+        </div>
+
+        <div
+          className={`${
+            filtersOpen ? "flex" : "hidden"
+          } lg:flex p-4 sm:p-5 flex-col gap-5 flex-1 overflow-y-auto custom-scrollbar`}
+        >
           {/* Quick Filters */}
           <div>
-            <h3 className="text-[10px] font-bold text-slate-500 uppercase mb-3 tracking-widest flex items-center gap-2">
-              <Clock className="w-3.5 h-3.5" />
+            <h3 className="text-[10px] font-bold text-slate-400 uppercase mb-3 tracking-widest flex items-center gap-2">
+              <Clock className="w-3.5 h-3.5 text-violet-400" />
               Filtros Rápidos
             </h3>
             <div className="grid grid-cols-2 gap-2">
-              {["hoy", "semana", "mes", "anio"].map((period) => (
+              {(["hoy", "semana", "mes", "anio"] as const).map((period) => (
                 <button
                   key={period}
-                  onClick={() => fetchTickets(period as any)}
-                  className={`px-2 py-2 text-xs font-bold rounded-xl transition-all border text-center ${
+                  onClick={() => {
+                    fetchTickets(period);
+                    setFiltersOpen(false);
+                  }}
+                  className={`px-2.5 py-2 text-xs font-bold rounded-xl transition-all border text-center ${
                     activeFilter === period
-                      ? "bg-cyan-500/20 border-cyan-500 text-cyan-400 shadow-lg shadow-cyan-900/20"
-                      : "bg-slate-900/50 border-white/5 text-slate-400 hover:bg-slate-800 hover:text-white"
+                      ? "bg-violet-600 border-violet-400/30 text-white shadow-sm"
+                      : "bg-[#0A0A10] border-white/[0.08] text-slate-400 hover:bg-white/[0.04] hover:text-white"
                   }`}
                 >
-                  {period === "anio" ? "Este Año" : (period === "hoy" ? "Hoy" : (period === "semana" ? "Semana" : "Mes"))}
+                  {FILTER_LABELS[period]}
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="border-t border-white/5"></div>
+          <div className="border-t border-white/[0.06]"></div>
 
           {/* Custom Date Range */}
           <div>
-            <h3 className="text-[10px] font-bold text-slate-500 uppercase mb-3 tracking-widest flex items-center gap-2">
-              <Calendar className="w-3.5 h-3.5" />
+            <h3 className="text-[10px] font-bold text-slate-400 uppercase mb-3 tracking-widest flex items-center gap-2">
+              <Calendar className="w-3.5 h-3.5 text-violet-400" />
               Rango Personalizado
             </h3>
             <div className="flex flex-col gap-3">
               <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1 ml-1 tracking-wider">
+                <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1.5 ml-0.5 tracking-wider">
                   Desde
                 </label>
                 <DatePicker
@@ -393,7 +428,7 @@ export default function SalesHistory() {
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1 ml-1 tracking-wider">
+                <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1.5 ml-0.5 tracking-wider">
                   Hasta
                 </label>
                 <DatePicker
@@ -405,7 +440,7 @@ export default function SalesHistory() {
               <button
                 onClick={handleCustomFilter}
                 disabled={loading}
-                className="w-full mt-2 px-4 py-2.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl flex items-center justify-center gap-2 text-sm font-bold transition-all shadow-lg shadow-cyan-900/20"
+                className="w-full mt-1.5 px-4 py-2.5 bg-violet-600 hover:bg-violet-500 active:bg-violet-700 text-white border border-violet-400/30 rounded-xl flex items-center justify-center gap-2 text-sm font-bold transition-colors disabled:opacity-50"
               >
                 {loading && activeFilter === "custom" ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -417,95 +452,108 @@ export default function SalesHistory() {
             </div>
           </div>
 
-          <div className="border-t border-white/5 mt-auto pt-4 lg:pt-0 lg:border-t-0"></div>
+          <div className="border-t border-white/[0.06] lg:mt-auto"></div>
 
           {/* Search by ID */}
-          <div className="lg:mt-auto">
-            <h3 className="text-[10px] font-bold text-slate-500 uppercase mb-3 tracking-widest flex items-center gap-2">
-              <Search className="w-3.5 h-3.5" />
+          <div>
+            <h3 className="text-[10px] font-bold text-slate-400 uppercase mb-3 tracking-widest flex items-center gap-2">
+              <Search className="w-3.5 h-3.5 text-amber-300" />
               Búsqueda Directa
             </h3>
             <button
               onClick={handleSearchById}
               disabled={loading}
-              className="w-full px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-white border border-white/10 rounded-xl flex items-center justify-center gap-2 text-sm font-bold transition-all shadow-md"
+              className="w-full px-4 py-2.5 bg-[#14141E] hover:bg-white/[0.08] text-white border border-white/[0.12] rounded-xl flex items-center justify-center gap-2 text-sm font-bold transition-all disabled:opacity-50"
             >
-              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4 text-amber-300" />}
               Buscar Folio / ID
             </button>
           </div>
-          
         </div>
       </div>
 
       {/* Tabla de Resultados */}
-      <div className="glass-panel rounded-2xl overflow-hidden border border-white/10 flex-1 flex flex-col min-h-0 relative z-10">
-        <div className="bg-slate-900/50 px-4 sm:px-6 py-4 flex items-center gap-2 border-b border-white/5 shrink-0">
-          <div className="p-1.5 bg-cyan-500/20 rounded-lg border border-cyan-500/20 shrink-0">
-            <FileText className="w-4 h-4 text-cyan-400" />
+      <div className="bg-[#0E0E15] rounded-2xl overflow-hidden border border-white/[0.08] flex-1 flex flex-col min-h-[420px] lg:min-h-0 relative z-10">
+        <div className="bg-[#0A0A10] px-4 sm:px-6 py-4 flex items-center justify-between gap-3 border-b border-white/[0.08] shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 bg-violet-500/15 rounded-xl border border-violet-500/30 flex items-center justify-center shrink-0">
+              <FileText className="w-4 h-4 text-violet-400" />
+            </div>
+            <h3 className="font-bold text-base sm:text-lg text-white truncate">
+              {modalTitle}
+            </h3>
           </div>
-          <h3 className="font-bold text-base sm:text-lg text-white truncate">
-            {modalTitle}
-          </h3>
+          <span className="px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/[0.08] text-xs font-semibold text-slate-400 tabular-nums shrink-0">
+            {tickets.length} {tickets.length === 1 ? "ticket" : "tickets"}
+          </span>
         </div>
 
         <div className="flex-1 overflow-auto custom-scrollbar">
-          <table className="w-full min-w-[600px] text-left border-collapse">
-            <thead className="bg-slate-900/50 sticky top-0 z-10 shadow-sm border-b border-white/5">
+          <table className="w-full min-w-[580px] text-left border-collapse">
+            <thead className="bg-[#0A0A10] sticky top-0 z-10 border-b border-white/[0.08]">
               <tr>
-                <th className="p-3 sm:px-6 sm:py-4 text-xs font-bold text-slate-400 uppercase tracking-wider w-12">
+                <th className="p-3 sm:px-6 sm:py-3.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider w-16">
                   ID
                 </th>
-                <th className="p-3 sm:px-6 sm:py-4 text-xs font-bold text-slate-400 uppercase tracking-wider hidden sm:table-cell">
+                <th className="p-3 sm:px-6 sm:py-3.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider hidden sm:table-cell">
                   Folio
                 </th>
-                <th className="p-3 sm:px-6 sm:py-4 text-xs font-bold text-slate-400 uppercase tracking-wider">
+                <th className="p-3 sm:px-6 sm:py-3.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
                   Fecha
                 </th>
-                <th className="p-3 sm:px-6 sm:py-4 text-xs font-bold text-slate-400 uppercase tracking-wider">
+                <th className="p-3 sm:px-6 sm:py-3.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
                   Total
                 </th>
-                <th className="p-3 sm:px-6 sm:py-4 text-xs font-bold text-slate-400 uppercase tracking-wider hidden md:table-cell">
+                <th className="p-3 sm:px-6 sm:py-3.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider hidden md:table-cell">
                   Método
                 </th>
-                <th className="p-3 sm:px-6 sm:py-4 text-xs font-bold text-slate-400 uppercase text-center tracking-wider">
-                  Ver
+                <th className="p-3 sm:px-6 sm:py-3.5 text-[11px] font-bold text-slate-400 uppercase text-center tracking-wider">
+                  Detalle
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
+            <tbody className="divide-y divide-white/[0.06]">
               {tickets.length > 0 ? (
                 tickets.map((t) => (
                   <tr
                     key={t.ticket.id}
-                    className="hover:bg-white/5 transition-colors group"
+                    className="hover:bg-white/[0.04] transition-colors group"
                   >
-                    <td className="p-3 sm:px-6 sm:py-4 text-sm font-mono text-slate-400">
-                      {t.ticket.id}
+                    <td className="p-3 sm:px-6 sm:py-3.5 text-sm font-mono tabular-nums text-slate-400">
+                      #{t.ticket.id}
                     </td>
-                    <td className="p-3 sm:px-6 sm:py-4 text-sm font-mono text-slate-300 group-hover:text-cyan-300 transition-colors hidden sm:table-cell">
-                      {t.ticket.folio_fiscal || (
+                    <td className="p-3 sm:px-6 sm:py-3.5 text-sm font-mono hidden sm:table-cell">
+                      {t.ticket.folio_fiscal ? (
+                        <span className="text-amber-300/90 group-hover:text-amber-300 transition-colors">
+                          {t.ticket.folio_fiscal}
+                        </span>
+                      ) : (
                         <span className="text-slate-600 italic">--</span>
                       )}
                     </td>
-                    <td className="p-3 sm:px-6 sm:py-4 text-xs sm:text-sm text-slate-400">
+                    <td className="p-3 sm:px-6 sm:py-3.5 text-xs sm:text-sm text-slate-300 tabular-nums">
                       {formatFechaHoraCorta(t.ticket.fecha)}
                     </td>
-                    <td className="p-3 sm:px-6 sm:py-4 text-sm font-bold text-emerald-400 font-mono whitespace-nowrap">
+                    <td className="p-3 sm:px-6 sm:py-3.5 text-sm font-bold text-emerald-400 font-mono tabular-nums whitespace-nowrap">
                       ${t.ticket.total.toFixed(2)}
                     </td>
-                    <td className="p-3 sm:px-6 sm:py-4 text-sm text-slate-300 hidden md:table-cell">
-                      <span className="bg-white/5 border border-white/10 rounded-lg px-2.5 py-1 text-xs text-slate-300 font-medium">
+                    <td className="p-3 sm:px-6 sm:py-3.5 text-sm hidden md:table-cell">
+                      <span
+                        className={`inline-flex items-center border rounded-lg px-2.5 py-1 text-xs font-semibold ${getMetodoPagoBadge(
+                          t.ticket.metodo_pago,
+                        )}`}
+                      >
                         {t.ticket.metodo_pago}
                       </span>
                     </td>
-                    <td className="p-3 sm:px-6 sm:py-4 text-center">
+                    <td className="p-3 sm:px-6 sm:py-3.5 text-center">
                       <button
                         onClick={() => openTicketDetail(t)}
-                        className="p-2 text-cyan-400 hover:bg-cyan-500/20 hover:text-cyan-300 rounded-lg transition-all"
+                        className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-sky-300 bg-sky-500/12 hover:bg-sky-500/20 border border-sky-500/25 rounded-lg transition-all"
                         title="Ver Detalles"
                       >
-                        <Eye className="w-5 h-5" />
+                        <Eye className="w-4 h-4" />
+                        <span className="hidden sm:inline">Ver</span>
                       </button>
                     </td>
                   </tr>
@@ -517,11 +565,11 @@ export default function SalesHistory() {
                     className="p-16 text-center text-slate-500"
                   >
                     <div className="flex flex-col items-center justify-center gap-3">
-                      <div className="w-16 h-16 rounded-full bg-slate-800/50 flex items-center justify-center">
-                        <RotateCcw className="w-8 h-8 opacity-20" />
+                      <div className="w-14 h-14 rounded-2xl bg-[#0A0A10] border border-white/[0.08] flex items-center justify-center">
+                        <FileText className="w-6 h-6 text-slate-600" />
                       </div>
-                      <p className="font-medium text-lg">No hay tickets</p>
-                      <p className="text-sm opacity-60">Prueba usando los filtros superiores</p>
+                      <p className="font-bold text-base text-slate-300">No hay tickets registrados</p>
+                      <p className="text-xs text-slate-500">Prueba ajustando el periodo o rango de fechas</p>
                     </div>
                   </td>
                 </tr>
@@ -548,7 +596,7 @@ export default function SalesHistory() {
                 onClick={handleReimprimirTicket}
                 disabled={loadingPrint}
                 title="Reimprimir ticket"
-                className="bg-slate-100 hover:bg-blue-100 hover:text-blue-600 text-slate-600 rounded-full p-2 transition-colors disabled:opacity-50"
+                className="bg-slate-100 hover:bg-violet-100 hover:text-violet-700 text-slate-800 rounded-full p-2 transition-colors disabled:opacity-50"
               >
                 {loadingPrint ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -558,7 +606,8 @@ export default function SalesHistory() {
               </button>
               <button
                 onClick={() => setShowTicketDetail(false)}
-                className="bg-slate-100 hover:bg-red-100 hover:text-red-500 text-slate-600 rounded-full p-2 transition-colors"
+                title="Cerrar"
+                className="bg-slate-100 hover:bg-[#0E0E15] hover:text-white text-slate-800 rounded-full p-2 transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -567,7 +616,7 @@ export default function SalesHistory() {
             {/* Visual Style: Paper Receipt */}
             <div className="p-5 sm:p-6 md:p-8 max-h-[85vh] overflow-y-auto bg-white">
               <div className="text-center mb-6">
-                <div className="w-12 h-12 bg-slate-900 rounded-full flex items-center justify-center mx-auto mb-3 text-white">
+                <div className="w-12 h-12 bg-[#08080C] rounded-full flex items-center justify-center mx-auto mb-3 text-white">
                   <FileText className="w-6 h-6" />
                 </div>
                 <h2 className="text-xl font-bold uppercase tracking-widest text-slate-900">

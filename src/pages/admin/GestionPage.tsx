@@ -30,53 +30,50 @@ export default function Gestion() {
   }, []);
 
   const tabsContent = (
-    <div className="flex items-center gap-1.5 p-1 bg-slate-900/80 border border-white/5 rounded-xl shadow-lg ml-2">
+    <div className="bg-[#0A0A10] p-1 rounded-xl border border-white/10 flex items-center gap-1 ml-2">
       <button
         onClick={() => handleTabChange("clientes")}
-        className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-300 ${
+        className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
           activeTab === "clientes"
-            ? "bg-blue-600 text-white shadow-sm shadow-blue-900/20"
-            : "text-slate-400 hover:text-slate-200 hover:bg-white/5"
+            ? "bg-violet-600 text-white shadow-sm"
+            : "text-slate-400 hover:text-white hover:bg-white/[0.05]"
         }`}
       >
-        <Users className="w-3.5 h-3.5" />
-        Clientes
+        <Users className="w-3.5 h-3.5 shrink-0" />
+        <span>Clientes</span>
       </button>
       <button
         onClick={() => handleTabChange("cotizaciones")}
-        className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-300 ${
+        className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
           activeTab === "cotizaciones"
-            ? "bg-blue-600 text-white shadow-sm shadow-blue-900/20"
-            : "text-slate-400 hover:text-slate-200 hover:bg-white/5"
+            ? "bg-violet-600 text-white shadow-sm"
+            : "text-slate-400 hover:text-white hover:bg-white/[0.05]"
         }`}
       >
-        <FileText className="w-3.5 h-3.5" />
-        Cotizaciones
+        <FileText className="w-3.5 h-3.5 shrink-0" />
+        <span>Cotizaciones</span>
       </button>
 
       <button
         onClick={() => handleTabChange("apartados")}
-        className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-300 ${
+        className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
           activeTab === "apartados"
-            ? "bg-amber-600 text-white shadow-sm shadow-amber-900/20"
-            : "text-slate-400 hover:text-slate-200 hover:bg-white/5"
+            ? "bg-violet-600 text-white shadow-sm"
+            : "text-slate-400 hover:text-white hover:bg-white/[0.05]"
         }`}
       >
-        <Package className="w-3.5 h-3.5" />
-        Apartados
+        <Package className="w-3.5 h-3.5 shrink-0" />
+        <span>Apartados</span>
       </button>
     </div>
   );
 
   return (
-    <div className="flex flex-col gap-6 animate-in fade-in duration-300 h-full min-h-0">
+    <div className="flex flex-col h-full min-h-0 min-w-0">
       {portalTarget && createPortal(tabsContent, portalTarget)}
 
       {/* Main Content */}
-      <div className="flex-1 relative overflow-hidden flex flex-col min-h-0 min-w-0">
-        {/* Decorative elements inside the tab container */}
-        <div className="absolute top-0 right-0 w-64 h-64 bg-white/[0.02] rounded-full blur-3xl pointer-events-none -mr-32 -mt-32" />
-
+      <div className="flex-1 relative overflow-y-auto lg:overflow-hidden flex flex-col min-h-0 min-w-0">
         <div className={activeTab === "clientes" ? "contents" : "hidden"}>
           <ClientesTab />
         </div>

@@ -128,17 +128,17 @@ export function ProductoModal({
       title={productoEditando ? "Editar Producto" : "Nuevo Producto"}
       subtitle="Información del inventario"
       icon={
-        <div className="w-10 h-10 rounded-lg bg-blue-500/20 flex items-center justify-center">
-          <Box className="w-6 h-6 text-blue-400" />
+        <div className="w-10 h-10 rounded-xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center">
+          <Box className="w-5 h-5 text-violet-400" />
         </div>
       }
-      bodyClassName="p-6 bg-slate-900/50"
+      bodyClassName="p-6 bg-[#0E0E15]"
       footer={
         <>
           <button
             type="button"
             onClick={handleClose}
-            className="px-6 py-2.5 rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-white font-medium transition-colors"
+            className="px-5 py-2.5 rounded-xl bg-[#14141E] hover:bg-white/[0.08] border border-white/10 text-slate-200 hover:text-white text-sm font-semibold transition-colors"
           >
             Cancelar
           </button>
@@ -146,12 +146,12 @@ export function ProductoModal({
             type="submit"
             form="productForm"
             disabled={saving}
-            className="px-6 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-lg shadow-blue-900/20 flex items-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-6 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 active:bg-violet-700 text-white border border-violet-400/30 text-sm font-bold flex items-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
           >
             {saving ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
+              <Loader2 className="w-4 h-4 animate-spin" />
             ) : (
-              <Check className="w-5 h-5" />
+              <Check className="w-4 h-4" />
             )}
             Guardar Cambios
           </button>

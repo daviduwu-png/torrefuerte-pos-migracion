@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { api } from "../../../api/tauri";
 import {
-  Printer,
+
   RefreshCw,
   Save,
   Plus,
@@ -212,18 +212,18 @@ export function ImpresorasConfig() {
   }
 
   return (
-    <div className="bg-slate-900 rounded-xl border border-slate-800 p-6 flex flex-col gap-6 relative h-full">
+    <div className="bg-[#0E0E15] rounded-xl border border-white/[0.08] p-6 flex flex-col gap-6 relative h-full">
       {/* ADD PRINTER MODAL */}
       {showAddModal &&
         createPortal(
-          <div className="fixed inset-0 z-[900] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+          <div className="fixed inset-0 z-[900] flex items-center justify-center p-4 bg-[#0A0A10]/80">
             <form
               onSubmit={handleRegistrarCups}
-              className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto custom-scrollbar shadow-2xl p-6 animate-in fade-in zoom-in duration-200"
+              className="bg-[#0E0E15] border border-white/[0.08] rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto custom-scrollbar shadow-2xl p-6"
             >
               <div className="flex items-center justify-between mb-6">
                 <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                  <Plus size={20} className="text-blue-500" />
+                  <Plus size={20} className="text-violet-300" />
                   Registrar Impresora (CUPS)
                 </h3>
                 <button
@@ -266,7 +266,7 @@ export function ImpresorasConfig() {
                     Nombre en el Sistema (CUPS)
                   </label>
                   <div className="flex items-stretch">
-                    <div className="flex items-center px-3 bg-slate-800 border border-slate-700 border-r-0 rounded-l-lg text-slate-400 font-mono text-sm">
+                    <div className="flex items-center px-3 bg-[#14141E] border border-white/[0.08] border-r-0 rounded-l-lg text-slate-400 font-mono text-sm">
                       POS58_
                     </div>
                     <input
@@ -275,7 +275,7 @@ export function ImpresorasConfig() {
                       onChange={(e) =>
                         setNewPrinterName(e.target.value.replace(/\s+/g, "_"))
                       }
-                      className="w-full bg-slate-800/80 border border-slate-700 rounded-r-lg px-3 py-2.5 text-sm text-slate-200 focus:outline-none focus:border-blue-500"
+                      className="w-full bg-[#14141E] border border-white/[0.08] rounded-r-lg px-3 py-2.5 text-sm text-slate-200 focus:outline-none focus:border-violet-500"
                       placeholder="Ej: Etiquetas"
                       required
                     />
@@ -297,7 +297,7 @@ export function ImpresorasConfig() {
                 <button
                   type="submit"
                   disabled={registering || availableUris.length === 0}
-                  className="px-5 py-2 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-sm font-bold rounded-lg transition-colors flex items-center gap-2 shadow-lg shadow-blue-900/20"
+                  className="px-5 py-2 bg-violet-600 hover:bg-violet-700 disabled:opacity-50 text-white text-sm font-semibold rounded-xl transition-colors flex items-center gap-2"
                 >
                   {registering ? (
                     <RefreshCw size={16} className="animate-spin" />
@@ -313,23 +313,13 @@ export function ImpresorasConfig() {
         )}
 
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-blue-900/30 flex items-center justify-center text-blue-400">
-            <Printer size={20} />
-          </div>
-          <div>
-            <h2 className="text-lg font-bold text-white">
-              Configuración de Impresoras
-            </h2>
-            <p className="text-sm text-slate-400">
+        <p className="text-sm text-slate-400 max-w-md">
               Define qué impresora se usa para cada tarea
             </p>
-          </div>
-        </div>
         <button
           onClick={handleGuardar}
           disabled={saving}
-          className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-sm font-medium rounded-lg transition-colors"
+          className="flex items-center gap-2 px-4 py-2 bg-violet-600 hover:bg-violet-500 border border-violet-400/30 disabled:opacity-50 text-white text-sm font-medium rounded-lg transition-colors"
         >
           {saving ? (
             <RefreshCw size={16} className="animate-spin" />
@@ -343,7 +333,7 @@ export function ImpresorasConfig() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 min-w-0 flex-1 min-h-0">
         {/* Asignaciones */}
         <div className="flex flex-col gap-4 min-w-0 overflow-y-auto custom-scrollbar">
-          <div className="bg-slate-800/50 p-4 rounded-xl border border-slate-700/50">
+          <div className="bg-[#14141E] p-4 rounded-xl border border-white/[0.08]">
             <label className="block text-sm font-semibold text-slate-200 mb-2">
               Impresora para Tickets / Cortes
             </label>
@@ -364,7 +354,7 @@ export function ImpresorasConfig() {
               />
               <button
                 onClick={handleTestTickets}
-                className="px-4 py-2.5 bg-slate-700 hover:bg-slate-600 rounded-lg text-slate-200 text-sm font-medium transition-colors flex items-center gap-2 shadow-sm"
+                className="px-4 py-2.5 bg-[#1B1B27] hover:bg-slate-600 rounded-lg text-slate-200 text-sm font-medium transition-colors flex items-center gap-2 shadow-sm"
               >
                 Test
               </button>
@@ -374,7 +364,7 @@ export function ImpresorasConfig() {
             </p>
           </div>
 
-          <div className="bg-slate-800/50 p-4 rounded-xl border border-slate-700/50">
+          <div className="bg-[#14141E] p-4 rounded-xl border border-white/[0.08]">
             <label className="block text-sm font-semibold text-slate-200 mb-2">
               Impresora para Etiquetas
             </label>
@@ -395,7 +385,7 @@ export function ImpresorasConfig() {
               />
               <button
                 onClick={handleTestEtiquetas}
-                className="px-4 py-2.5 bg-slate-700 hover:bg-slate-600 rounded-lg text-slate-200 text-sm font-medium transition-colors flex items-center gap-2 shadow-sm"
+                className="px-4 py-2.5 bg-[#1B1B27] hover:bg-slate-600 rounded-lg text-slate-200 text-sm font-medium transition-colors flex items-center gap-2 shadow-sm"
               >
                 Test
               </button>
@@ -407,15 +397,15 @@ export function ImpresorasConfig() {
         </div>
 
         {/* Diagnóstico */}
-        <div className="bg-slate-950 rounded-xl border border-slate-800 flex flex-col overflow-hidden min-w-0 h-full">
-          <div className="px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-slate-900/50 shrink-0">
+        <div className="bg-[#0A0A10] rounded-xl border border-white/[0.08] flex flex-col overflow-hidden min-w-0 h-full">
+          <div className="px-4 py-3 border-b border-white/[0.08] flex items-center justify-between bg-[#0A0A10] shrink-0">
             <h3 className="text-sm font-bold text-slate-300 flex items-center gap-2">
               Diagnóstico del Sistema
             </h3>
             <div className="flex items-center gap-3">
               <button
                 onClick={() => setShowAddModal(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600/10 text-blue-400 hover:bg-blue-600/20 text-xs font-semibold rounded-lg transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-violet-500/15 text-violet-300 hover:bg-violet-500/20 text-xs font-semibold rounded-lg transition-colors"
               >
                 <Plus size={14} />
                 Añadir a CUPS
@@ -423,7 +413,7 @@ export function ImpresorasConfig() {
               <button
                 onClick={cargarImpresoras}
                 disabled={loadingList}
-                className="text-slate-400 hover:text-blue-400 transition-colors p-1"
+                className="text-slate-400 hover:text-violet-300 transition-colors p-1"
               >
                 <RefreshCw
                   size={14}
@@ -435,7 +425,7 @@ export function ImpresorasConfig() {
           <div className="flex-1 p-4 overflow-auto">
             {loadingList ? (
               <div className="flex items-center gap-3 text-slate-400 h-full justify-center">
-                <RefreshCw size={20} className="animate-spin text-blue-500" />
+                <RefreshCw size={20} className="animate-spin text-violet-300" />
                 <span className="text-sm">
                   Analizando hardware y configuración de CUPS...
                 </span>

@@ -133,3 +133,54 @@ Antes de cambiar `CLOUD_SYNC_BETA_ENABLED = true` y habilitar el interruptor en 
 - [ ] Elegir y desplegar el backend serverless definitivo (**Opcion A:** AWS Lambda + Function URL + DynamoDB + alerta Zero-Spend en AWS Budgets; o **Opcion B:** Cloudflare Workers + Cloudflare D1 + Cron Trigger de limpieza).
 - [ ] Definir estrategia de resolucion de conflictos (especialmente en `stock` de `producto` mediante deltas/movimientos en lugar de sobrescritura directa).
 - [ ] Probar flujo completo `PUSH` / `PULL` entre dos instancias locales antes de liberar a produccion.
+
+---
+
+## 5. Proximamente: Consulta de precios web para vendedores (movil)
+
+> **Estado:** idea planeada, aun sin implementar. **Costo objetivo: \$0 MXN.**
+
+**Objetivo:** una pagina web ligera (PWA) para que los vendedores consulten **precio, stock y codigo** de un producto desde su celular, dentro o fuera del local, sin instalar nada y sin exponer la base de datos del POS.
+
+### Arquitectura recomendada (todo en Cloudflare Free, misma cuenta que R2)
+
+```text
+[Tauri POS (SQLite local)]  --- fuente de verdad, sigue 100% offline-first
+        |  PUSH unidireccional de catalogo (lotes, solo cuando hay cambios)
+        v
+[Cloudflare Worker /api]    <- valida token; Free: 100,000 peticiones/dia
+        |
+        v
+[Cloudflare D1 (SQLite)]    <- tabla `catalogo_publico` (copia de solo lectura)
+        ^
+        |  GET /api/buscar?q=...   (cache en el edge)
+[Cloudflare Pages (PWA)]    <- HTML/JS estatico, hosting gratis, HTTPS incluido
+        ^
+        |
+ [Celular del vendedor]     <- login con PIN / enlace privado
+```
+
+### Decisiones clave
+
+1. **Sincronizacion de un solo sentido (POS -> nube).** La web es solo lectura; asi no hay conflictos ni se necesita el `PUSH/PULL` bidireccional completo de las secciones anteriores. Reutiliza `sync_uuid` y el `sync_queue` solo para la tabla `producto`.
+2. **Publicar solo lo necesario:** `sync_uuid`, `nombre`, `codigo_barras`, `codigo_interno`, `marca`, `precio_venta`, `precio_mayoreo`, `stock`, `actualizado_en`. **Nunca** `precio_compra`, proveedores, clientes ni tickets.
+3. **Alternativa aun mas simple (MVP):** en lugar de D1, el POS genera un `catalogo.json` (o `.json.gz`) y lo sube a **R2** cada vez que se modifica el inventario o cada N minutos (ya existe el cliente R2 en `src-tauri/src/cloud/mod.rs`). La PWA descarga el archivo una vez, lo guarda en el celular (IndexedDB) y busca localmente en el navegador, con **busqueda instantanea y funcionamiento sin senal**. Con cientos o pocos miles de productos pesa unos cuantos cientos de KB.
+4. **Autenticacion gratuita:** token/PIN por vendedor validado en el Worker, o **Cloudflare Access** (gratis hasta 50 usuarios) con correo/OTP. Revocable desde el panel sin tocar el POS.
+5. **Escaner de codigo de barras desde la camara** con la API `BarcodeDetector` o la libreria `zxing-js` (ambas gratuitas), util para consultar precios escaneando el producto.
+6. **Indicador de frescura:** mostrar *"Actualizado hace X min"* en cada resultado, porque el stock web puede ir atrasado respecto al mostrador.
+
+### Por que esta opcion para este proyecto
+
+- **No toca la operacion local:** el POS sigue usando SQLite sin depender de internet; si falla la nube, solo se pausa la consulta web.
+- **Costo \$0 real:** Pages (ilimitado en sitios estaticos), Workers (100k peticiones/dia), D1 (5 GB) y R2 (10 GB) quedan muy por debajo de los limites del plan Free para una ferreteria. Al llegar a un limite el servicio se bloquea, **no genera cobros**.
+- **Compatible con la Opcion B** (Workers + D1) de este documento: la misma infraestructura servira despues para el sync multi-sucursal.
+- **Sin servidor propio, sin IP publica, sin abrir puertos** en la red del local.
+
+### Pasos sugeridos
+
+- [ ] Crear proyecto Cloudflare (Pages + Worker + D1 o bucket R2 `catalogo`).
+- [ ] Agregar en Rust un comando `publicar_catalogo` (genera/sube el snapshot con los campos permitidos).
+- [ ] Disparar la publicacion al guardar/importar productos y al cerrar venta (debounce de 60-300 s).
+- [ ] Construir la PWA (React + Vite, reutilizando `ProductoCard`) con buscador, escaner y modo offline.
+- [ ] Configurar autenticacion (PIN por vendedor o Cloudflare Access) y limites de peticiones.
+- [ ] Alerta de uso en el panel de Cloudflare y prueba en celulares reales.

@@ -1,9 +1,17 @@
 import { useState, useEffect } from "react";
 import { api, Devolucion } from "../../api/tauri";
-import { Search, Loader2, RotateCcw, Clock, Calendar } from "lucide-react";
+import { Search, Loader2, RotateCcw, Clock, Calendar, Filter, ChevronDown } from "lucide-react";
 import { StyledSwal as Swal } from "../../utils/swal";
 import { formatFechaHoraCorta, getFechaHoy } from "../../utils/dateFormat";
 import DatePicker from "../../components/ui/DatePicker";
+
+const FILTER_LABELS: Record<"hoy" | "semana" | "mes" | "anio" | "custom", string> = {
+  hoy: "Hoy",
+  semana: "Semana",
+  mes: "Mes",
+  anio: "Este Año",
+  custom: "Rango",
+};
 
 export default function Devoluciones() {
   const [loading, setLoading] = useState(false);
@@ -12,6 +20,7 @@ export default function Devoluciones() {
   const [fechaFin, setFechaFin] = useState("");
   const [titulo, setTitulo] = useState("Devoluciones de Hoy");
   const [activeFilter, setActiveFilter] = useState<"hoy" | "semana" | "mes" | "anio" | "custom">("hoy");
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   // Initial load - maybe load today's returns?
   useEffect(() => {
@@ -40,14 +49,12 @@ export default function Devoluciones() {
         icon: "warning",
         title: "Fechas requeridas",
         text: "Por favor seleccione ambas fechas para buscar.",
-        background: "#1e293b",
-        color: "#fff",
-        confirmButtonColor: "#f59e0b",
       });
       return;
     }
     setTitulo(`Devoluciones del ${fechaInicio} al ${fechaFin}`);
     setActiveFilter("custom");
+    setFiltersOpen(false);
     fetchDevoluciones(fechaInicio, fechaFin);
   };
 
@@ -82,49 +89,82 @@ export default function Devoluciones() {
     setFechaInicio(start);
     setFechaFin(end);
     setActiveFilter(period);
+    setFiltersOpen(false);
     fetchDevoluciones(start, end);
   };
 
   return (
-    <div className="flex flex-col lg:flex-row h-full gap-6 animate-in fade-in duration-300">
+    <div className="flex flex-col lg:flex-row lg:h-full gap-5 pb-4 lg:pb-0 animate-in fade-in duration-300">
       {/* Panel de Filtros (Izquierda) */}
-      <div className="glass-panel rounded-2xl shadow-lg border border-white/10 shrink-0 w-full lg:w-72 flex flex-col relative z-20">
-        <div className="p-4 sm:p-5 flex flex-col gap-6 h-full overflow-y-auto custom-scrollbar">
-          
+      <div className="bg-[#0E0E15] border border-white/[0.08] rounded-2xl shrink-0 w-full lg:w-72 flex flex-col relative z-20 overflow-hidden">
+        {/* Subheader / Mobile Collapsible Bar */}
+        <div className="bg-[#0A0A10] px-4 py-3.5 border-b border-white/[0.08] flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-7 h-7 rounded-lg bg-violet-500/15 border border-violet-500/30 flex items-center justify-center shrink-0">
+              <Filter className="w-3.5 h-3.5 text-violet-400" />
+            </div>
+            <span className="text-xs font-bold text-white uppercase tracking-wider truncate">
+              Filtros
+            </span>
+            <span className="lg:hidden inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-violet-500/15 border border-violet-500/30 text-violet-300">
+              {FILTER_LABELS[activeFilter]}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((prev) => !prev)}
+            aria-expanded={filtersOpen}
+            className="lg:hidden px-2.5 py-1.5 bg-[#14141E] hover:bg-white/[0.08] border border-white/10 text-slate-200 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors"
+          >
+            <span>{filtersOpen ? "Ocultar" : "Mostrar"}</span>
+            <ChevronDown
+              className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                filtersOpen ? "rotate-180" : ""
+              }`}
+            />
+          </button>
+        </div>
+
+        <div
+          className={`${
+            filtersOpen ? "flex" : "hidden"
+          } lg:flex p-4 sm:p-5 flex-col gap-5 flex-1 overflow-y-auto custom-scrollbar`}
+        >
           {/* Quick Filters */}
           <div>
-            <h3 className="text-[10px] font-bold text-slate-500 uppercase mb-3 tracking-widest flex items-center gap-2">
-              <Clock className="w-3.5 h-3.5" />
+            <h3 className="text-[10px] font-bold text-slate-400 uppercase mb-3 tracking-widest flex items-center gap-2">
+              <Clock className="w-3.5 h-3.5 text-violet-400" />
               Filtros Rápidos
             </h3>
             <div className="grid grid-cols-2 gap-2">
-              {["hoy", "semana", "mes", "anio"].map((period) => (
+              {(["hoy", "semana", "mes", "anio"] as const).map((period) => (
                 <button
                   key={period}
-                  onClick={() => handleQuickFilter(period as any)}
-                  className={`px-2 py-2 text-xs font-bold rounded-xl transition-all border text-center ${
+                  onClick={() => handleQuickFilter(period)}
+                  className={`px-2.5 py-2 text-xs font-bold rounded-xl transition-all border text-center ${
                     activeFilter === period
-                      ? "bg-amber-500/20 border-amber-500 text-amber-400 shadow-lg shadow-amber-900/20"
-                      : "bg-slate-900/50 border-white/5 text-slate-400 hover:bg-slate-800 hover:text-white"
+                      ? "bg-violet-600 border-violet-400/30 text-white shadow-sm"
+                      : "bg-[#0A0A10] border-white/[0.08] text-slate-400 hover:bg-white/[0.04] hover:text-white"
                   }`}
                 >
-                  {period === "anio" ? "Este Año" : (period === "hoy" ? "Hoy" : (period === "semana" ? "Semana" : "Mes"))}
+                  {FILTER_LABELS[period]}
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="border-t border-white/5"></div>
+          <div className="border-t border-white/[0.06]"></div>
 
           {/* Custom Date Range */}
           <div>
-            <h3 className="text-[10px] font-bold text-slate-500 uppercase mb-3 tracking-widest flex items-center gap-2">
-              <Calendar className="w-3.5 h-3.5" />
+            <h3 className="text-[10px] font-bold text-slate-400 uppercase mb-3 tracking-widest flex items-center gap-2">
+              <Calendar className="w-3.5 h-3.5 text-violet-400" />
               Rango Personalizado
             </h3>
             <div className="flex flex-col gap-3">
               <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1 ml-1 tracking-wider">
+                <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1.5 ml-0.5 tracking-wider">
                   Desde
                 </label>
                 <DatePicker
@@ -134,7 +174,7 @@ export default function Devoluciones() {
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1 ml-1 tracking-wider">
+                <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1.5 ml-0.5 tracking-wider">
                   Hasta
                 </label>
                 <DatePicker
@@ -146,7 +186,7 @@ export default function Devoluciones() {
               <button
                 onClick={handleSearch}
                 disabled={loading}
-                className="w-full mt-2 px-4 py-2.5 bg-amber-600 hover:bg-amber-500 text-white rounded-xl flex items-center justify-center gap-2 text-sm font-bold transition-all shadow-lg shadow-amber-900/20"
+                className="w-full mt-1.5 px-4 py-2.5 bg-violet-600 hover:bg-violet-500 active:bg-violet-700 text-white border border-violet-400/30 rounded-xl flex items-center justify-center gap-2 text-sm font-bold transition-colors disabled:opacity-50"
               >
                 {loading && activeFilter === "custom" ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -161,69 +201,78 @@ export default function Devoluciones() {
       </div>
 
       {/* Results Table */}
-      <div className="glass-panel rounded-2xl overflow-hidden border border-white/10 flex-1 flex flex-col min-h-0 relative z-10">
-        <div className="bg-slate-900/50 px-4 sm:px-6 py-4 flex items-center gap-2 border-b border-white/5 shrink-0">
-          <div className="p-1.5 bg-amber-500/20 rounded-lg border border-amber-500/20 shrink-0">
-            <RotateCcw className="w-4 h-4 text-amber-400" />
+      <div className="bg-[#0E0E15] rounded-2xl overflow-hidden border border-white/[0.08] flex-1 flex flex-col min-h-[420px] lg:min-h-0 relative z-10">
+        <div className="bg-[#0A0A10] px-4 sm:px-6 py-4 flex items-center justify-between gap-3 border-b border-white/[0.08] shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 bg-rose-500/12 rounded-xl border border-rose-500/30 flex items-center justify-center shrink-0">
+              <RotateCcw className="w-4 h-4 text-rose-400" />
+            </div>
+            <h3 className="font-bold text-base sm:text-lg text-white truncate">
+              {titulo}
+            </h3>
           </div>
-          <h3 className="font-bold text-base sm:text-lg text-white truncate">
-            {titulo}
-          </h3>
+          <span className="px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/[0.08] text-xs font-semibold text-slate-400 tabular-nums shrink-0">
+            {devoluciones.length} {devoluciones.length === 1 ? "registro" : "registros"}
+          </span>
         </div>
 
         <div className="flex-1 overflow-auto custom-scrollbar">
-          <table className="w-full min-w-[600px]">
-            <thead className="bg-slate-900/50 sticky top-0 z-10 shadow-sm border-b border-white/5">
+          <table className="w-full min-w-[640px] border-collapse">
+            <thead className="bg-[#0A0A10] sticky top-0 z-10 border-b border-white/[0.08]">
               <tr>
-                <th className="text-left text-xs font-bold text-slate-400 uppercase px-4 py-3 tracking-wider">
+                <th className="text-left text-[11px] font-bold text-slate-400 uppercase px-4 py-3.5 tracking-wider">
                   Fecha
                 </th>
-                <th className="text-left text-xs font-bold text-slate-400 uppercase px-4 py-3 tracking-wider">
+                <th className="text-left text-[11px] font-bold text-slate-400 uppercase px-4 py-3.5 tracking-wider">
                   Ticket (ID)
                 </th>
-                <th className="text-left text-xs font-bold text-slate-400 uppercase px-4 py-3 tracking-wider">
+                <th className="text-left text-[11px] font-bold text-slate-400 uppercase px-4 py-3.5 tracking-wider">
                   Código
                 </th>
-                <th className="text-left text-xs font-bold text-slate-400 uppercase px-4 py-3 tracking-wider">
+                <th className="text-left text-[11px] font-bold text-slate-400 uppercase px-4 py-3.5 tracking-wider">
                   Producto
                 </th>
-                <th className="text-center text-xs font-bold text-slate-400 uppercase px-4 py-3 tracking-wider">
+                <th className="text-center text-[11px] font-bold text-slate-400 uppercase px-4 py-3.5 tracking-wider">
                   Cant.
                 </th>
-                <th className="text-left text-xs font-bold text-slate-400 uppercase px-4 py-3 tracking-wider">
+                <th className="text-left text-[11px] font-bold text-slate-400 uppercase px-4 py-3.5 tracking-wider">
                   Motivo
                 </th>
-                <th className="text-left text-xs font-bold text-slate-400 uppercase px-4 py-3 tracking-wider">
+                <th className="text-left text-[11px] font-bold text-slate-400 uppercase px-4 py-3.5 tracking-wider">
                   Usuario
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
+            <tbody className="divide-y divide-white/[0.06]">
               {devoluciones.length > 0 ? (
                 devoluciones.map((dev) => (
                   <tr
                     key={dev.id}
-                    className="hover:bg-white/5 transition-colors group"
+                    className="hover:bg-white/[0.04] transition-colors group"
                   >
-                    <td className="px-4 py-3 text-sm text-slate-400 group-hover:text-slate-300 transition-colors">
+                    <td className="px-4 py-3.5 text-sm text-slate-300 tabular-nums whitespace-nowrap">
                       {formatFechaHoraCorta(dev.fecha)}
                     </td>
-                    <td className="px-4 py-3 text-sm font-mono text-amber-500/90 font-medium group-hover:text-amber-400">
-                      {dev.ticket_id}
+                    <td className="px-4 py-3.5 text-sm font-mono tabular-nums text-amber-300/90 font-semibold group-hover:text-amber-300">
+                      #{dev.ticket_id}
                     </td>
-                    <td className="px-4 py-3 text-sm text-slate-500 font-mono group-hover:text-slate-400">
-                      {dev.codigo_interno || "-"}
+                    <td className="px-4 py-3.5 text-sm text-slate-400 font-mono group-hover:text-slate-300">
+                      {dev.codigo_interno || "--"}
                     </td>
-                    <td className="px-4 py-3 text-sm text-white font-medium">
+                    <td className="px-4 py-3.5 text-sm text-white font-medium">
                       {dev.producto}
                     </td>
-                    <td className="px-4 py-3 text-sm text-slate-200 text-center font-bold bg-white/5 mx-2 rounded-lg">
-                      {dev.cantidad}
+                    <td className="px-4 py-3.5 text-center">
+                      <span className="inline-flex items-center justify-center min-w-[2rem] px-2 py-0.5 rounded-lg bg-rose-500/12 border border-rose-500/30 text-xs font-bold text-rose-300 tabular-nums">
+                        {dev.cantidad}
+                      </span>
                     </td>
-                    <td className="px-4 py-3 text-sm text-slate-400 italic">
-                      {dev.motivo || "Sin motivo"}
+                    <td className="px-4 py-3.5">
+                      <span className="inline-block px-2.5 py-1 rounded-lg bg-white/[0.05] border border-white/[0.08] text-xs text-slate-300">
+                        {dev.motivo || "Sin motivo"}
+                      </span>
                     </td>
-                    <td className="px-4 py-3 text-sm text-slate-500 group-hover:text-slate-400">
+                    <td className="px-4 py-3.5 text-sm text-slate-400 group-hover:text-slate-300">
                       {dev.usuario || "Sistema"}
                     </td>
                   </tr>
@@ -235,11 +284,11 @@ export default function Devoluciones() {
                     className="px-6 py-16 text-center text-slate-500"
                   >
                     <div className="flex flex-col items-center gap-3">
-                      <div className="w-16 h-16 rounded-full bg-slate-800/50 flex items-center justify-center">
-                        <RotateCcw className="w-8 h-8 opacity-20" />
+                      <div className="w-14 h-14 rounded-2xl bg-[#0A0A10] border border-white/[0.08] flex items-center justify-center">
+                        <RotateCcw className="w-6 h-6 text-slate-600" />
                       </div>
-                      <p className="font-medium text-lg">No hay devoluciones</p>
-                      <p className="text-sm opacity-60">
+                      <p className="font-bold text-base text-slate-300">No hay devoluciones registradas</p>
+                      <p className="text-xs text-slate-500">
                         Prueba ajustando los filtros de fecha
                       </p>
                     </div>

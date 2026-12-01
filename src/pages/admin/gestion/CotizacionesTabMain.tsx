@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import {
-  FileText,
+
   FileDown,
   User,
   FileX,
@@ -13,6 +13,7 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { getPdfLogoBase64 } from "../../../utils/pdfLogo";
 import { api } from "../../../api/tauri";
+import { Select } from "../../../components/ui/Select";
 import { useClientes } from "./clientes/hooks/useClientes";
 
 import { useCotizacion } from "./cotizaciones/hooks/useCotizacion";
@@ -25,7 +26,6 @@ export default function CotizacionesTab() {
   const [generandoPdf, setGenerandoPdf] = useState(false);
   const [guardandoEnSistema, setGuardandoEnSistema] = useState(false);
   const [creandoApartado, setCreandoApartado] = useState(false);
-  const [clienteDropdownOpen, setClienteDropdownOpen] = useState(false);
   const [historialOpen, setHistorialOpen] = useState(false);
   const { clientes, loading: cargandoClientes } = useClientes();
 
@@ -292,119 +292,60 @@ export default function CotizacionesTab() {
     }
   };
 
+  const clienteOptions = [
+    {
+      value: "",
+      label: "-- Cliente de Mostrador --",
+      searchText: "mostrador general publico",
+    },
+    ...clientes.map((c) => ({
+      value: c.id.toString(),
+      label: `CL-${String(c.id).padStart(3, "0")} - ${c.nombre}`,
+      searchText: `${c.nombre} CL-${String(c.id).padStart(3, "0")} ${c.telefono || ""}`,
+    })),
+  ];
+
   return (
-    <div className="flex flex-col lg:flex-row gap-6 h-full min-h-0 animate-in fade-in duration-300">
+    <div className="flex flex-col lg:flex-row gap-4 lg:gap-6 lg:h-full min-h-0 flex-1 animate-in fade-in duration-300">
       {/* Lado izquierdo: Sidebar */}
-      <div className="glass-panel rounded-2xl shadow-lg border border-white/10 shrink-0 w-full lg:w-1/3 flex flex-col relative z-20">
-        <div className="p-4 sm:p-5 flex flex-col gap-5 h-full overflow-y-auto custom-scrollbar min-h-0">
-          
+      <div className="bg-[#0E0E15] border border-white/[0.08] rounded-2xl shrink-0 w-full lg:w-72 xl:w-80 flex flex-col relative z-20">
+        <div className="p-4 sm:p-5 flex flex-col gap-5 lg:h-full overflow-y-auto custom-scrollbar min-h-0">
           {/* Header del sidebar */}
-          <div className="flex items-center justify-between mb-2">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-blue-500/10 rounded-xl border border-blue-500/20">
-                <FileText className="w-5 h-5 text-blue-500" />
-              </div>
-              <div>
-                <h2 className="text-sm font-bold text-white tracking-tight leading-tight">
-                  Nueva Cotización
-                </h2>
-              </div>
-            </div>
-            
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs text-slate-400 min-w-0">Presupuesto y apartados</p>
+
             <button
               onClick={() => setHistorialOpen(true)}
-              className="flex items-center gap-2 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 border border-white/10 rounded-lg text-xs font-bold text-slate-300 transition-colors shadow-sm"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-[#14141E] hover:bg-white/[0.08] border border-white/12 rounded-xl text-xs font-bold text-slate-200 transition-colors shrink-0"
             >
-              <History className="w-3.5 h-3.5" />
+              <History className="w-3.5 h-3.5 text-violet-400" />
               Historial
             </button>
           </div>
 
-          <div className="border-t border-white/5"></div>
+          <div className="border-t border-white/[0.08]" />
 
           {/* Selector de Cliente */}
           <div>
-            <label className="block text-[10px] font-bold text-slate-500 uppercase mb-3 tracking-widest flex items-center gap-2">
-              <User className="w-3.5 h-3.5" />
+            <label className="text-[10px] font-bold text-slate-400 uppercase mb-2.5 tracking-widest flex items-center gap-2">
+              <User className="w-3.5 h-3.5 text-violet-400" />
               Cliente
             </label>
 
-            <div className="relative group">
-              <button
-                type="button"
-                onClick={() => setClienteDropdownOpen(!clienteDropdownOpen)}
-                disabled={cargandoClientes}
-                className="w-full flex items-center justify-between px-3 py-2.5 bg-slate-900/50 border border-white/10 rounded-xl text-xs text-white hover:border-blue-500/50 focus:border-blue-500/50 outline-none transition-all disabled:opacity-50 text-left shadow-inner"
-              >
-                <span className="truncate font-medium">
-                  {cargandoClientes
-                    ? "Cargando..."
-                    : clienteId
-                      ? `CL-${String(clienteId).padStart(3, "0")} - ${clientes.find((c) => c.id.toString() === clienteId)?.nombre || ""}`
-                      : "-- Cliente de Mostrador --"}
-                </span>
-                <svg
-                  className={`w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0 ${clienteDropdownOpen ? "rotate-180" : ""}`}
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M19 9l-7 7-7-7"
-                  />
-                </svg>
-              </button>
-
-              {clienteDropdownOpen && (
-                <>
-                  <div
-                    className="fixed inset-0 z-10"
-                    onClick={() => setClienteDropdownOpen(false)}
-                  />
-                  <div className="absolute top-full left-0 right-0 mt-2 py-2 bg-slate-800 border border-white/10 rounded-xl shadow-xl z-20 animate-in fade-in slide-in-from-top-2 duration-200 max-h-60 overflow-y-auto custom-scrollbar">
-                    <button
-                      onClick={() => {
-                        setClienteId("");
-                        setClienteDropdownOpen(false);
-                      }}
-                      className={`w-full text-left px-4 py-2.5 text-xs transition-colors ${
-                        !clienteId
-                          ? "bg-blue-500/20 text-blue-400 font-bold border-l-2 border-blue-500"
-                          : "text-slate-300 hover:bg-white/5 hover:text-white border-l-2 border-transparent"
-                      }`}
-                    >
-                      -- Cliente de Mostrador --
-                    </button>
-
-                    {clientes.map((c) => (
-                      <button
-                        key={c.id}
-                        onClick={() => {
-                          setClienteId(c.id.toString());
-                          setClienteDropdownOpen(false);
-                        }}
-                        className={`w-full text-left px-4 py-2.5 text-xs transition-colors ${
-                          clienteId === c.id.toString()
-                            ? "bg-blue-500/20 text-blue-400 font-bold border-l-2 border-blue-500"
-                            : "text-slate-300 hover:bg-white/5 hover:text-white border-l-2 border-transparent"
-                        }`}
-                      >
-                        <span className="font-mono text-[10px] opacity-60 mr-2">
-                          CL-{String(c.id).padStart(3, "0")}
-                        </span>
-                        {c.nombre}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
+            <Select
+              value={clienteId}
+              onChange={setClienteId}
+              options={clienteOptions}
+              searchable
+              searchPlaceholder="Buscar cliente por nombre o folio..."
+              placeholder={cargandoClientes ? "Cargando..." : "-- Cliente de Mostrador --"}
+              disabled={cargandoClientes}
+              accent="violet"
+              className="w-full"
+            />
           </div>
 
-          <div className="border-t border-white/5"></div>
+          <div className="border-t border-white/[0.08]" />
 
           {/* Buscador de Productos */}
           <BusquedaCotizacion
@@ -415,27 +356,26 @@ export default function CotizacionesTab() {
             onBusquedaChange={setBusqueda}
             onSeleccionar={agregarProducto}
           />
-
         </div>
       </div>
 
       {/* Lado derecho: Lista de productos en cotización */}
-      <div className="glass-panel rounded-2xl overflow-hidden border border-white/10 flex-1 flex flex-col min-h-0 relative z-10">
-        <div className="p-4 border-b border-white/5 flex justify-between items-center shrink-0 bg-slate-900/50">
-          <h3 className="text-sm font-semibold text-white">
+      <div className="bg-[#0E0E15] rounded-2xl overflow-hidden border border-white/[0.08] flex-1 flex flex-col min-h-[360px] lg:min-h-0 relative z-10">
+        <div className="px-5 py-3.5 border-b border-white/[0.08] flex flex-wrap justify-between items-center gap-2 shrink-0 bg-[#0A0A10]">
+          <h3 className="text-sm font-bold text-white">
             Productos Seleccionados{" "}
-            <span className="text-slate-400 font-normal">
+            <span className="text-slate-400 font-medium">
               ({items.length})
             </span>
           </h3>
-          <div className="text-lg font-bold text-emerald-400">
+          <div className="text-lg font-bold text-emerald-400 font-mono">
             Total: ${total.toFixed(2)}
           </div>
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 custom-scrollbar">
           {items.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center gap-3 text-slate-500 border-2 border-dashed border-white/5 rounded-xl">
+            <div className="h-full min-h-[220px] flex flex-col items-center justify-center gap-3 text-slate-500 border-2 border-dashed border-white/[0.08] rounded-xl">
               <FileX className="w-10 h-10 opacity-40" />
               <p className="text-sm">
                 Agrega productos para armar la cotización.
@@ -457,7 +397,7 @@ export default function CotizacionesTab() {
         </div>
 
         {/* Acciones de Cotización */}
-        <div className="p-4 border-t border-white/5 bg-slate-900/50 flex flex-col sm:flex-row items-center justify-end gap-3 shrink-0">
+        <div className="p-4 border-t border-white/[0.08] bg-[#0A0A10] flex flex-col sm:flex-row items-center justify-end gap-3 shrink-0">
           <button
             onClick={handleConvertirApartado}
             disabled={creandoApartado || items.length === 0 || !clienteId}
@@ -466,7 +406,7 @@ export default function CotizacionesTab() {
                 ? "Selecciona un cliente registrado para apartar mercancía"
                 : undefined
             }
-            className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-2.5 bg-amber-600 hover:bg-amber-500 text-white text-sm font-bold rounded-xl transition-all shadow-lg shadow-amber-900/20 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-2.5 bg-white hover:bg-slate-100 text-[#08080C] text-sm font-bold rounded-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {creandoApartado ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -478,7 +418,7 @@ export default function CotizacionesTab() {
           <button
             onClick={handleGuardarYGenerar}
             disabled={guardandoEnSistema || generandoPdf || items.length === 0}
-            className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold rounded-xl transition-all shadow-lg shadow-blue-900/20 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-2.5 bg-violet-600 hover:bg-violet-500 active:bg-violet-700 text-white border border-violet-400/30 text-sm font-bold rounded-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {guardandoEnSistema || generandoPdf ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -491,8 +431,8 @@ export default function CotizacionesTab() {
           </button>
         </div>
       </div>
-      
-      <HistorialCotizacionesModal 
+
+      <HistorialCotizacionesModal
         open={historialOpen}
         onClose={() => setHistorialOpen(false)}
       />

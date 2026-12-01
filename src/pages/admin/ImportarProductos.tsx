@@ -5,6 +5,7 @@ import {
   X,
   Loader2,
   AlertTriangle,
+  FileSpreadsheet,
 } from "lucide-react";
 import { read, utils } from "xlsx";
 import { api, ProductoInput } from "../../api/tauri";
@@ -289,18 +290,18 @@ export default function ImportarProductos() {
   };
 
   return (
-    <div className="space-y-4 xl:space-y-6">
+    <div className="flex-1 overflow-y-auto custom-scrollbar space-y-4 xl:space-y-5">
       {stats && (
-        <div className="bg-emerald-500/20 text-emerald-400 p-4 rounded-xl border border-emerald-500/30 flex items-center gap-3">
-          <CheckCircle className="w-5 h-5 flex-shrink-0" />
-          <p className="font-medium">{stats}</p>
+        <div className="bg-emerald-500/12 text-emerald-300 p-4 rounded-2xl border border-emerald-500/30 flex items-center gap-3">
+          <CheckCircle className="w-5 h-5 text-emerald-400 shrink-0" />
+          <p className="text-sm font-semibold">{stats}</p>
         </div>
       )}
 
       {error && (
-        <div className="bg-red-500/20 text-red-400 p-4 rounded-xl border border-red-500/30 flex items-center gap-3">
-          <AlertTriangle className="w-5 h-5 flex-shrink-0" />
-          <p className="font-medium">{error}</p>
+        <div className="bg-rose-500/12 text-rose-300 p-4 rounded-2xl border border-rose-500/30 flex items-center gap-3">
+          <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0" />
+          <p className="text-sm font-semibold">{error}</p>
         </div>
       )}
 
@@ -314,12 +315,12 @@ export default function ImportarProductos() {
         onDrop={handleDrop}
         onClick={() => inputRef.current?.click()}
         className={`
-          border-2 border-dashed rounded-xl p-6 md:p-8 xl:p-12 text-center cursor-pointer transition-all duration-300
+          border-2 border-dashed rounded-2xl p-6 md:p-8 xl:p-10 text-center cursor-pointer transition-all duration-200
           ${arrastrando
-            ? "border-amber-500 bg-amber-500/10"
+            ? "border-violet-500 bg-violet-500/10"
             : archivo
-              ? "border-emerald-500 bg-emerald-500/10"
-              : "border-slate-700 hover:border-slate-600 bg-slate-900"
+              ? "border-emerald-500/50 bg-emerald-500/10"
+              : "border-white/15 hover:border-violet-500/50 bg-[#0E0E15] hover:bg-[#14141E]/60"
           }
         `}
       >
@@ -333,17 +334,20 @@ export default function ImportarProductos() {
 
         {archivo ? (
           <div className="space-y-3">
-            <div className="w-12 h-12 md:w-14 md:h-14 xl:w-16 xl:h-16 mx-auto bg-emerald-500/20 rounded-xl flex items-center justify-center">
-              <CheckCircle className="w-6 h-6 md:w-7 md:h-7 xl:w-8 xl:h-8 text-emerald-400" />
+            <div className="w-12 h-12 md:w-14 md:h-14 mx-auto bg-emerald-500/15 border border-emerald-500/30 rounded-2xl flex items-center justify-center">
+              <CheckCircle className="w-6 h-6 md:w-7 md:h-7 text-emerald-400" />
             </div>
-            <p className="text-sm md:text-base xl:text-lg font-medium text-white">
+            <p className="text-sm md:text-base font-bold text-white">
               {archivo.name}
             </p>
-            <p className="text-xs xl:text-sm text-slate-400">
-              {(archivo.size / 1024).toFixed(1)} KB — {datosProcesados.length}{" "}
-              productos detectados
+            <p className="text-xs text-slate-400">
+              {(archivo.size / 1024).toFixed(1)} KB —{" "}
+              <span className="text-emerald-400 font-semibold">
+                {datosProcesados.length.toLocaleString()} productos detectados
+              </span>
             </p>
             <button
+              type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 setArchivo(null);
@@ -352,58 +356,77 @@ export default function ImportarProductos() {
                 setError(null);
                 setStats(null);
               }}
-              className="text-xs xl:text-sm text-red-400 hover:text-red-300 flex items-center gap-1 mx-auto"
+              className="px-3 py-1.5 rounded-xl bg-rose-500/12 hover:bg-rose-500/20 border border-rose-500/30 text-xs text-rose-400 hover:text-rose-300 font-bold inline-flex items-center gap-1.5 mx-auto transition-colors"
             >
-              <X className="w-4 h-4" />
-              Cancelar
+              <X className="w-3.5 h-3.5" />
+              Cancelar archivo
             </button>
           </div>
         ) : (
-          <div className="space-y-3">
-            <div className="w-12 h-12 md:w-14 md:h-14 xl:w-16 xl:h-16 mx-auto bg-slate-800 rounded-xl flex items-center justify-center">
-              <CloudUpload className="w-6 h-6 md:w-7 md:h-7 xl:w-8 xl:h-8 text-slate-500" />
+          <div className="space-y-2.5">
+            <div className="w-12 h-12 md:w-14 md:h-14 mx-auto bg-violet-500/15 border border-violet-500/30 rounded-2xl flex items-center justify-center">
+              <CloudUpload className="w-6 h-6 md:w-7 md:h-7 text-violet-400" />
             </div>
-            <p className="text-sm md:text-base xl:text-lg font-medium text-white">
+            <p className="text-sm md:text-base font-bold text-white">
               {arrastrando
                 ? "Suelta el archivo aquí"
                 : "Arrastra tu archivo Excel de Truper aquí"}
             </p>
-            <p className="text-xs xl:text-sm text-slate-400">
-              o haz clic para seleccionar
+            <p className="text-xs text-slate-400">
+              o haz clic para seleccionar formato <span className="text-violet-300 font-mono">.xlsx</span> / <span className="text-violet-300 font-mono">.xls</span>
             </p>
           </div>
         )}
       </div>
 
       {/* Format Info */}
-      <div className="bg-slate-900 rounded-xl border border-slate-800 p-4 xl:p-5">
-        <h3 className="text-sm md:text-base xl:text-lg font-semibold text-white mb-3 xl:mb-4">
-          Columnas Excel TRUPER
-        </h3>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 xl:gap-4">
+      <div className="bg-[#0E0E15] rounded-2xl border border-white/[0.08] p-4 xl:p-5">
+        <div className="flex items-center gap-2 mb-3.5">
+          <FileSpreadsheet className="w-4 h-4 text-violet-400" />
+          <h3 className="text-xs font-bold text-slate-200 uppercase tracking-wider">
+            Columnas Excel TRUPER
+          </h3>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {[
             {
               col: "Código",
               example: "100048",
               desc: "1ra columna → Código Interno",
+              badge: "bg-amber-500/12 border-amber-500/30 text-amber-300",
             },
             {
               col: "Descripción",
               example: "Llave ajustable MM00",
               desc: "Nombre del producto",
+              badge: "bg-violet-500/15 border-violet-500/30 text-violet-300",
             },
-            { col: "EAN", example: "7506244E+12", desc: "Código de barras" },
-            { col: "Precio", example: "585", desc: "Precio de venta" },
+            {
+              col: "EAN",
+              example: "7506240601234",
+              desc: "Código de barras",
+              badge: "bg-sky-500/12 border-sky-500/30 text-sky-300",
+            },
+            {
+              col: "Precio",
+              example: "$585.00",
+              desc: "Precio de venta público",
+              badge: "bg-emerald-500/12 border-emerald-500/30 text-emerald-300",
+            },
           ].map((item) => (
             <div
               key={item.col}
-              className="bg-slate-800/50 rounded-lg p-3 xl:p-4"
+              className="bg-[#14141E] border border-white/[0.06] rounded-xl p-3.5 flex flex-col gap-1.5"
             >
-              <span className="text-xs xl:text-sm font-bold text-amber-500 block mb-1">
+              <span
+                className={`self-start px-2 py-0.5 rounded-md border text-[11px] font-bold ${item.badge}`}
+              >
                 {item.col}
               </span>
-              <p className="text-xs text-slate-400">{item.example}</p>
-              <p className="text-[10px] text-slate-500 mt-1">{item.desc}</p>
+              <p className="text-xs text-white font-mono font-semibold mt-0.5">
+                {item.example}
+              </p>
+              <p className="text-[11px] text-slate-500">{item.desc}</p>
             </div>
           ))}
         </div>
@@ -411,70 +434,73 @@ export default function ImportarProductos() {
 
       {/* Preview Table */}
       {previsualizacion.length > 0 && (
-        <div className="bg-slate-900 rounded-xl border border-slate-800 overflow-hidden">
-          <div className="p-4 xl:p-5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="bg-[#0E0E15] rounded-2xl border border-white/[0.08] overflow-hidden flex flex-col">
+          <div className="px-4 xl:px-5 py-3.5 border-b border-white/[0.08] bg-[#0A0A10] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-              <h3 className="text-sm md:text-base xl:text-lg font-semibold text-white">
-                Previsualización
+              <h3 className="text-sm font-bold text-white">
+                Previsualización de Catálogo
               </h3>
-              <p className="text-xs xl:text-sm text-slate-400">
-                Mostrando primeros {previsualizacion.length} de{" "}
-                {datosProcesados.length} productos
+              <p className="text-xs text-slate-400">
+                Mostrando primeros{" "}
+                <span className="text-white font-semibold">{previsualizacion.length}</span> de{" "}
+                <span className="text-violet-300 font-semibold">{datosProcesados.length.toLocaleString()}</span> productos
               </p>
             </div>
             <button
               onClick={handleImportar}
               disabled={importando}
-              className="flex items-center justify-center gap-2 px-4 xl:px-5 py-2 xl:py-2.5 bg-amber-500 hover:bg-amber-600 disabled:bg-slate-700 disabled:text-slate-400 text-slate-900 text-xs xl:text-sm font-bold rounded-lg transition-colors"
+              className="flex items-center justify-center gap-2 px-5 py-2.5 bg-violet-600 hover:bg-violet-500 active:bg-violet-700 disabled:opacity-50 disabled:cursor-not-allowed text-white border border-violet-400/30 text-xs xl:text-sm font-bold rounded-xl transition-all shadow-sm"
             >
               {importando ? (
                 <>
-                  <Loader2 className="w-4 h-4 xl:w-5 xl:h-5 animate-spin" />
+                  <Loader2 className="w-4 h-4 animate-spin" />
                   Procesando Importación...
                 </>
               ) : (
                 <>
-                  <CloudUpload className="w-4 h-4 xl:w-5 xl:h-5" />
+                  <CloudUpload className="w-4 h-4" />
                   Confirmar e Importar
                 </>
               )}
             </button>
           </div>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto max-h-80 overflow-y-auto custom-scrollbar">
             <table className="w-full min-w-[500px]">
-              <thead className="bg-slate-800/50">
+              <thead className="bg-[#0A0A10] sticky top-0 z-10 border-b border-white/[0.08]">
                 <tr>
-                  <th className="text-left text-xs font-bold text-slate-400 uppercase tracking-wider px-3 xl:px-5 py-2 xl:py-3">
+                  <th className="text-left text-[10px] font-bold text-slate-400 uppercase tracking-wider px-4 py-3">
                     Código (Clave)
                   </th>
-                  <th className="text-left text-xs font-bold text-slate-400 uppercase tracking-wider px-3 xl:px-5 py-2 xl:py-3">
+                  <th className="text-left text-[10px] font-bold text-slate-400 uppercase tracking-wider px-4 py-3">
                     Nombre
                   </th>
-                  <th className="text-left text-xs font-bold text-slate-400 uppercase tracking-wider px-3 xl:px-5 py-2 xl:py-3">
+                  <th className="text-right text-[10px] font-bold text-slate-400 uppercase tracking-wider px-4 py-3">
                     Precio Venta
                   </th>
-                  <th className="text-left text-xs font-bold text-slate-400 uppercase tracking-wider px-3 xl:px-5 py-2 xl:py-3">
+                  <th className="text-left text-[10px] font-bold text-slate-400 uppercase tracking-wider px-4 py-3">
                     Unidad
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800">
+              <tbody className="divide-y divide-white/[0.06]">
                 {previsualizacion.map((prod, idx) => (
                   <tr
                     key={idx}
-                    className="hover:bg-slate-800/30 transition-colors"
+                    className="hover:bg-white/[0.04] transition-colors"
                   >
-                    <td className="px-3 xl:px-5 py-2 md:py-3 xl:py-4 text-xs xl:text-sm text-amber-500 font-mono font-medium">
+                    <td className="px-4 py-3 text-xs text-amber-400 font-mono font-bold whitespace-nowrap">
                       {prod.codigo}
                     </td>
-                    <td className="px-3 xl:px-5 py-2 md:py-3 xl:py-4 text-xs xl:text-sm text-white">
+                    <td className="px-4 py-3 text-xs xl:text-sm text-white font-medium">
                       {prod.nombre}
                     </td>
-                    <td className="px-3 xl:px-5 py-2 md:py-3 xl:py-4 text-xs xl:text-sm text-emerald-400 font-medium">
+                    <td className="px-4 py-3 text-right text-xs xl:text-sm text-emerald-400 font-bold tabular-nums whitespace-nowrap">
                       ${prod.precio.toFixed(2)}
                     </td>
-                    <td className="px-3 xl:px-5 py-2 md:py-3 xl:py-4 text-xs xl:text-sm text-slate-300">
-                      {prod.unidad}
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      <span className="px-2 py-0.5 rounded-md bg-[#14141E] border border-white/[0.08] text-slate-300 text-xs font-medium">
+                        {prod.unidad}
+                      </span>
                     </td>
                   </tr>
                 ))}

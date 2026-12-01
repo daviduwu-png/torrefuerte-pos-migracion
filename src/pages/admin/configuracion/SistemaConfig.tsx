@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Monitor, Moon, Sun, Save, RefreshCw, Cloud } from "lucide-react";
+import { Moon, Sun, Save, RefreshCw, Cloud } from "lucide-react";
 import { api } from "../../../api/tauri";
 import { notify } from "../../../utils/sileo";
 import { Select } from "../../../components/ui/Select";
@@ -74,21 +74,13 @@ export function SistemaConfig() {
   };
 
   return (
-    <div className="bg-slate-900 rounded-xl border border-slate-800 p-6 flex flex-col gap-6 h-full min-h-0">
+    <div className="bg-[#0E0E15] rounded-xl border border-white/[0.08] p-6 flex flex-col gap-6 h-full min-h-0">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-indigo-900/30 flex items-center justify-center text-indigo-400">
-            <Monitor size={20} />
-          </div>
-          <div>
-            <h2 className="text-lg font-bold text-white">Preferencias del Sistema</h2>
-            <p className="text-sm text-slate-400">Ajustes visuales y globales de la aplicación</p>
-          </div>
-        </div>
+        <p className="text-sm text-slate-400 max-w-md">Ajustes visuales y globales de la aplicación</p>
         <button 
           onClick={handleGuardar}
           disabled={loading || saving}
-          className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-sm font-medium rounded-lg transition-colors"
+          className="flex items-center gap-2 px-4 py-2 bg-violet-600 hover:bg-violet-500 border border-violet-400/30 disabled:opacity-50 text-white text-sm font-medium rounded-lg transition-colors"
         >
           {saving ? <RefreshCw size={16} className="animate-spin" /> : <Save size={16} />}
           Guardar Cambios
@@ -97,12 +89,12 @@ export function SistemaConfig() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 flex-1 overflow-y-auto custom-scrollbar min-h-0">
         {/* Apariencia */}
-        <div className="bg-slate-800/50 p-4 rounded-xl border border-slate-700/50">
+        <div className="bg-[#14141E] p-4 rounded-xl border border-white/[0.08]">
           <h3 className="text-sm font-bold text-slate-200 mb-4">Apariencia</h3>
           <div className="flex gap-3">
             <button 
               onClick={() => setTema("dark")}
-              className={`flex-1 flex flex-col items-center gap-2 p-3 rounded-lg border-2 transition-colors ${tema === "dark" ? "border-blue-500 bg-blue-500/10 text-blue-400" : "border-transparent bg-slate-800 hover:bg-slate-700 text-slate-400"}`}
+              className={`flex-1 flex flex-col items-center gap-2 p-3 rounded-lg border-2 transition-colors ${tema === "dark" ? "border-violet-500 bg-violet-500/15 text-violet-300" : "border-transparent bg-[#14141E] hover:bg-white/[0.08] text-slate-400"}`}
             >
               <Moon size={24} />
               <span className="text-xs font-semibold">Modo Oscuro</span>
@@ -110,7 +102,7 @@ export function SistemaConfig() {
             <button 
               type="button"
               disabled
-              className="relative flex-1 flex flex-col items-center gap-2 p-3 rounded-lg border-2 border-transparent bg-slate-800/50 text-slate-500 opacity-60 cursor-not-allowed"
+              className="relative flex-1 flex flex-col items-center gap-2 p-3 rounded-lg border-2 border-transparent bg-[#14141E] text-slate-500 opacity-60 cursor-not-allowed"
             >
               <div className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded text-[8px] font-bold bg-amber-500/20 text-amber-500 border border-amber-500/30 uppercase">
                 En Desarrollo
@@ -122,10 +114,10 @@ export function SistemaConfig() {
         </div>
 
         {/* Logo Global */}
-        <div className="bg-slate-800/50 p-4 rounded-xl border border-slate-700/50">
+        <div className="bg-[#14141E] p-4 rounded-xl border border-white/[0.08]">
           <h3 className="text-sm font-bold text-slate-200 mb-4">Logotipo Principal</h3>
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center overflow-hidden shrink-0">
+            <div className="w-16 h-16 rounded-xl bg-[#0E0E15] border border-white/[0.08] flex items-center justify-center overflow-hidden shrink-0">
               {logoBase64 ? (
                 <img src={logoBase64} alt="Logo" className="w-full h-full object-contain" />
               ) : (
@@ -135,7 +127,7 @@ export function SistemaConfig() {
             <div className="flex-1">
               <p className="text-xs text-slate-400 mb-2">Usado en el sistema, PDFs (pedidos y cotizaciones) y reportes. Tamaño recomendado 200x200px (Max 2MB).</p>
               <div className="flex gap-2">
-                <label className="cursor-pointer px-3 py-1.5 bg-slate-700 hover:bg-slate-600 rounded text-slate-200 text-xs font-medium transition-colors">
+                <label className="cursor-pointer px-3 py-1.5 bg-[#1B1B27] hover:bg-slate-600 rounded text-slate-200 text-xs font-medium transition-colors">
                   Cargar Imagen...
                   <input type="file" accept="image/png, image/jpeg, image/webp" className="hidden" onChange={handleLogoUpload} />
                 </label>
@@ -153,23 +145,23 @@ export function SistemaConfig() {
         </div>
 
         {/* Módulo Beta: Nube (AWS Serverless - Deshabilitado temporalmente) */}
-        <div className="bg-slate-800/50 p-4 rounded-xl border border-slate-700/50 md:col-span-2 lg:col-span-1 flex flex-col">
+        <div className="bg-[#14141E] p-4 rounded-xl border border-white/[0.08] md:col-span-2 lg:col-span-1 flex flex-col">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-bold text-slate-200 flex items-center gap-2">
-              <Cloud size={18} className="text-blue-400" /> Nube Multi-Sucursal
+              <Cloud size={18} className="text-violet-300" /> Nube Multi-Sucursal
             </h3>
             <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30 uppercase">
               Beta · Próximamente
             </span>
           </div>
-          <div className="flex flex-col p-4 bg-slate-900/70 rounded-lg border border-slate-700/80 flex-1 opacity-75">
+          <div className="flex flex-col p-4 bg-[#0E0E15]/70 rounded-lg border border-white/[0.08] flex-1 opacity-75">
             <div className="flex items-center justify-between mb-2">
               <p className="text-sm font-bold text-slate-300">Sincronización en la Nube</p>
               <button
                 type="button"
                 disabled
                 title="Función en Beta: actualmente deshabilitada para priorizar la operación local"
-                className="relative inline-flex h-7 w-12 items-center rounded-full shrink-0 border-2 border-transparent bg-slate-700 cursor-not-allowed opacity-60"
+                className="relative inline-flex h-7 w-12 items-center rounded-full shrink-0 border-2 border-transparent bg-[#1B1B27] cursor-not-allowed opacity-60"
               >
                 <span className="inline-block h-5 w-5 transform rounded-full bg-slate-300 translate-x-0" />
               </button>
@@ -181,7 +173,7 @@ export function SistemaConfig() {
         </div>
 
         {/* Localización y Finanzas */}
-        <div className="bg-slate-800/50 p-4 rounded-xl border border-slate-700/50 md:col-span-2 lg:col-span-1">
+        <div className="bg-[#14141E] p-4 rounded-xl border border-white/[0.08] md:col-span-2 lg:col-span-1">
           <h3 className="text-sm font-bold text-slate-200 mb-4">Localización y Finanzas</h3>
           <div className="grid grid-cols-2 gap-4">
             <div>
@@ -203,7 +195,7 @@ export function SistemaConfig() {
                   <button
                     type="button"
                     disabled
-                    className="w-8 h-8 flex items-center justify-center shrink-0 bg-slate-700 rounded-full border border-slate-600 text-white font-bold opacity-50 cursor-not-allowed"
+                    className="w-8 h-8 flex items-center justify-center shrink-0 bg-[#1B1B27] rounded-full border border-slate-600 text-white font-bold opacity-50 cursor-not-allowed"
                   >
                     -
                   </button>
@@ -211,17 +203,17 @@ export function SistemaConfig() {
                     type="number" 
                     value="16"
                     disabled
-                    className="w-full text-center px-3 py-1.5 rounded-lg text-sm text-slate-400 font-bold border border-slate-700 bg-slate-800/40 cursor-not-allowed [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" 
+                    className="w-full text-center px-3 py-1.5 rounded-lg text-sm text-slate-400 font-bold border border-white/[0.08] bg-[#14141E] cursor-not-allowed [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" 
                   />
                   <button
                     type="button"
                     disabled
-                    className="w-8 h-8 flex items-center justify-center shrink-0 bg-slate-700 rounded-full border border-slate-600 text-white font-bold opacity-50 cursor-not-allowed"
+                    className="w-8 h-8 flex items-center justify-center shrink-0 bg-[#1B1B27] rounded-full border border-slate-600 text-white font-bold opacity-50 cursor-not-allowed"
                   >
                     +
                   </button>
                 </div>
-                <p className="text-[10px] text-blue-400 mt-1.5">Fijo al estándar nacional (16%) temporalmente</p>
+                <p className="text-[10px] text-violet-300 mt-1.5">Fijo al estándar nacional (16%) temporalmente</p>
               </div>
             </div>
           </div>

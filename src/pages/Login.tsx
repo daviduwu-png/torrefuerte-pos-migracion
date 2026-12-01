@@ -1,10 +1,17 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { User, Lock, Eye, EyeOff, LogIn, Loader2 } from "lucide-react";
+import {
+  ShieldCheck,
+  Store,
+  Lock,
+  Eye,
+  EyeOff,
+  ArrowRight,
+  Loader2,
+  AlertCircle,
+} from "lucide-react";
 import { api } from "../api/tauri";
 import torrelogo from "../assets/torre.png";
-
-// type UserRole = "admin" | "vendedor"; // Commented out as per instruction
 
 export default function Login() {
   const navigate = useNavigate();
@@ -23,15 +30,12 @@ export default function Login() {
       const response = await api.login(usuario, password);
 
       if (response.success && response.user) {
-        // Guardar sesión básica
         localStorage.setItem("user", JSON.stringify(response.user));
 
-        // Trigger automatic backup
         api.crearRespaldo("auto").catch((err) => {
           console.error("Error creating automatic backup:", err);
         });
 
-        // Redirigir según rol
         const ruta =
           response.user.rol === "admin"
             ? "/admin/dashboard"
@@ -43,7 +47,6 @@ export default function Login() {
       }
     } catch (err: any) {
       console.error("Login error:", err);
-      // Mostrar el mensaje de error específico si existe (útil para Tauri no detectado)
       const errorMsg =
         err instanceof Error
           ? err.message
@@ -57,89 +60,96 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
-      {/* Card Container con Glassmorphism */}
-      <div className="w-full max-w-[900px] glass-panel rounded-3xl shadow-2xl overflow-hidden">
-        <div className="flex flex-col md:flex-row min-h-[500px]">
-          {/* Left Side - Branding */}
-          <div className="relative md:w-[42%] bg-gradient-to-br from-slate-800/80 to-slate-950/80 flex items-center justify-center p-8 md:p-10 overflow-hidden">
-            {/* Gradient Overlay */}
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(59,130,246,0.15)_0%,transparent_70%)]" />
+    <div className="min-h-screen flex items-center justify-center p-3 sm:p-6 bg-[#07070B]">
+      <div className="w-full max-w-[900px] bg-[#0E0E15] rounded-2xl overflow-hidden border border-white/12 shadow-2xl">
+        {/* Línea superior de acento de marca */}
+        <div className="h-1 w-full bg-violet-600" />
 
-            {/* Content */}
-            <div className="relative z-10 text-center">
-              <img
-                src={torrelogo}
-                alt="Logo Torre Fuerte"
-                className="w-[200px] md:w-[220px] mx-auto mb-4 drop-shadow-2xl"
-              />
-              <h2 className="text-[24px] font-bold text-white tracking-widest mt-4">
+        <div className="flex flex-col md:flex-row md:min-h-[520px]">
+          {/* Panel Izquierdo: Identidad de Marca */}
+          <div className="md:w-[43%] bg-[#0A0A10] border-b md:border-b-0 md:border-r border-white/[0.08] flex flex-col items-center justify-center px-6 py-7 sm:p-10">
+            <div className="text-center flex flex-col items-center">
+              <div className="w-28 sm:w-40 md:w-44 mb-4 p-2 rounded-2xl bg-white/[0.02] border border-white/[0.06]">
+                <img
+                  src={torrelogo}
+                  alt="Logo Torre Fuerte"
+                  className="w-full h-auto object-contain"
+                />
+              </div>
+
+              <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-violet-300 bg-violet-500/15 border border-violet-500/30 px-3 py-1 rounded-full mb-2.5">
+                Punto de Venta
+              </span>
+
+              <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
                 Torre Fuerte
-              </h2>
-              <p className="text-slate-300 text-[14px] mt-2 px-4 max-w-xs mx-auto leading-relaxed">
-                Sistema de Punto de Venta Profesional para Ferreterías
+              </h1>
+              <p className="text-slate-400 text-xs sm:text-sm mt-1.5 max-w-[240px] leading-relaxed">
+                Sistema integral de punto de venta, inventario y control de caja.
               </p>
             </div>
           </div>
 
-          {/* Right Side - Form */}
-          <div className="flex-1 flex flex-col justify-center p-8 md:p-10 lg:p-12 bg-slate-900/30 ">
-            <div className="mb-6">
-              <h4 className="text-[24px] font-bold text-white mb-2">
-                Bienvenido de nuevo
-              </h4>
-              <p className="text-slate-300 text-[15px]">
-                Ingresa tus credenciales para acceder al sistema.
+          {/* Panel Derecho: Formulario de Acceso */}
+          <div className="flex-1 flex flex-col justify-center p-6 sm:p-8 md:p-11 bg-[#0E0E15]">
+            <div className="mb-6 sm:mb-8">
+              <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+                Iniciar sesión
+              </h2>
+              <p className="text-slate-400 text-xs sm:text-sm mt-1">
+                Selecciona tu perfil e ingresa tu contraseña para continuar.
               </p>
             </div>
 
-            <form onSubmit={handleLogin} className="space-y-6">
-              {/* Error Message */}
+            <form onSubmit={handleLogin} className="space-y-5 sm:space-y-6">
               {error && (
-                <div className="p-4 bg-red-500/10 border border-red-500/30 rounded-xl ">
-                  <p className="text-red-300 text-sm text-center">{error}</p>
+                <div className="p-3.5 bg-rose-500/12 border border-rose-500/30 rounded-xl flex items-center gap-2.5 text-rose-300 text-xs sm:text-sm">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+                  <span>{error}</span>
                 </div>
               )}
 
-              {/* Usuario Input */}
+              {/* Selector de Perfil */}
               <div>
-                <label className="block text-[11px] font-bold text-slate-300 uppercase tracking-wide mb-3">
-                  Usuario
+                <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2">
+                  Perfil de acceso
                 </label>
-                <div className="flex bg-slate-800/50 p-1.5 rounded-xl border border-slate-600/50">
+                <div className="grid grid-cols-2 gap-1.5 bg-[#0A0A10] p-1.5 rounded-xl border border-white/10">
                   <button
                     type="button"
                     onClick={() => setUsuario("administrador")}
-                    className={`flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-lg text-sm font-bold transition-all duration-300 ${
+                    className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all ${
                       usuario === "administrador"
-                        ? "bg-gradient-to-r from-blue-600 to-blue-500 text-white shadow-lg shadow-blue-900/20"
-                        : "text-slate-400 hover:text-white hover:bg-white/5"
+                        ? "bg-violet-600 text-white shadow-sm"
+                        : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
                     }`}
                   >
-                    <User className="w-4 h-4" /> Admin
+                    <ShieldCheck className="w-4 h-4 shrink-0" />
+                    <span className="truncate">Administrador</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setUsuario("vendedor")}
-                    className={`flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-lg text-sm font-bold transition-all duration-300 ${
+                    className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all ${
                       usuario === "vendedor"
-                        ? "bg-gradient-to-r from-emerald-600 to-emerald-500 text-white shadow-lg shadow-emerald-900/20"
-                        : "text-slate-400 hover:text-white hover:bg-white/5"
+                        ? "bg-white text-[#08080C] shadow-sm"
+                        : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
                     }`}
                   >
-                    <User className="w-4 h-4" /> Vendedor
+                    <Store className="w-4 h-4 shrink-0" />
+                    <span className="truncate">Vendedor</span>
                   </button>
                 </div>
               </div>
 
-              {/* Password Input */}
+              {/* Contraseña */}
               <div>
-                <label className="block text-[11px] font-bold text-slate-300 uppercase tracking-wide mb-3">
+                <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2">
                   Contraseña
                 </label>
-                <div className="flex group">
-                  <span className="flex items-center justify-center w-14 bg-slate-800/50 border border-r-0 border-slate-600/50 rounded-l-xl text-slate-400 group-focus-within:bg-slate-700/50 group-focus-within:border-blue-500/50 group-focus-within:text-blue-400 transition-all">
-                    <Lock className="w-5 h-5" />
+                <div className="flex group rounded-xl focus-within:ring-2 focus-within:ring-violet-500/20">
+                  <span className="flex items-center justify-center w-11 sm:w-12 bg-[#0A0A10] border border-r-0 border-white/10 rounded-l-xl text-slate-500 group-focus-within:border-violet-500 group-focus-within:text-violet-400 transition-colors">
+                    <Lock className="w-4 h-4" />
                   </span>
                   <input
                     type={showPassword ? "text" : "password"}
@@ -147,65 +157,61 @@ export default function Login() {
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Ingresa tu contraseña"
                     required
-                    className="flex-1 px-5 py-4 bg-slate-800/50 border-y border-slate-600/50 text-white text-[15px] placeholder-slate-400 focus:bg-slate-700 focus:border-blue-500 outline-none transition-all"
+                    className="flex-1 min-w-0 px-3 sm:px-4 py-3 sm:py-3.5 bg-[#0A0A10] border-y border-white/10 text-white text-sm placeholder-slate-500 focus:border-violet-500 outline-none transition-colors"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="flex items-center justify-center w-14 bg-slate-800/50 border border-l-0 border-slate-600/50 rounded-r-xl text-slate-400 hover:text-blue-400 hover:bg-slate-700/50 transition-all"
+                    aria-label={
+                      showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
+                    }
+                    className="flex items-center justify-center w-11 sm:w-12 bg-[#0A0A10] border border-l-0 border-white/10 rounded-r-xl text-slate-500 hover:text-white group-focus-within:border-violet-500 transition-colors"
                   >
                     {showPassword ? (
-                      <EyeOff className="w-5 h-5" />
+                      <EyeOff className="w-4 h-4" />
                     ) : (
-                      <Eye className="w-5 h-5" />
+                      <Eye className="w-4 h-4" />
                     )}
                   </button>
                 </div>
               </div>
 
-              {/* Submit Button */}
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-[14px] mt-4 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 disabled:from-slate-600 disabled:to-slate-600 text-white text-[15px] font-bold uppercase tracking-wider rounded-xl shadow-lg shadow-blue-600/25 hover:shadow-xl hover:shadow-blue-600/40 hover:-translate-y-0.5 active:translate-y-0 disabled:shadow-none disabled:translate-y-0 transition-all duration-200 flex items-center justify-center gap-3"
+                className="w-full py-3.5 mt-1 bg-violet-600 hover:bg-violet-500 active:bg-violet-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-bold uppercase tracking-wider rounded-xl border border-violet-400/25 transition-colors flex items-center justify-center gap-2.5"
               >
                 {loading ? (
                   <>
-                    <Loader2 className="w-6 h-6 animate-spin" />
+                    <Loader2 className="w-4 h-4 animate-spin" />
                     Ingresando...
                   </>
                 ) : (
                   <>
-                    Ingresar
-                    <LogIn className="w-6 h-6" />
+                    <span>Ingresar al Sistema</span>
+                    <ArrowRight className="w-4 h-4" />
                   </>
                 )}
               </button>
             </form>
 
-            {/* Footer */}
-            <div className="flex items-center justify-center gap-2 mt-10 pt-8 border-t border-slate-700/50">
-              <div className="flex justify-center">
-            <a
-              href="https://insolus.vercel.app/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-3 group transition-all duration-300 bg-white/[0.02] hover:bg-white/[0.05] px-4 py-2 rounded-xl border border-white/5"
-            >
-              <div className="text-right">
-                <p
-                  className="uppercase tracking-widest text-[10px] text-white/40 group-hover:text-purple-500 transition-colors"
-                >
+            {/* Footer Marca */}
+            <div className="flex items-center justify-center mt-8 sm:mt-10 pt-5 border-t border-white/[0.07]">
+              <a
+                href="https://insolus.vercel.app/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-3 group bg-white/[0.02] hover:bg-white/[0.05] px-4 py-2 rounded-xl border border-white/[0.07] transition-colors"
+              >
+                <p className="uppercase tracking-[0.2em] text-[10px] text-slate-500 group-hover:text-violet-300 transition-colors">
                   Powered By
                 </p>
-              </div>
-              <img
-                src="/insolus.png"
-                alt="Insolus"
-                className="h-12 w-auto opacity-60 group-hover:opacity-100 transition-opacity"
-              />
-            </a>
-          </div>
+                <img
+                  src="/insolus.png"
+                  alt="Insolus"
+                  className="h-8 sm:h-9 w-auto opacity-70 group-hover:opacity-100 transition-opacity"
+                />
+              </a>
             </div>
           </div>
         </div>

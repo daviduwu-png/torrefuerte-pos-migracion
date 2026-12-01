@@ -97,9 +97,14 @@ export function ClienteModal({ open, onClose, clienteEditando, onSuccess }: Clie
       onClose={handleClose}
       size="lg"
       title={clienteEditando ? "Editar Cliente" : "Nuevo Cliente"}
+      subtitle={
+        clienteEditando
+          ? `Actualizando datos de ${clienteEditando.nombre}`
+          : "Registra un nuevo contacto en el directorio"
+      }
       icon={
-        <div className="w-10 h-10 rounded-lg bg-blue-500/20 flex items-center justify-center">
-          <UserPlus className="w-6 h-6 text-blue-400" />
+        <div className="w-10 h-10 rounded-xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center">
+          <UserPlus className="w-5 h-5 text-violet-400" />
         </div>
       }
       footer={
@@ -107,7 +112,7 @@ export function ClienteModal({ open, onClose, clienteEditando, onSuccess }: Clie
           <button
             type="button"
             onClick={handleClose}
-            className="px-4 py-2 rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800"
+            className="px-4 py-2 rounded-xl bg-[#14141E] hover:bg-white/[0.08] border border-white/12 text-slate-200 text-sm font-semibold transition-colors"
           >
             Cancelar
           </button>
@@ -115,7 +120,7 @@ export function ClienteModal({ open, onClose, clienteEditando, onSuccess }: Clie
             type="button"
             onClick={handleGuardar}
             disabled={guardando}
-            className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-2 disabled:opacity-50"
+            className="px-5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 active:bg-violet-700 text-white border border-violet-400/30 text-sm font-bold flex items-center gap-2 transition-colors disabled:opacity-50"
           >
             {guardando ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
             {guardando ? "Guardando..." : "Guardar"}
@@ -131,65 +136,65 @@ export function ClienteModal({ open, onClose, clienteEditando, onSuccess }: Clie
         }}
       >
         <div>
-          <label className="block text-sm font-medium text-slate-400 mb-1">
-            Nombre <span className="text-rose-500">*</span>
+          <label className="block text-xs font-semibold text-slate-400 mb-1.5">
+            Nombre <span className="text-rose-400">*</span>
           </label>
           <input
             type="text"
             value={nombre}
             onChange={(e) => setNombre(e.target.value)}
-            className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2 text-white focus:border-blue-500 outline-none"
+            className="w-full glass-input rounded-xl px-3.5 py-2.5 text-sm"
             placeholder="Ej. Juan Pérez"
           />
         </div>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-slate-400 mb-1">Teléfono</label>
+            <label className="block text-xs font-semibold text-slate-400 mb-1.5">Teléfono</label>
             <input
               type="text"
               value={telefono}
               onChange={(e) => setTelefono(formatPhoneInput(e.target.value))}
-              className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2 text-white focus:border-blue-500 outline-none"
+              className="w-full glass-input rounded-xl px-3.5 py-2.5 text-sm font-mono"
               placeholder="Ej. 244 110 2030"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-400 mb-1">RFC</label>
+            <label className="block text-xs font-semibold text-slate-400 mb-1.5">RFC</label>
             <input
               type="text"
               value={rfc}
-              onChange={(e) => setRfc(e.target.value)}
-              className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2 text-white focus:border-blue-500 outline-none"
+              onChange={(e) => setRfc(e.target.value.toUpperCase())}
+              className="w-full glass-input rounded-xl px-3.5 py-2.5 text-sm font-mono uppercase"
               placeholder="Opcional"
             />
           </div>
         </div>
         <div>
-          <label className="block text-sm font-medium text-slate-400 mb-1">Correo Electrónico</label>
+          <label className="block text-xs font-semibold text-slate-400 mb-1.5">Correo Electrónico</label>
           <input
             type="email"
             value={correo}
             onChange={(e) => setCorreo(e.target.value)}
-            className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2 text-white focus:border-blue-500 outline-none"
+            className="w-full glass-input rounded-xl px-3.5 py-2.5 text-sm"
             placeholder="ejemplo@correo.com"
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-slate-400 mb-1">Dirección</label>
+          <label className="block text-xs font-semibold text-slate-400 mb-1.5">Dirección</label>
           <input
             type="text"
             value={direccion}
             onChange={(e) => setDireccion(e.target.value)}
-            className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2 text-white focus:border-blue-500 outline-none"
+            className="w-full glass-input rounded-xl px-3.5 py-2.5 text-sm"
             placeholder="Opcional"
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-slate-400 mb-1">Notas</label>
+          <label className="block text-xs font-semibold text-slate-400 mb-1.5">Notas</label>
           <textarea
             value={notas}
             onChange={(e) => setNotas(e.target.value)}
-            className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2 text-white focus:border-blue-500 outline-none resize-none h-20"
+            className="w-full glass-input rounded-xl px-3.5 py-2.5 text-sm resize-none h-20"
             placeholder="Información adicional del cliente..."
           />
         </div>

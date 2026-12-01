@@ -55,7 +55,6 @@ export default function BaseDatos() {
       text: "Se guardará localmente y, si está configurado, se enviará a R2.",
       icon: "question",
       showCancelButton: true,
-      confirmButtonColor: "#0f766e",
       cancelButtonText: "Cancelar",
       confirmButtonText: "Sí, crear",
     });
@@ -68,9 +67,8 @@ export default function BaseDatos() {
         if (res.success) {
           await Swal.fire({
             title: "¡Respaldo Creado!",
-            html: `El respaldo se ha generado exitosamente.<br/><br/><small className="text-slate-400">Ubicación: ${res.data || ""}</small>`,
+            html: `El respaldo se ha generado exitosamente.<br/><br/><small style="color:#a0a0b2">Ubicación: ${res.data || ""}</small>`,
             icon: "success",
-            confirmButtonColor: "#3b82f6",
           });
         } else {
           throw new Error(res.message);
@@ -111,18 +109,16 @@ export default function BaseDatos() {
         title: "Atención",
         text: "Selecciona un archivo primero",
         icon: "warning",
-        confirmButtonColor: "#f59e0b",
       });
       return;
     }
 
     const result = await Swal.fire({
       title: "¿Restaurar Base de Datos?",
-      html: `Se reemplazará la información actual por la del archivo: <b>${restoreFile.name}</b>.<br><br>
-             <span class='text-red-400'>Se creará un respaldo de seguridad automático antes de proceder.</span>`,
+      html: `Se reemplazará la información actual por la del archivo: <b style="color:#ffffff">${restoreFile.name}</b>.<br><br>
+             <span style="color:#fb7185">Se creará un respaldo de seguridad automático antes de proceder.</span>`,
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "#ef4444",
       cancelButtonText: "Cancelar",
       confirmButtonText: "Sí, restaurar",
     });
@@ -148,7 +144,6 @@ export default function BaseDatos() {
             title: "¡Éxito!",
             text: "Base de datos restaurada. El sistema se reiniciará ahora.",
             icon: "success",
-            confirmButtonColor: "#3b82f6",
           }).then(() => {
             window.location.reload();
           });
@@ -175,7 +170,6 @@ export default function BaseDatos() {
         title: "Campos incompletos",
         text: "Completa el Endpoint, Bucket Name, Access Key y Secret Key antes de probar la conexión.",
         icon: "warning",
-        confirmButtonColor: "#f59e0b",
       });
       return;
     }
@@ -193,7 +187,6 @@ export default function BaseDatos() {
           title: "Conexión Exitosa",
           text: "Las credenciales de Cloudflare R2 son correctas.",
           icon: "success",
-          confirmButtonColor: "#10b981"
         });
       } else {
         throw new Error(res.message);
@@ -215,14 +208,12 @@ export default function BaseDatos() {
         r2_endpoint: r2Config.endpoint,
         r2_bucket: r2Config.bucketName,
       });
-      Swal.fire({
-          title: "¡Guardado!",
-          text: "Configuración R2 guardada correctamente.",
-          icon: "success",
-          toast: true,
-          position: 'top-end',
-          showConfirmButton: false,
-          timer: 3000
+      await Swal.fire({
+        title: "¡Configuración Guardada!",
+        text: "Configuración de Cloudflare R2 guardada correctamente.",
+        icon: "success",
+        timer: 2000,
+        showConfirmButton: false,
       });
     } catch(err: any) {
        Swal.fire("Error", err.message || "Fallo al guardar", "error");
@@ -232,31 +223,39 @@ export default function BaseDatos() {
   };
 
   return (
-    <div className="w-full h-full pb-8">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 h-full items-stretch animate-in fade-in duration-300">
-        
+    <div className="w-full lg:h-full pb-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:h-full items-stretch animate-in fade-in duration-300">
         {/* Main Operations Card (Left) */}
-        <div className="glass-panel rounded-2xl overflow-hidden border border-amber-500/20 flex flex-col">
-          <div className="px-6 py-4 bg-amber-500/10 border-b border-amber-500/20 flex items-center gap-2 shrink-0">
-            <Database className="w-5 h-5 text-amber-500" />
-            <h3 className="font-bold text-amber-500">Gestión Local de Base de Datos</h3>
+        <div className="bg-[#0E0E15] rounded-2xl overflow-hidden border border-white/[0.08] flex flex-col">
+          <div className="px-6 py-4 bg-[#0A0A10] border-b border-white/[0.08] flex items-center gap-3 shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-amber-500/12 border border-amber-500/30 flex items-center justify-center shrink-0">
+              <Database className="w-4 h-4 text-amber-400" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="font-bold text-sm sm:text-base text-white truncate">
+                Gestión Local de Base de Datos
+              </h3>
+              <p className="text-[11px] text-slate-400 truncate">
+                Respaldos manuales, automáticos y restauración
+              </p>
+            </div>
           </div>
 
           <div className="p-6 space-y-6 flex-1 flex flex-col overflow-y-auto custom-scrollbar min-h-0">
             {/* Manual Backup & Auto Info stacked */}
-            <div className="flex flex-col gap-6 pb-6 border-b border-white/5">
+            <div className="flex flex-col gap-5 pb-6 border-b border-white/[0.06]">
               {/* Manual Backup Section */}
               <div className="flex items-start gap-4">
-                <div className="p-3 bg-emerald-500/20 rounded-xl flex-shrink-0">
-                  <Download className="w-6 h-6 text-emerald-400" />
+                <div className="w-11 h-11 bg-violet-500/15 border border-violet-500/30 rounded-xl flex items-center justify-center shrink-0">
+                  <Download className="w-5 h-5 text-violet-400" />
                 </div>
-                <div>
-                  <h4 className="text-lg font-bold text-white mb-2">
+                <div className="min-w-0 flex-1">
+                  <h4 className="text-base font-bold text-white mb-1.5">
                     Respaldo Manual
                   </h4>
-                  <p className="text-slate-400 text-sm mb-4 leading-relaxed">
+                  <p className="text-slate-400 text-xs sm:text-sm mb-4 leading-relaxed">
                     Genera una copia completa en tu carpeta{" "}
-                    <code className="bg-slate-900 px-2 py-1 rounded text-slate-300 break-all inline-block mt-1">
+                    <code className="bg-[#0A0A10] border border-white/10 px-2 py-0.5 rounded-md text-violet-200 font-mono text-xs break-all inline-block mt-1">
                       TorreFuerte/Respaldos/Manuales
                     </code>
                     . Muy recomendable antes de cambios importantes.
@@ -264,62 +263,67 @@ export default function BaseDatos() {
                   <button
                     onClick={handleBackup}
                     disabled={loading}
-                    className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-bold shadow-lg shadow-emerald-900/20 transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed w-fit text-sm"
+                    className="px-5 py-2.5 bg-violet-600 hover:bg-violet-500 active:bg-violet-700 text-white border border-violet-400/30 rounded-xl font-bold transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed w-fit text-sm"
                   >
                     {loading ? (
                       <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                     ) : (
-                      <Upload className="w-4 h-4" />
+                      <Download className="w-4 h-4" />
                     )}
-                    Generar Copia Local
+                    Crear Respaldo Ahora
                   </button>
                 </div>
               </div>
 
               {/* Automatic Info Section */}
-              <div className="bg-blue-900/10 border border-blue-500/20 rounded-xl p-5 flex items-start gap-4">
-                <Info className="w-6 h-6 text-blue-400 shrink-0 mt-0.5" />
-                <div>
-                  <h6 className="font-bold text-blue-400 mb-2">
+              <div className="bg-[#0A0A10] border border-violet-500/25 rounded-xl p-4 sm:p-5 flex items-start gap-3.5">
+                <div className="w-8 h-8 rounded-lg bg-violet-500/15 border border-violet-500/30 flex items-center justify-center shrink-0 mt-0.5">
+                  <Info className="w-4 h-4 text-violet-300" />
+                </div>
+                <div className="min-w-0">
+                  <h6 className="font-bold text-sm text-white mb-1">
                     Respaldos Automáticos
                   </h6>
-                  <p className="text-sm text-slate-400 leading-relaxed">
-                    El sistema realiza copias de seguridad solas todos los días al{" "}
-                    <span className="text-blue-300 font-bold">iniciar sesión</span>.
+                  <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
+                    El sistema realiza copias de seguridad todos los días al{" "}
+                    <span className="text-violet-300 font-semibold">iniciar sesión</span>.
                     <br />
                     Se guardan en:{" "}
-                    <code className="text-blue-300 bg-blue-500/10 px-1 rounded break-all inline-block mt-1">
+                    <code className="text-violet-200 bg-[#14141E] border border-white/10 px-2 py-0.5 rounded-md font-mono text-xs break-all inline-block mt-1">
                       TorreFuerte/Respaldos/Automaticos
                     </code>
                     <br />
-                    <span className="text-slate-500 mt-2 inline-block">Mantiene el historial de 7 días.</span>
+                    <span className="text-slate-500 text-xs mt-1.5 inline-block">
+                      Mantiene un historial rotativo de 7 días.
+                    </span>
                   </p>
                 </div>
               </div>
             </div>
 
             {/* Restore Section */}
-            <div className="pt-2 flex-1 flex flex-col">
+            <div className="pt-1 flex-1 flex flex-col">
               <div className="flex items-start gap-4 flex-1">
-                <div className="p-3 bg-red-500/20 rounded-xl flex-shrink-0">
-                  <RotateCcw className="w-6 h-6 text-red-400" />
+                <div className="w-11 h-11 bg-rose-500/12 border border-rose-500/30 rounded-xl flex items-center justify-center shrink-0">
+                  <RotateCcw className="w-5 h-5 text-rose-400" />
                 </div>
                 <div className="flex-1 min-w-0 flex flex-col">
-                  <h4 className="text-lg font-bold text-red-400 mb-2">
+                  <h4 className="text-base font-bold text-rose-400 mb-1.5">
                     Restaurar Sistema
                   </h4>
-                  <p className="text-slate-400 text-sm mb-4 leading-relaxed">
-                    Carga un archivo <code>.db</code> o <code>.sqlite</code>{" "}
+                  <p className="text-slate-400 text-xs sm:text-sm mb-4 leading-relaxed">
+                    Carga un archivo <code className="bg-[#0A0A10] border border-white/10 px-1.5 py-0.5 rounded text-slate-200 font-mono text-xs">.db</code> o{" "}
+                    <code className="bg-[#0A0A10] border border-white/10 px-1.5 py-0.5 rounded text-slate-200 font-mono text-xs">.sqlite</code>{" "}
                     previamente respaldado. <br />
-                    <span className="text-red-400 font-bold">
+                    <span className="text-rose-400 font-bold">
                       ADVERTENCIA:
                     </span>{" "}
                     Esta acción reemplazará todos los datos actuales.
                   </p>
 
-                  <div className="flex flex-col gap-4 mt-auto">
+                  <div className="flex flex-col gap-3.5 mt-auto">
                     <div className="w-full">
-                      <label className="text-xs font-bold text-slate-500 uppercase mb-2 block">
+                      <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 block">
                         Seleccionar archivo
                       </label>
                       <div className="relative group cursor-pointer">
@@ -330,10 +334,14 @@ export default function BaseDatos() {
                           className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
                         />
                         <div className="flex items-center w-full">
-                          <div className="bg-slate-800 border border-slate-700 text-slate-300 px-4 py-2.5 rounded-l-lg group-hover:bg-slate-700 transition-colors flex items-center gap-2 shrink-0">
-                            <FolderOpen className="w-4 h-4" /> Examinar
+                          <div className="bg-[#14141E] border border-white/10 text-slate-200 px-4 py-2.5 rounded-l-xl group-hover:bg-white/[0.08] transition-colors flex items-center gap-2 shrink-0 text-sm font-semibold">
+                            <FolderOpen className="w-4 h-4 text-amber-300" /> Examinar
                           </div>
-                          <div className="bg-slate-900 border-y border-r border-slate-700 text-slate-400 px-4 py-2.5 rounded-r-lg flex-1 truncate text-sm">
+                          <div
+                            className={`bg-[#0A0A10] border-y border-r border-white/10 px-4 py-2.5 rounded-r-xl flex-1 truncate text-sm ${
+                              restoreFile ? "text-emerald-300 font-medium" : "text-slate-500"
+                            }`}
+                          >
                             {restoreFile
                               ? restoreFile.name
                               : "Ningún archivo seleccionado"}
@@ -345,14 +353,14 @@ export default function BaseDatos() {
                     <button
                       onClick={handleRestore}
                       disabled={loading}
-                      className="w-full px-6 py-2.5 bg-red-600 hover:bg-red-500 text-white rounded-lg font-bold shadow-lg shadow-red-900/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed mt-2"
+                      className="w-full px-6 py-2.5 bg-rose-600 hover:bg-rose-500 active:bg-rose-700 text-white border border-rose-400/30 rounded-xl font-bold transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
                     >
                       {loading ? (
-                        <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                        <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                       ) : (
-                        <Upload className="w-5 h-5" />
+                        <Upload className="w-4 h-4" />
                       )}
-                      Restaurar Ahora
+                      Restaurar Base de Datos
                     </button>
                   </div>
                 </div>
@@ -362,49 +370,70 @@ export default function BaseDatos() {
         </div>
 
         {/* Cloud Integration Card (Right) */}
-        <div className="glass-panel rounded-2xl overflow-hidden border border-cyan-500/20 flex flex-col">
-          <div className="px-6 py-4 bg-cyan-500/10 border-b border-cyan-500/20 flex items-center justify-between shrink-0">
-            <div className="flex items-center gap-2">
-              <Cloud className="w-5 h-5 text-cyan-500" />
-              <h3 className="font-bold text-cyan-500 truncate">Sincronización en Nube (S3 / R2)</h3>
+        <div className="bg-[#0E0E15] rounded-2xl overflow-hidden border border-white/[0.08] flex flex-col">
+          <div className="px-6 py-4 bg-[#0A0A10] border-b border-white/[0.08] flex items-center justify-between gap-3 shrink-0">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-sky-500/12 border border-sky-500/30 flex items-center justify-center shrink-0">
+                <Cloud className="w-4 h-4 text-sky-400" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="font-bold text-sm sm:text-base text-white truncate">
+                  Sincronización en Nube (S3 / R2)
+                </h3>
+                <p className="text-[11px] text-slate-400 truncate">
+                  Cloudflare R2 · Respaldo remoto silencioso
+                </p>
+              </div>
             </div>
-            <label className="relative inline-flex items-center cursor-pointer shrink-0 ml-2">
-              <input
-                type="checkbox"
-                className="sr-only peer"
-                checked={r2Config.enabled}
-                onChange={(e) => setR2Config({ ...r2Config, enabled: e.target.checked })}
-              />
-              <div className="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-cyan-500"></div>
-            </label>
+
+            <div className="flex items-center gap-2.5 shrink-0">
+              <span
+                className={`hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border ${
+                  r2Config.enabled
+                    ? "bg-emerald-500/12 border-emerald-500/30 text-emerald-300"
+                    : "bg-white/[0.04] border-white/10 text-slate-500"
+                }`}
+              >
+                {r2Config.enabled ? "Activo" : "Inactivo"}
+              </span>
+              <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                <input
+                  type="checkbox"
+                  className="sr-only peer"
+                  checked={r2Config.enabled}
+                  onChange={(e) => setR2Config({ ...r2Config, enabled: e.target.checked })}
+                />
+                <div className="w-11 h-6 bg-[#14141E] border border-white/15 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-violet-600 peer-checked:border-violet-400/40"></div>
+              </label>
+            </div>
           </div>
 
           <div className="p-6 flex-1 flex flex-col overflow-y-auto custom-scrollbar min-h-0">
             <div className="flex items-start gap-4 flex-1">
-              <div className="p-3 bg-cyan-500/20 rounded-xl flex-shrink-0 hidden sm:block">
-                <Server className="w-6 h-6 text-cyan-400" />
+              <div className="w-11 h-11 bg-sky-500/12 border border-sky-500/30 rounded-xl items-center justify-center shrink-0 hidden sm:flex">
+                <Server className="w-5 h-5 text-sky-400" />
               </div>
-              <div className="flex-1 flex flex-col">
-                <p className="text-sm text-slate-400 leading-relaxed mb-6">
-                  Configura tus credenciales de Cloudflare R2 o S3 para respaldar tus bases de datos automáticamente en la nube de manera silenciosa.
+              <div className="flex-1 min-w-0 flex flex-col">
+                <p className="text-xs sm:text-sm text-slate-400 leading-relaxed mb-6">
+                  Configura tus credenciales de Cloudflare R2 o S3 compatible para sincronizar tus respaldos en la nube automáticamente.
                 </p>
 
                 <div className="grid grid-cols-1 gap-4 flex-1">
                   <div>
-                    <label className="text-xs font-bold text-slate-500 uppercase mb-1 block">
+                    <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5 block">
                       Endpoint (URL)
                     </label>
                     <input
                       type="text"
                       value={r2Config.endpoint}
                       onChange={(e) => setR2Config({ ...r2Config, endpoint: e.target.value })}
-                      placeholder="ej. https://<id>.r2.cloudflarestorage.com"
-                      className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2.5 text-white text-sm focus:border-cyan-500 focus:outline-none transition-colors"
+                      placeholder="ej. https://<account-id>.r2.cloudflarestorage.com"
+                      className="glass-input w-full bg-[#0A0A10] border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder-slate-500 text-sm focus:border-violet-500 focus:outline-none transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
                       disabled={!r2Config.enabled}
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-bold text-slate-500 uppercase mb-1 block">
+                    <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5 block">
                       Bucket Name
                     </label>
                     <input
@@ -412,53 +441,55 @@ export default function BaseDatos() {
                       value={r2Config.bucketName}
                       onChange={(e) => setR2Config({ ...r2Config, bucketName: e.target.value })}
                       placeholder="ej. torrefuerte-backups"
-                      className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2.5 text-white text-sm focus:border-cyan-500 focus:outline-none transition-colors"
+                      className="glass-input w-full bg-[#0A0A10] border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder-slate-500 text-sm focus:border-violet-500 focus:outline-none transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
                       disabled={!r2Config.enabled}
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-bold text-slate-500 uppercase mb-1 block">
+                    <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5 block">
                       Access Key ID
                     </label>
                     <input
                       type="text"
                       value={r2Config.accessKey}
                       onChange={(e) => setR2Config({ ...r2Config, accessKey: e.target.value })}
-                      className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2.5 text-white text-sm focus:border-cyan-500 focus:outline-none transition-colors"
+                      placeholder="Ingresa tu Access Key ID"
+                      className="glass-input w-full bg-[#0A0A10] border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder-slate-500 text-sm focus:border-violet-500 focus:outline-none transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
                       disabled={!r2Config.enabled}
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-bold text-slate-500 uppercase mb-1 block">
+                    <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5 block">
                       Secret Access Key
                     </label>
                     <input
                       type="password"
                       value={r2Config.secretKey}
                       onChange={(e) => setR2Config({ ...r2Config, secretKey: e.target.value })}
-                      className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2.5 text-white text-sm focus:border-cyan-500 focus:outline-none transition-colors"
+                      placeholder="••••••••••••••••••••••••"
+                      className="glass-input w-full bg-[#0A0A10] border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder-slate-500 text-sm focus:border-violet-500 focus:outline-none transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
                       disabled={!r2Config.enabled}
                     />
                   </div>
                 </div>
 
-                <div className="flex flex-col sm:flex-row items-center gap-3 mt-6 pt-6 border-t border-white/5">
+                <div className="flex flex-col sm:flex-row items-center gap-3 mt-6 pt-5 border-t border-white/[0.06]">
                   <button
                     onClick={handleTestR2}
                     disabled={!r2Config.enabled || testingR2 || !r2Config.accessKey}
-                    className="w-full sm:w-auto px-4 py-3 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                    className="w-full sm:w-auto px-4 py-2.5 bg-[#14141E] hover:bg-white/[0.08] border border-white/10 text-slate-200 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 disabled:opacity-45 disabled:cursor-not-allowed"
                   >
                     {testingR2 ? (
-                      <span className="w-4 h-4 border-2 border-slate-400/30 border-t-slate-400 rounded-full animate-spin" />
+                      <span className="w-4 h-4 border-2 border-slate-400/30 border-t-slate-200 rounded-full animate-spin" />
                     ) : (
-                      <Check className="w-4 h-4" />
+                      <Check className="w-4 h-4 text-sky-400" />
                     )}
                     Probar Conexión
                   </button>
                   <button
                     onClick={handleSaveR2}
                     disabled={savingR2}
-                    className="w-full sm:flex-1 px-5 py-3 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg text-sm font-bold shadow-lg shadow-cyan-900/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                    className="w-full sm:flex-1 px-5 py-2.5 bg-violet-600 hover:bg-violet-500 active:bg-violet-700 text-white border border-violet-400/30 rounded-xl text-sm font-bold transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {savingR2 ? (
                       <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -472,7 +503,6 @@ export default function BaseDatos() {
             </div>
           </div>
         </div>
-
       </div>
     </div>
   );

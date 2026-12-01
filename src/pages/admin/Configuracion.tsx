@@ -17,53 +17,53 @@ export default function Configuracion() {
   }, []);
 
   const tabsContent = (
-    <div className="flex items-center gap-1.5 p-1 bg-slate-900/80 border border-white/5 rounded-xl shadow-lg ml-2">
+    <div className="flex items-center gap-1 p-1 bg-[#0A0A10] border border-white/10 rounded-xl">
       <button
         onClick={() => setActiveTab("impresoras")}
         className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-300 ${
           activeTab === "impresoras"
-            ? "bg-slate-700 text-white shadow-sm"
+            ? "bg-violet-600 text-white shadow-sm"
             : "text-slate-400 hover:text-slate-200 hover:bg-white/5"
         }`}
       >
         <Printer className="w-3.5 h-3.5" />
-        Impresoras
+        <span className="hidden sm:inline">Impresoras</span>
       </button>
 
       <button
         onClick={() => setActiveTab("tickets")}
         className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-300 ${
           activeTab === "tickets"
-            ? "bg-slate-700 text-white shadow-sm"
+            ? "bg-violet-600 text-white shadow-sm"
             : "text-slate-400 hover:text-slate-200 hover:bg-white/5"
         }`}
       >
         <Receipt className="w-3.5 h-3.5" />
-        Tickets
+        <span className="hidden sm:inline">Tickets</span>
       </button>
 
       <button
         onClick={() => setActiveTab("sistema")}
         className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-300 ${
           activeTab === "sistema"
-            ? "bg-slate-700 text-white shadow-sm"
+            ? "bg-violet-600 text-white shadow-sm"
             : "text-slate-400 hover:text-slate-200 hover:bg-white/5"
         }`}
       >
         <Monitor className="w-3.5 h-3.5" />
-        Sistema
+        <span className="hidden sm:inline">Sistema</span>
       </button>
 
       <button
         onClick={() => setActiveTab("usuarios")}
         className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-300 ${
           activeTab === "usuarios"
-            ? "bg-slate-700 text-white shadow-sm"
+            ? "bg-violet-600 text-white shadow-sm"
             : "text-slate-400 hover:text-slate-200 hover:bg-white/5"
         }`}
       >
         <Users className="w-3.5 h-3.5" />
-        Usuarios
+        <span className="hidden sm:inline">Usuarios</span>
       </button>
     </div>
   );
