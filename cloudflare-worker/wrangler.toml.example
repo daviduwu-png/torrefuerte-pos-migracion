@@ -1,0 +1,16 @@
+name = "torrefuerte-catalogo-api"
+main = "src/index.ts"
+compatibility_date = "2025-05-01"
+
+[vars]
+# Lista separada por comas de origenes permitidos para CORS (tu app en Cloudflare Pages y dev local).
+ALLOWED_ORIGINS = "https://TU-PROYECTO.pages.dev,http://localhost:5173"
+# Duracion de la sesion del vendedor en dias (revocable al instante con activo=0 o token_version).
+JWT_TTL_DAYS = "7"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "torrefuerte-catalogo"
+# Reemplaza este valor con el database_id que te devuelve `npx wrangler d1 create torrefuerte-catalogo`
+database_id = "REEMPLAZAR_CON_TU_DATABASE_ID"
+

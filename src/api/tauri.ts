@@ -446,4 +446,57 @@ export const api = {
 
   cancelarApartado: async (apartadoId: number): Promise<ApiResponse<void>> =>
     invoke("cancelar_apartado", { apartadoId }),
+
+  // ── Catálogo Web Móvil (Cloudflare Worker + D1) ──────────
+  obtenerConfigCatalogoWeb: async (): Promise<
+    ApiResponse<{
+      enabled: boolean;
+      endpoint: string;
+      has_api_key: boolean;
+      debounce_secs: number;
+      last_sync: string;
+    }>
+  > => invoke("obtener_config_catalogo_web"),
+
+  guardarConfigCatalogoWeb: async (params: {
+    enabled: boolean;
+    endpoint: string;
+    apiKey?: string | null;
+    debounceSecs?: number | null;
+  }): Promise<
+    ApiResponse<{
+      enabled: boolean;
+      endpoint: string;
+      has_api_key: boolean;
+      debounce_secs: number;
+      last_sync: string;
+    }>
+  > =>
+    invoke("guardar_config_catalogo_web", {
+      enabled: params.enabled,
+      endpoint: params.endpoint,
+      apiKey: params.apiKey ?? null,
+      debounceSecs: params.debounceSecs ?? null,
+    }),
+
+  publicarCatalogo: async (
+    completo?: boolean,
+  ): Promise<
+    ApiResponse<{
+      productos_enviados: number;
+      eliminados_enviados: number;
+      lotes_enviados: number;
+      ultimo_sync: string;
+      completo: boolean;
+    }>
+  > => invoke("publicar_catalogo", { completo: completo ?? false }),
+
+  administrarVendedorWeb: async (input: {
+    usuario: string;
+    nombre?: string | null;
+    pin?: string | null;
+    activo?: boolean | null;
+    revocar_sesiones?: boolean | null;
+  }): Promise<ApiResponse<Record<string, unknown>>> =>
+    invoke("administrar_vendedor_web", { input }),
 };

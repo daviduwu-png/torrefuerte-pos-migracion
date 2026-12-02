@@ -23,30 +23,31 @@ pub fn run_migrations(conn: &Connection) -> rusqlite::Result<()> {
 
     // 2. Verificar si la migración de columna `sync_uuid` ya se aplicó.
     let is_migrated = check_if_migrated(conn)?;
-    if is_migrated {
-        return Ok(());
+    if !is_migrated {
+        println!("[Migración] Preparando columnas sync_uuid (modo local seguro)...");
+
+        // Desactivar llaves foráneas temporalmente durante la migración estructural
+        conn.execute_batch("PRAGMA foreign_keys = OFF;")?;
+        conn.execute_batch("BEGIN TRANSACTION;")?;
+
+        match perform_uuid_migration(conn) {
+            Ok(_) => {
+                conn.execute_batch("COMMIT;")?;
+                println!("[Migración] Columnas sync_uuid preparadas con éxito.");
+            }
+            Err(e) => {
+                conn.execute_batch("ROLLBACK;")?;
+                eprintln!("[Migración] Error durante la migración, revirtiendo cambios: {}", e);
+                let _ = conn.execute_batch("PRAGMA foreign_keys = ON;");
+                return Err(e);
+            }
+        }
+
+        conn.execute_batch("PRAGMA foreign_keys = ON;")?;
     }
 
-    println!("[Migración] Preparando columnas sync_uuid (modo local seguro)...");
-
-    // Desactivar llaves foráneas temporalmente durante la migración estructural
-    conn.execute_batch("PRAGMA foreign_keys = OFF;")?;
-    conn.execute_batch("BEGIN TRANSACTION;")?;
-
-    match perform_uuid_migration(conn) {
-        Ok(_) => {
-            conn.execute_batch("COMMIT;")?;
-            println!("[Migración] Columnas sync_uuid preparadas con éxito.");
-        }
-        Err(e) => {
-            conn.execute_batch("ROLLBACK;")?;
-            eprintln!("[Migración] Error durante la migración, revirtiendo cambios: {}", e);
-            let _ = conn.execute_batch("PRAGMA foreign_keys = ON;");
-            return Err(e);
-        }
-    }
-
-    conn.execute_batch("PRAGMA foreign_keys = ON;")?;
+    // 3. Preparar rastreo ligero de cambios públicos de `producto` para Catálogo Web Móvil
+    ensure_catalogo_web_tracking(conn)?;
 
     Ok(())
 }
@@ -142,6 +143,95 @@ fn perform_uuid_migration(conn: &Connection) -> rusqlite::Result<()> {
             [],
         );
     }
+
+    Ok(())
+}
+
+/// Prepara la columna `actualizado_en`, la tabla `catalogo_web_eliminados` y triggers
+/// ligeros únicamente sobre los campos públicos de `producto` para sincronización
+/// unidireccional hacia Cloudflare D1 (sin afectar ventas ni otras tablas).
+fn ensure_catalogo_web_tracking(conn: &Connection) -> rusqlite::Result<()> {
+    let table_exists: i64 = conn.query_row(
+        "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='producto';",
+        [],
+        |row| row.get(0),
+    )?;
+    if table_exists == 0 {
+        return Ok(());
+    }
+
+    // 1. Verificar si existe `actualizado_en` en `producto`
+    let mut has_actualizado_en = false;
+    {
+        let mut stmt = conn.prepare("PRAGMA table_info(producto);")?;
+        let mut rows = stmt.query([])?;
+        while let Some(row) = rows.next()? {
+            let name: String = row.get(1)?;
+            if name == "actualizado_en" {
+                has_actualizado_en = true;
+                break;
+            }
+        }
+    }
+
+    if !has_actualizado_en {
+        println!("[Migración] Agregando columna producto.actualizado_en para catálogo web...");
+        conn.execute("ALTER TABLE producto ADD COLUMN actualizado_en TEXT;", [])?;
+        conn.execute(
+            "UPDATE producto SET actualizado_en = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE actualizado_en IS NULL;",
+            [],
+        )?;
+    }
+
+    conn.execute_batch(
+        "
+        CREATE INDEX IF NOT EXISTS idx_producto_actualizado_en ON producto(actualizado_en);
+
+        CREATE TABLE IF NOT EXISTS catalogo_web_eliminados (
+            sync_uuid TEXT PRIMARY KEY,
+            eliminado_en TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+        );
+
+        -- Marca `actualizado_en` en inserciones nuevas si viene NULL
+        CREATE TRIGGER IF NOT EXISTS trg_producto_catalogo_insert
+        AFTER INSERT ON producto
+        FOR EACH ROW
+        WHEN NEW.actualizado_en IS NULL
+        BEGIN
+            UPDATE producto
+            SET actualizado_en = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
+            WHERE rowid = NEW.rowid;
+        END;
+
+        -- Marca `actualizado_en` solo cuando cambia algún campo público del catálogo
+        -- (ignora precio_compra, facturable y actualizado_en para evitar recursión)
+        CREATE TRIGGER IF NOT EXISTS trg_producto_catalogo_update
+        AFTER UPDATE OF nombre, codigo_barras, codigo_interno, marca, tipo_medida, precio_venta, precio_mayoreo, stock
+        ON producto
+        FOR EACH ROW
+        BEGIN
+            UPDATE producto
+            SET actualizado_en = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
+            WHERE rowid = NEW.rowid;
+        END;
+
+        -- Registra bajas de producto para eliminarlas también en Cloudflare D1
+        CREATE TRIGGER IF NOT EXISTS trg_producto_catalogo_delete
+        AFTER DELETE ON producto
+        FOR EACH ROW
+        WHEN OLD.sync_uuid IS NOT NULL
+        BEGIN
+            INSERT OR REPLACE INTO catalogo_web_eliminados (sync_uuid, eliminado_en)
+            VALUES (OLD.sync_uuid, strftime('%Y-%m-%dT%H:%M:%SZ', 'now'));
+        END;
+
+        -- Claves de configuración iniciales (no sobrescribe valores existentes)
+        INSERT OR IGNORE INTO configuracion (clave, valor) VALUES ('CATALOGO_WEB_ENABLED', '0');
+        INSERT OR IGNORE INTO configuracion (clave, valor) VALUES ('CATALOGO_WEB_ENDPOINT', '');
+        INSERT OR IGNORE INTO configuracion (clave, valor) VALUES ('CATALOGO_WEB_LAST_SYNC', '');
+        INSERT OR IGNORE INTO configuracion (clave, valor) VALUES ('CATALOGO_WEB_DEBOUNCE_SECS', '90');
+        ",
+    )?;
 
     Ok(())
 }

@@ -4,6 +4,7 @@ use s3::region::Region;
 use std::fs;
 use std::path::Path;
 
+pub mod catalogo;
 pub mod sync;
 
 pub async fn upload_backup_to_r2(

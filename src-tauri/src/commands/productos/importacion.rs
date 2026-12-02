@@ -115,10 +115,14 @@ pub fn importar_productos_truper(
     }
 
     match tx.commit() {
-        Ok(_) => ApiResponse::success(
-            &format!("Importación completada: {} insertados, {} actualizados, {} omitidos (no son Truper)", inserted, updated, skipped),
-            format!("Insertados: {}, Actualizados: {}", inserted, updated)
-        ),
+        Ok(_) => {
+            drop(conn);
+            crate::cloud::catalogo::programar_publicacion(state.db.clone());
+            ApiResponse::success(
+                &format!("Importación completada: {} insertados, {} actualizados, {} omitidos (no son Truper)", inserted, updated, skipped),
+                format!("Insertados: {}, Actualizados: {}", inserted, updated)
+            )
+        }
         Err(e) => ApiResponse::error(&format!("Error al confirmar transacción: {}", e)),
     }
 }

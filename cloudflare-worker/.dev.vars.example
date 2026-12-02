@@ -1,0 +1,5 @@
+# Copia este archivo como `.dev.vars` SOLO para pruebas locales con `npm run dev`.
+# En produccion se configuran con `npx wrangler secret put SYNC_API_KEY` y `JWT_SECRET`.
+SYNC_API_KEY="cambia-esta-clave-larga-aleatoria-para-desarrollo"
+JWT_SECRET="cambia-este-secreto-jwt-largo-aleatorio-para-desarrollo"
+

@@ -1,0 +1,19 @@
+{
+  "name": "Torre Fuerte · Consulta de Precios",
+  "short_name": "Torre Fuerte",
+  "description": "Consulta rápida de precios y stock para vendedores",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#06060A",
+  "theme_color": "#0D0D13",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
+
