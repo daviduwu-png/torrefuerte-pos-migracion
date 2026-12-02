@@ -1,5 +1,16 @@
 import { useState, useEffect } from "react";
-import { Moon, Sun, Save, RefreshCw, Cloud } from "lucide-react";
+import {
+  Cloud,
+  Coins,
+  Image as ImageIcon,
+  Moon,
+  Palette,
+  RefreshCw,
+  Save,
+  Sun,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import { api } from "../../../api/tauri";
 import { notify } from "../../../utils/sileo";
 import { Select } from "../../../components/ui/Select";
@@ -47,7 +58,6 @@ export function SistemaConfig() {
       const res = await api.guardarConfiguracion(configToSave);
       if (res.success) {
         notify.success({ title: "Guardado", description: "Preferencias del sistema actualizadas." });
-        // Optionally apply theme globally if implemented
       } else {
         notify.error({ title: "Error", description: res.message });
       }
@@ -75,69 +85,97 @@ export function SistemaConfig() {
   };
 
   return (
-    <div className="bg-[#0E0E15] rounded-xl border border-white/[0.08] p-6 flex flex-col gap-6 h-full min-h-0">
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-slate-400 max-w-md">Ajustes visuales y globales de la aplicación</p>
-        <button 
+    <div className="bg-[#0E0E15] rounded-xl border border-white/[0.08] p-5 sm:p-6 flex flex-col gap-5 h-full min-h-0">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/[0.07]">
+        <div>
+          <h2 className="text-sm sm:text-base font-bold text-white tracking-tight">
+            Preferencias del Sistema
+          </h2>
+          <p className="text-xs text-slate-400 mt-0.5">
+            Ajustes visuales, fiscales y módulos conectados del punto de venta
+          </p>
+        </div>
+        <button
           onClick={handleGuardar}
           disabled={loading || saving}
-          className="flex items-center gap-2 px-4 py-2 bg-violet-600 hover:bg-violet-500 border border-violet-400/30 disabled:opacity-50 text-white text-sm font-medium rounded-lg transition-colors"
+          className="inline-flex items-center gap-2 px-4 py-2 bg-violet-600 hover:bg-violet-500 border border-violet-400/30 disabled:opacity-50 text-white text-xs sm:text-sm font-semibold rounded-xl transition-colors"
         >
-          {saving ? <RefreshCw size={16} className="animate-spin" /> : <Save size={16} />}
-          Guardar Cambios
+          {saving ? <RefreshCw size={15} className="animate-spin" /> : <Save size={15} />}
+          <span>Guardar Preferencias POS</span>
         </button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 flex-1 overflow-y-auto custom-scrollbar min-h-0">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 flex-1 overflow-y-auto custom-scrollbar min-h-0 pr-1">
         {/* Apariencia */}
-        <div className="bg-[#14141E] p-4 rounded-xl border border-white/[0.08]">
-          <h3 className="text-sm font-bold text-slate-200 mb-4">Apariencia</h3>
+        <div className="bg-[#14141E] p-4 sm:p-5 rounded-xl border border-white/[0.08]">
+          <h3 className="text-sm font-bold text-slate-200 mb-4 flex items-center gap-2">
+            <Palette size={16} className="text-violet-400" />
+            <span>Apariencia</span>
+          </h3>
           <div className="flex gap-3">
-            <button 
+            <button
+              type="button"
               onClick={() => setTema("dark")}
-              className={`flex-1 flex flex-col items-center gap-2 p-3 rounded-lg border-2 transition-colors ${tema === "dark" ? "border-violet-500 bg-violet-500/15 text-violet-300" : "border-transparent bg-[#14141E] hover:bg-white/[0.08] text-slate-400"}`}
+              className={`flex-1 flex flex-col items-center gap-2 p-3.5 rounded-xl border-2 transition-colors ${
+                tema === "dark"
+                  ? "border-violet-500 bg-violet-500/15 text-violet-300"
+                  : "border-white/[0.06] bg-[#0E0E15] hover:bg-white/[0.06] text-slate-400"
+              }`}
             >
-              <Moon size={24} />
+              <Moon size={22} />
               <span className="text-xs font-semibold">Modo Oscuro</span>
             </button>
-            <button 
+            <button
               type="button"
               disabled
-              className="relative flex-1 flex flex-col items-center gap-2 p-3 rounded-lg border-2 border-transparent bg-[#14141E] text-slate-500 opacity-60 cursor-not-allowed"
+              className="relative flex-1 flex flex-col items-center gap-2 p-3.5 rounded-xl border-2 border-white/[0.05] bg-[#0E0E15]/60 text-slate-500 opacity-60 cursor-not-allowed"
             >
-              <div className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded text-[8px] font-bold bg-amber-500/20 text-amber-500 border border-amber-500/30 uppercase">
-                En Desarrollo
+              <div className="absolute top-2 right-2 px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30 uppercase">
+                Próximamente
               </div>
-              <Sun size={24} />
+              <Sun size={22} />
               <span className="text-xs font-semibold">Modo Claro</span>
             </button>
           </div>
         </div>
 
         {/* Logo Global */}
-        <div className="bg-[#14141E] p-4 rounded-xl border border-white/[0.08]">
-          <h3 className="text-sm font-bold text-slate-200 mb-4">Logotipo Principal</h3>
+        <div className="bg-[#14141E] p-4 sm:p-5 rounded-xl border border-white/[0.08]">
+          <h3 className="text-sm font-bold text-slate-200 mb-4 flex items-center gap-2">
+            <ImageIcon size={16} className="text-violet-400" />
+            <span>Logotipo Principal</span>
+          </h3>
           <div className="flex items-center gap-4">
             <div className="w-16 h-16 rounded-xl bg-[#0E0E15] border border-white/[0.08] flex items-center justify-center overflow-hidden shrink-0">
               {logoBase64 ? (
                 <img src={logoBase64} alt="Logo" className="w-full h-full object-contain" />
               ) : (
-                <span className="text-xs text-slate-500">Logo</span>
+                <ImageIcon size={22} className="text-slate-600" />
               )}
             </div>
-            <div className="flex-1">
-              <p className="text-xs text-slate-400 mb-2">Usado en el sistema, PDFs (pedidos y cotizaciones) y reportes. Tamaño recomendado 200x200px (Max 2MB).</p>
-              <div className="flex gap-2">
-                <label className="cursor-pointer px-3 py-1.5 bg-[#1B1B27] hover:bg-slate-600 rounded text-slate-200 text-xs font-medium transition-colors">
-                  Cargar Imagen...
-                  <input type="file" accept="image/png, image/jpeg, image/webp" className="hidden" onChange={handleLogoUpload} />
+            <div className="flex-1 min-w-0">
+              <p className="text-xs text-slate-400 mb-2.5 leading-relaxed">
+                Usado en el sistema, PDFs (pedidos y cotizaciones) y reportes. Recomendado 200x200px (máx. 2MB).
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#1B1B27] hover:bg-white/10 border border-white/10 rounded-lg text-slate-200 text-xs font-medium transition-colors">
+                  <Upload size={13} />
+                  <span>Cargar Imagen</span>
+                  <input
+                    type="file"
+                    accept="image/png, image/jpeg, image/webp"
+                    className="hidden"
+                    onChange={handleLogoUpload}
+                  />
                 </label>
                 {logoBase64 && (
-                  <button 
-                    onClick={() => setLogoBase64("")} 
-                    className="px-3 py-1.5 bg-red-900/40 hover:bg-red-900/60 rounded text-red-400 text-xs font-medium transition-colors"
+                  <button
+                    type="button"
+                    onClick={() => setLogoBase64("")}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/25 rounded-lg text-rose-300 text-xs font-medium transition-colors"
                   >
-                    Quitar
+                    <Trash2 size={13} />
+                    <span>Quitar</span>
                   </button>
                 )}
               </div>
@@ -145,40 +183,17 @@ export function SistemaConfig() {
           </div>
         </div>
 
-        {/* Módulo Beta: Nube (AWS Serverless - Deshabilitado temporalmente) */}
-        <div className="bg-[#14141E] p-4 rounded-xl border border-white/[0.08] md:col-span-2 lg:col-span-1 flex flex-col">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-bold text-slate-200 flex items-center gap-2">
-              <Cloud size={18} className="text-violet-300" /> Nube Multi-Sucursal
-            </h3>
-            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30 uppercase">
-              Beta · Próximamente
-            </span>
-          </div>
-          <div className="flex flex-col p-4 bg-[#0E0E15]/70 rounded-lg border border-white/[0.08] flex-1 opacity-75">
-            <div className="flex items-center justify-between mb-2">
-              <p className="text-sm font-bold text-slate-300">Sincronización en la Nube</p>
-              <button
-                type="button"
-                disabled
-                title="Función en Beta: actualmente deshabilitada para priorizar la operación local"
-                className="relative inline-flex h-7 w-12 items-center rounded-full shrink-0 border-2 border-transparent bg-[#1B1B27] cursor-not-allowed opacity-60"
-              >
-                <span className="inline-block h-5 w-5 transform rounded-full bg-slate-300 translate-x-0" />
-              </button>
-            </div>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              Esta función está en fase <span className="text-amber-400 font-semibold">Beta</span> y se encuentra desactivada mientras migramos la arquitectura a <span className="text-slate-300 font-medium">AWS Serverless (Lambda)</span>. Tu aplicación opera 100% local y tus respaldos en Cloudflare R2 siguen funcionando con normalidad.
-            </p>
-          </div>
-        </div>
-
         {/* Localización y Finanzas */}
-        <div className="bg-[#14141E] p-4 rounded-xl border border-white/[0.08] md:col-span-2 lg:col-span-1">
-          <h3 className="text-sm font-bold text-slate-200 mb-4">Localización y Finanzas</h3>
-          <div className="grid grid-cols-2 gap-4">
+        <div className="bg-[#14141E] p-4 sm:p-5 rounded-xl border border-white/[0.08]">
+          <h3 className="text-sm font-bold text-slate-200 mb-4 flex items-center gap-2">
+            <Coins size={16} className="text-violet-400" />
+            <span>Localización y Finanzas</span>
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-400 mb-1">Moneda Principal</label>
+              <label className="block text-xs font-semibold text-slate-400 mb-1.5">
+                Moneda Principal
+              </label>
               <Select
                 value={moneda}
                 onChange={(val) => setMoneda(val)}
@@ -190,35 +205,73 @@ export function SistemaConfig() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-400 mb-1">Tasa de IVA (%)</label>
+              <label className="block text-xs font-semibold text-slate-400 mb-1.5">
+                Tasa de IVA (%)
+              </label>
               <div className="flex flex-col">
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2.5">
                   <button
                     type="button"
                     disabled
-                    className="w-8 h-8 flex items-center justify-center shrink-0 bg-[#1B1B27] rounded-full border border-slate-600 text-white font-bold opacity-50 cursor-not-allowed"
+                    className="w-8 h-8 flex items-center justify-center shrink-0 bg-[#1B1B27] rounded-lg border border-white/10 text-slate-400 font-bold opacity-50 cursor-not-allowed"
                   >
                     -
                   </button>
-                  <input 
-                    type="number" 
-                    value="16"
+                  <input
+                    type="number"
+                    value={iva}
                     disabled
-                    className="w-full text-center px-3 py-1.5 rounded-lg text-sm text-slate-400 font-bold border border-white/[0.08] bg-[#14141E] cursor-not-allowed [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" 
+                    className="w-full text-center px-3 py-1.5 rounded-lg text-sm text-slate-400 font-bold border border-white/[0.08] bg-[#0E0E15] cursor-not-allowed [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                   />
                   <button
                     type="button"
                     disabled
-                    className="w-8 h-8 flex items-center justify-center shrink-0 bg-[#1B1B27] rounded-full border border-slate-600 text-white font-bold opacity-50 cursor-not-allowed"
+                    className="w-8 h-8 flex items-center justify-center shrink-0 bg-[#1B1B27] rounded-lg border border-white/10 text-slate-400 font-bold opacity-50 cursor-not-allowed"
                   >
                     +
                   </button>
                 </div>
-                <p className="text-[10px] text-violet-300 mt-1.5">Fijo al estándar nacional (16%) temporalmente</p>
+                <p className="text-[10px] text-violet-300/90 mt-1.5">
+                  Fijo al estándar nacional (16%) temporalmente
+                </p>
               </div>
             </div>
           </div>
-          <p className="text-xs text-slate-500 mt-3">Estos datos se utilizarán por defecto al calcular impuestos y mostrar precios en todo el sistema.</p>
+          <p className="text-xs text-slate-500 mt-3">
+            Estos datos se utilizarán por defecto al calcular impuestos y mostrar precios en todo el sistema.
+          </p>
+        </div>
+
+        {/* Módulo Beta: Nube (AWS Serverless - Deshabilitado temporalmente) */}
+        <div className="bg-[#14141E] p-4 sm:p-5 rounded-xl border border-white/[0.08] flex flex-col">
+          <div className="flex items-center justify-between gap-2 mb-4">
+            <h3 className="text-sm font-bold text-slate-200 flex items-center gap-2">
+              <Cloud size={16} className="text-violet-400" />
+              <span>Nube Multi-Sucursal</span>
+            </h3>
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30 uppercase">
+              Beta · Próximamente
+            </span>
+          </div>
+          <div className="flex flex-col p-3.5 bg-[#0E0E15]/80 rounded-xl border border-white/[0.07] flex-1 opacity-75">
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-xs sm:text-sm font-semibold text-slate-300">
+                Sincronización Multi-Sucursal
+              </p>
+              <button
+                type="button"
+                disabled
+                title="Función en Beta: actualmente deshabilitada para priorizar la operación local"
+                className="relative inline-flex h-6 w-11 items-center rounded-full shrink-0 border border-white/10 bg-[#1B1B27] cursor-not-allowed opacity-60"
+              >
+                <span className="inline-block h-4 w-4 transform rounded-full bg-slate-400 translate-x-1" />
+              </button>
+            </div>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              Esta función está en fase <span className="text-amber-400 font-semibold">Beta</span> y se encuentra desactivada mientras migramos la arquitectura a{" "}
+              <span className="text-slate-300 font-medium">AWS Serverless (Lambda)</span>. Tu aplicación opera 100% local y tus respaldos en Cloudflare R2 siguen funcionando con normalidad.
+            </p>
+          </div>
         </div>
 
         {/* Catálogo Web Móvil (Cloudflare Worker + D1) */}
