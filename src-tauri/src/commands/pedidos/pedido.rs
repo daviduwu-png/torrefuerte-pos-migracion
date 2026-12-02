@@ -280,7 +280,11 @@ pub fn recibir_pedido(
     }
 
     match conn.execute("COMMIT", []) {
-        Ok(_) => ApiResponse::success("Mercancía recibida — stock actualizado", ()),
+        Ok(_) => {
+            drop(conn);
+            crate::cloud::catalogo::programar_publicacion(state.db.clone());
+            ApiResponse::success("Mercancía recibida — stock actualizado", ())
+        }
         Err(e) => ApiResponse::error(&format!("Error al confirmar: {}", e)),
     }
 }

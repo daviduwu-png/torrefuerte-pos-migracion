@@ -25,10 +25,15 @@ const MAX_DEBOUNCE_SECS: u64 = 180;
 const DEFAULT_DEBOUNCE_SECS: u64 = 90;
 
 static DEBOUNCE_GEN: OnceLock<AtomicU64> = OnceLock::new();
+static FIRST_PENDING_SECS: OnceLock<AtomicU64> = OnceLock::new();
 static SYNC_LOCK: OnceLock<AsyncMutex<()>> = OnceLock::new();
 
 fn debounce_gen() -> &'static AtomicU64 {
     DEBOUNCE_GEN.get_or_init(|| AtomicU64::new(0))
+}
+
+fn first_pending_secs() -> &'static AtomicU64 {
+    FIRST_PENDING_SECS.get_or_init(|| AtomicU64::new(0))
 }
 
 fn sync_lock() -> &'static AsyncMutex<()> {
@@ -368,7 +373,9 @@ pub async fn ejecutar_publicacion(
     })
 }
 
-/// Dispara una publicación incremental en segundo plano con debounce (60–180 s).
+/// Dispara una publicación incremental en segundo plano con debounce (60–180 s)
+/// y un tope máximo de espera (`max_wait` = máx(debounce * 3, 240 s)) para que
+/// en horas pico con ventas continuas nunca se postergue indefinidamente.
 /// No bloquea el hilo llamador y nunca interrumpe ventas ni guardado de productos.
 pub fn programar_publicacion(db: Arc<Database>) {
     let config = match cargar_config(&db) {
@@ -380,21 +387,52 @@ pub fn programar_publicacion(db: Arc<Database>) {
         return;
     }
 
+    let now_secs = Utc::now().timestamp().max(1) as u64;
+    let _ = first_pending_secs().compare_exchange(0, now_secs, Ordering::SeqCst, Ordering::SeqCst);
+
     let delay = Duration::from_secs(config.debounce_secs);
+    let max_wait_secs = (config.debounce_secs.saturating_mul(3)).max(240);
     let my_gen = debounce_gen().fetch_add(1, Ordering::SeqCst) + 1;
 
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(delay).await;
 
-        // Si hubo otra venta o cambio mientras esperábamos, dejamos que el último timer publique.
-        if debounce_gen().load(Ordering::SeqCst) != my_gen {
-            return;
+        let latest_gen = debounce_gen().load(Ordering::SeqCst);
+        if latest_gen != my_gen {
+            // Hubo otro cambio durante la espera: solo publicamos si ya se alcanzó el tope max_wait.
+            let started = first_pending_secs().load(Ordering::SeqCst);
+            let now = Utc::now().timestamp().max(1) as u64;
+            if started == 0 || now.saturating_sub(started) < max_wait_secs {
+                return;
+            }
         }
+
+        first_pending_secs().store(0, Ordering::SeqCst);
 
         if let Err(err) = ejecutar_publicacion(db, false).await {
             eprintln!("[Catálogo Web] Publicación diferida omitida/error: {}", err);
         }
     });
+}
+
+/// Al arrancar el POS, programa una única sincronización incremental diferida
+/// solo si ya existe una subida inicial previa (`CATALOGO_WEB_LAST_SYNC` no vacío).
+/// Si no hay cambios pendientes en SQLite, no realiza ninguna petición HTTP.
+pub fn programar_publicacion_al_inicio(db: Arc<Database>) {
+    let config = match cargar_config(&db) {
+        Ok(c) => c,
+        Err(_) => return,
+    };
+
+    if !config.enabled
+        || config.endpoint.is_empty()
+        || !config.has_api_key
+        || config.last_sync.is_empty()
+    {
+        return;
+    }
+
+    programar_publicacion(db);
 }
 
 // ──────────────────────────────────────────────────────────────────────────────

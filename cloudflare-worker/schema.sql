@@ -48,7 +48,17 @@ CREATE TRIGGER IF NOT EXISTS trg_catalogo_ad AFTER DELETE ON catalogo_publico BE
     VALUES ('delete', old.rowid, old.nombre, coalesce(old.marca, ''), coalesce(old.codigo_barras, ''), coalesce(old.codigo_interno, ''));
 END;
 
-CREATE TRIGGER IF NOT EXISTS trg_catalogo_au AFTER UPDATE ON catalogo_publico BEGIN
+-- Solo re-indexa FTS5 si cambió algún campo buscable (nombre, marca o códigos).
+-- Así las ventas (que solo actualizan stock) o cambios de precio escriben 1 sola fila en D1
+-- en lugar de reescribir las tablas internas de FTS5 (~70% menos escrituras en plan Free).
+DROP TRIGGER IF EXISTS trg_catalogo_au;
+CREATE TRIGGER trg_catalogo_au
+AFTER UPDATE ON catalogo_publico
+WHEN old.nombre IS NOT new.nombre
+  OR old.marca IS NOT new.marca
+  OR old.codigo_barras IS NOT new.codigo_barras
+  OR old.codigo_interno IS NOT new.codigo_interno
+BEGIN
     INSERT INTO catalogo_fts(catalogo_fts, rowid, nombre, marca, codigo_barras, codigo_interno)
     VALUES ('delete', old.rowid, old.nombre, coalesce(old.marca, ''), coalesce(old.codigo_barras, ''), coalesce(old.codigo_interno, ''));
     INSERT INTO catalogo_fts(rowid, nombre, marca, codigo_barras, codigo_interno)

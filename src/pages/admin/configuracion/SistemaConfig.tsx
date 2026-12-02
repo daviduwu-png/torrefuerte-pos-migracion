@@ -86,7 +86,7 @@ export function SistemaConfig() {
 
   return (
     <div className="bg-[#0E0E15] rounded-xl border border-white/[0.08] p-5 sm:p-6 flex flex-col gap-5 h-full min-h-0">
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/[0.07]">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/[0.07] shrink-0">
         <div>
           <h2 className="text-sm sm:text-base font-bold text-white tracking-tight">
             Preferencias del Sistema
@@ -105,7 +105,8 @@ export function SistemaConfig() {
         </button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 flex-1 overflow-y-auto custom-scrollbar min-h-0 pr-1">
+      <div className="flex-1 overflow-y-auto custom-scrollbar min-h-0 pr-1">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Apariencia */}
         <div className="bg-[#14141E] p-4 sm:p-5 rounded-xl border border-white/[0.08]">
           <h3 className="text-sm font-bold text-slate-200 mb-4 flex items-center gap-2">
@@ -130,7 +131,7 @@ export function SistemaConfig() {
               disabled
               className="relative flex-1 flex flex-col items-center gap-2 p-3.5 rounded-xl border-2 border-white/[0.05] bg-[#0E0E15]/60 text-slate-500 opacity-60 cursor-not-allowed"
             >
-              <div className="absolute top-2 right-2 px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30 uppercase">
+              <div className="absolute top-2 right-2 px-1.5 py-0.5 rounded text-[9px] font-bold bg-violet-500/15 text-violet-300 border border-violet-500/30 uppercase">
                 Próximamente
               </div>
               <Sun size={22} />
@@ -249,7 +250,7 @@ export function SistemaConfig() {
               <Cloud size={16} className="text-violet-400" />
               <span>Nube Multi-Sucursal</span>
             </h3>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30 uppercase">
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-500/15 text-violet-300 border border-violet-500/30 uppercase">
               Beta · Próximamente
             </span>
           </div>
@@ -268,7 +269,7 @@ export function SistemaConfig() {
               </button>
             </div>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Esta función está en fase <span className="text-amber-400 font-semibold">Beta</span> y se encuentra desactivada mientras migramos la arquitectura a{" "}
+              Esta función está en fase <span className="text-violet-300 font-semibold">Beta</span> y se encuentra desactivada mientras migramos la arquitectura a{" "}
               <span className="text-slate-300 font-medium">AWS Serverless (Lambda)</span>. Tu aplicación opera 100% local y tus respaldos en Cloudflare R2 siguen funcionando con normalidad.
             </p>
           </div>
@@ -276,6 +277,7 @@ export function SistemaConfig() {
 
         {/* Catálogo Web Móvil (Cloudflare Worker + D1) */}
         <CatalogoWebConfigCard />
+        </div>
       </div>
     </div>
   );

@@ -91,10 +91,14 @@ pub fn asignar_codigo_barras(
         "UPDATE producto SET codigo_barras = ? WHERE id = ?",
         params![&codigo, producto_id],
     ) {
-        Ok(_) => ApiResponse::success(
-            &format!("Código '{}' asignado a '{}'", codigo, nombre),
-            codigo,
-        ),
+        Ok(_) => {
+            drop(conn);
+            crate::cloud::catalogo::programar_publicacion(state.db.clone());
+            ApiResponse::success(
+                &format!("Código '{}' asignado a '{}'", codigo, nombre),
+                codigo,
+            )
+        }
         Err(e) => ApiResponse::error(&format!("Error al guardar el código: {}", e)),
     }
 }

@@ -7,7 +7,6 @@ import {
   ScanBarcode,
   Search,
   SearchX,
-  Store,
   UserCheck,
   X,
 } from "lucide-react";
@@ -30,10 +29,10 @@ export default function BuscadorPage({ session, onLogout }: BuscadorPageProps) {
   const [scannerOpen, setScannerOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
-  // Búsqueda automática con debounce de 280 ms
+  // Búsqueda automática con debounce de 320 ms y mínimo 2 caracteres (ahorra peticiones y lecturas en D1)
   useEffect(() => {
     const trimmed = query.trim();
-    if (!trimmed) {
+    if (trimmed.length < 2) {
       setResultados([]);
       setError(null);
       setHasSearched(false);
@@ -59,7 +58,7 @@ export default function BuscadorPage({ session, onLogout }: BuscadorPageProps) {
       } finally {
         setLoading(false);
       }
-    }, 280);
+    }, 320);
 
     return () => {
       window.clearTimeout(timer);
@@ -84,15 +83,19 @@ export default function BuscadorPage({ session, onLogout }: BuscadorPageProps) {
         <div className="max-w-5xl mx-auto flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-violet-600/20 border border-violet-500/35 flex items-center justify-center text-violet-300 shrink-0">
-                <Store size={18} />
+              <div className="w-10 h-10 rounded-full bg-white p-0.5 border border-violet-500/45 flex items-center justify-center overflow-hidden shrink-0 shadow-[0_0_16px_-4px_rgba(139,92,246,0.45)]">
+                <img
+                  src="/logo-torrefuerte.png"
+                  alt="Torre Fuerte"
+                  className="w-full h-full object-contain"
+                />
               </div>
               <div className="min-w-0">
                 <h1 className="text-sm sm:text-base font-black text-white leading-tight truncate">
                   Torre Fuerte · Catálogo
                 </h1>
                 <p className="inline-flex items-center gap-1 text-[11px] text-slate-400 truncate max-w-full">
-                  <UserCheck size={11} className="text-emerald-400 shrink-0" />
+                  <UserCheck size={11} className="text-violet-400 shrink-0" />
                   <span className="truncate">
                     {session.vendedor.nombre || session.vendedor.usuario}
                   </span>
