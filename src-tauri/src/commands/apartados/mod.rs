@@ -104,6 +104,8 @@ pub async fn crear_apartado(
     }
 
     conn.execute_batch("COMMIT;").map_err(|e| e.to_string())?;
+    drop(conn);
+    crate::cloud::catalogo::programar_publicacion(state.db.clone());
 
     Ok(ok(apartado_id, &format!("Crédito/Apartado #{} creado. Stock descontado correctamente.", apartado_id)))
 }
@@ -521,6 +523,9 @@ pub async fn cancelar_apartado(
     ).ok();
 
     conn.execute_batch("COMMIT;").map_err(|e| e.to_string())?;
+    drop(stmt);
+    drop(conn);
+    crate::cloud::catalogo::programar_publicacion(state.db.clone());
 
     Ok(ok_empty(&format!(
         "Apartado #{} cancelado. Stock de {} productos liberado.",

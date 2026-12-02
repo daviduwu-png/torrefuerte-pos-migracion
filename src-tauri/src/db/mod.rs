@@ -350,7 +350,7 @@ impl Database {
         // Sanitizar datos históricos de check constraints y desactivar FK temporalmente para que los ALTER TABLE nunca fallen por datos previos
         let _ = conn.execute_batch("
             PRAGMA foreign_keys = OFF;
-            UPDATE producto SET tipo_medida = UPPER(tipo_medida) WHERE tipo_medida IS NOT NULL;
+            UPDATE producto SET tipo_medida = UPPER(tipo_medida) WHERE tipo_medida IS NOT NULL AND tipo_medida != UPPER(tipo_medida);
             UPDATE producto SET tipo_medida = 'UNIDAD' WHERE tipo_medida NOT IN ('UNIDAD','ROLLO','METRO','KILO','JUEGO','SET','LITRO','GALON','CAJA','TRAMO');
         ");
         

@@ -44,13 +44,20 @@ pub fn run() {
         .expect("Error al inicializar tablas");
     
     // Crear estado de la aplicación
+    let db_arc = Arc::new(database);
+    let db_for_startup = db_arc.clone();
     let app_state = AppState {
-        db: Arc::new(database),
+        db: db_arc,
         current_user: Mutex::new(None),
     };
     
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .setup(move |_app| {
+            // Publica cambios pendientes de sesiones anteriores o cortes de red (0 HTTP si no hay cambios)
+            cloud::catalogo::programar_publicacion_al_inicio(db_for_startup);
+            Ok(())
+        })
         // Nota (Beta): La sincronización en la nube permanece deshabilitada mientras
         // migramos el diseño hacia AWS Serverless (Lambda Free Tier).
         // Ver `CLOUD_SYNC_BETA.md` y `src-tauri/src/cloud/sync.rs`.

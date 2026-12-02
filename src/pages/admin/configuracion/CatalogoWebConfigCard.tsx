@@ -257,19 +257,19 @@ export function CatalogoWebConfigCard() {
   const statusMeta = !isConfigured
     ? {
         label: "Pendiente de configurar",
-        dotClass: "bg-amber-400",
-        pillClass: "bg-amber-500/15 text-amber-300 border-amber-500/30",
+        dotClass: "bg-slate-400",
+        pillClass: "bg-white/[0.05] text-slate-300 border-white/15",
       }
     : enabled
       ? {
           label: "Sincronización automática activa",
-          dotClass: "bg-emerald-400 animate-pulse",
-          pillClass: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+          dotClass: "bg-violet-400 animate-pulse",
+          pillClass: "bg-violet-500/15 text-violet-200 border-violet-500/35",
         }
       : {
           label: "Listo (solo publicación manual)",
-          dotClass: "bg-sky-400",
-          pillClass: "bg-sky-500/15 text-sky-300 border-sky-500/30",
+          dotClass: "bg-white/80",
+          pillClass: "bg-white/[0.06] text-white border-white/15",
         };
 
   return (
@@ -278,7 +278,7 @@ export function CatalogoWebConfigCard() {
       <div className="p-4 sm:p-5 border-b border-white/[0.07] flex flex-col gap-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/12 border border-emerald-500/25 flex items-center justify-center text-emerald-400 shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-violet-600/15 border border-violet-500/30 flex items-center justify-center text-violet-300 shrink-0">
               <Smartphone size={20} />
             </div>
             <div className="min-w-0">
@@ -388,7 +388,7 @@ export function CatalogoWebConfigCard() {
                     <div
                       className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
                         enabled
-                          ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-400"
+                          ? "bg-violet-600/20 border-violet-500/35 text-violet-300"
                           : "bg-white/[0.04] border-white/10 text-slate-500"
                       }`}
                     >
@@ -411,7 +411,7 @@ export function CatalogoWebConfigCard() {
                     onClick={() => setEnabled((v) => !v)}
                     className={`relative inline-flex h-6 w-11 items-center rounded-full shrink-0 border transition-colors ${
                       enabled
-                        ? "bg-emerald-500 border-emerald-400/50"
+                        ? "bg-violet-600 border-violet-400/50"
                         : "bg-[#1B1B27] border-white/10"
                     }`}
                   >
@@ -459,7 +459,7 @@ export function CatalogoWebConfigCard() {
                         <span>Clave de sincronización (SYNC_API_KEY)</span>
                       </label>
                       {hasApiKey && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-violet-500/15 text-violet-200 border border-violet-500/30">
                           <ShieldCheck size={11} />
                           Cifrada
                         </span>
@@ -566,21 +566,21 @@ export function CatalogoWebConfigCard() {
             {activeSection === "publicacion" && (
               <div className="flex flex-col gap-4">
                 {!isConfigured && (
-                  <div className="rounded-xl bg-amber-500/12 border border-amber-500/30 p-3.5 text-xs text-amber-300 flex items-start gap-2.5">
-                    <AlertTriangle size={16} className="shrink-0 mt-0.5 text-amber-400" />
+                  <div className="rounded-xl bg-violet-500/10 border border-violet-500/30 p-3.5 text-xs text-violet-200 flex items-start gap-2.5">
+                    <AlertTriangle size={16} className="shrink-0 mt-0.5 text-violet-400" />
                     <div>
-                      <p className="font-semibold">Falta configurar la conexión</p>
-                      <p className="text-amber-300/80 mt-0.5">
-                        Ve a la pestaña <span className="font-semibold">Conexión</span>, ingresa la URL del Worker y tu SYNC_API_KEY antes de publicar el catálogo.
+                      <p className="font-semibold text-white">Falta configurar la conexión</p>
+                      <p className="text-slate-300 mt-0.5">
+                        Ve a la pestaña <span className="font-semibold text-violet-200">Conexión</span>, ingresa la URL del Worker y tu SYNC_API_KEY antes de publicar el catálogo.
                       </p>
                     </div>
                   </div>
                 )}
 
                 {lastStats && (
-                  <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/25 p-3.5 flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-2 text-xs text-emerald-300 font-semibold">
-                      <CheckCircle2 size={16} className="text-emerald-400 shrink-0" />
+                  <div className="rounded-xl bg-violet-500/10 border border-violet-500/30 p-3.5 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 text-xs text-violet-200 font-semibold">
+                      <CheckCircle2 size={16} className="text-violet-400 shrink-0" />
                       <span>
                         Última publicación ({lastStats.completo ? "Completa" : "Incremental"}) completada
                       </span>
@@ -595,14 +595,14 @@ export function CatalogoWebConfigCard() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {/* Card 1: Publicación incremental */}
-                  <div className="p-4 rounded-xl bg-[#0E0E15] border border-emerald-500/20 flex flex-col justify-between gap-4">
+                  <div className="p-4 rounded-xl bg-[#0E0E15] border border-violet-500/25 flex flex-col justify-between gap-4">
                     <div className="flex flex-col gap-2">
                       <div className="flex items-center justify-between gap-2">
-                        <div className="inline-flex items-center gap-2 text-sm font-bold text-slate-100">
-                          <CloudUpload size={16} className="text-emerald-400" />
+                        <div className="inline-flex items-center gap-2 text-sm font-bold text-white">
+                          <CloudUpload size={16} className="text-violet-400" />
                           <span>Publicar Cambios</span>
                         </div>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-violet-500/15 text-violet-200 border border-violet-500/30">
                           Recomendado
                         </span>
                       </div>
@@ -615,7 +615,7 @@ export function CatalogoWebConfigCard() {
                       type="button"
                       disabled={publishingMode !== null || !isConfigured}
                       onClick={() => handlePublicar(false)}
-                      className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/35 text-emerald-300 text-xs font-semibold disabled:opacity-45 transition-colors"
+                      className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 border border-violet-400/30 text-white text-xs font-semibold disabled:opacity-45 transition-colors"
                     >
                       {publishingMode === "incremental" ? (
                         <>
@@ -632,14 +632,14 @@ export function CatalogoWebConfigCard() {
                   </div>
 
                   {/* Card 2: Subida completa */}
-                  <div className="p-4 rounded-xl bg-[#0E0E15] border border-amber-500/20 flex flex-col justify-between gap-4">
+                  <div className="p-4 rounded-xl bg-[#0E0E15] border border-white/[0.09] flex flex-col justify-between gap-4">
                     <div className="flex flex-col gap-2">
                       <div className="flex items-center justify-between gap-2">
-                        <div className="inline-flex items-center gap-2 text-sm font-bold text-slate-100">
-                          <DatabaseBackup size={16} className="text-amber-400" />
+                        <div className="inline-flex items-center gap-2 text-sm font-bold text-white">
+                          <DatabaseBackup size={16} className="text-slate-300" />
                           <span>Subida Completa</span>
                         </div>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/[0.06] text-slate-300 border border-white/15">
                           Inicial / Respaldo
                         </span>
                       </div>
@@ -654,7 +654,7 @@ export function CatalogoWebConfigCard() {
                           type="button"
                           disabled={publishingMode !== null}
                           onClick={() => handlePublicar(true)}
-                          className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-amber-500/25 hover:bg-amber-500/35 border border-amber-400/40 text-amber-200 text-xs font-semibold transition-colors"
+                          className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 border border-violet-400/35 text-white text-xs font-semibold transition-colors"
                         >
                           <Check size={14} />
                           <span>Confirmar subida</span>
@@ -672,7 +672,7 @@ export function CatalogoWebConfigCard() {
                         type="button"
                         disabled={publishingMode !== null || !isConfigured}
                         onClick={() => setConfirmFullSync(true)}
-                        className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-xs font-semibold disabled:opacity-45 transition-colors"
+                        className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-white text-xs font-semibold disabled:opacity-45 transition-colors"
                       >
                         {publishingMode === "full" ? (
                           <>
@@ -795,7 +795,7 @@ export function CatalogoWebConfigCard() {
                             className="p-2.5 rounded-xl bg-[#14141E] border border-white/10 hover:border-violet-500/40 text-slate-300 hover:text-white transition-colors shrink-0"
                           >
                             {pinCopied ? (
-                              <Check size={14} className="text-emerald-400" />
+                              <Check size={14} className="text-violet-300" />
                             ) : (
                               <Copy size={14} />
                             )}

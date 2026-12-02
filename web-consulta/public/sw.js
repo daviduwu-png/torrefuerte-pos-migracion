@@ -1,5 +1,5 @@
-const CACHE_NAME = "torrefuerte-consulta-v1";
-const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icon.svg"];
+const CACHE_NAME = "torrefuerte-consulta-v2";
+const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/logo-torrefuerte.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

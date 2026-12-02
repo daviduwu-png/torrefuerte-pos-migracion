@@ -7,7 +7,6 @@ import {
   EyeOff,
   KeyRound,
   Loader2,
-  ShieldCheck,
   User,
 } from "lucide-react";
 import { loginVendedor } from "../api";
@@ -52,9 +51,13 @@ export default function LoginPage({ onSuccess, notice }: LoginPageProps) {
   return (
     <main className="min-h-[100dvh] flex flex-col items-center justify-center px-4 py-6 sm:p-6 bg-[#06060A]">
       <div className="w-full max-w-sm glass-card rounded-3xl p-5 sm:p-7 flex flex-col gap-5">
-        <div className="flex flex-col items-center text-center gap-2">
-          <div className="w-14 h-14 rounded-2xl bg-violet-600/20 border border-violet-500/35 flex items-center justify-center text-violet-300 shadow-[0_0_24px_-6px_rgba(139,92,246,0.45)]">
-            <ShieldCheck size={28} />
+        <div className="flex flex-col items-center text-center gap-2.5">
+          <div className="w-20 h-20 rounded-full bg-white p-1 border-2 border-violet-500/50 flex items-center justify-center overflow-hidden shadow-[0_0_28px_-6px_rgba(139,92,246,0.55)]">
+            <img
+              src="/logo-torrefuerte.png"
+              alt="Logo Torre Fuerte"
+              className="w-full h-full object-contain"
+            />
           </div>
           <h1 className="text-xl font-black text-white tracking-tight">Torre Fuerte</h1>
           <p className="text-xs text-slate-400 leading-relaxed max-w-[260px]">
@@ -63,8 +66,8 @@ export default function LoginPage({ onSuccess, notice }: LoginPageProps) {
         </div>
 
         {notice && (
-          <div className="rounded-xl bg-amber-500/12 border border-amber-500/30 px-3.5 py-2.5 text-xs text-amber-300 flex items-start gap-2.5">
-            <AlertTriangle size={16} className="shrink-0 mt-0.5 text-amber-400" />
+          <div className="rounded-xl bg-violet-500/12 border border-violet-500/30 px-3.5 py-2.5 text-xs text-violet-200 flex items-start gap-2.5">
+            <AlertTriangle size={16} className="shrink-0 mt-0.5 text-violet-400" />
             <span className="leading-relaxed">{notice}</span>
           </div>
         )}

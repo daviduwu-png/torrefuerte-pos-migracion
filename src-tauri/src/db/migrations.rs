@@ -203,12 +203,21 @@ fn ensure_catalogo_web_tracking(conn: &Connection) -> rusqlite::Result<()> {
             WHERE rowid = NEW.rowid;
         END;
 
-        -- Marca `actualizado_en` solo cuando cambia algún campo público del catálogo
-        -- (ignora precio_compra, facturable y actualizado_en para evitar recursión)
-        CREATE TRIGGER IF NOT EXISTS trg_producto_catalogo_update
+        -- Marca `actualizado_en` solo cuando realmente cambia algún valor público del catálogo
+        -- (evita disparar subidas masivas por UPDATEs sin cambio real, ej. importaciones o sanitizaciones)
+        DROP TRIGGER IF EXISTS trg_producto_catalogo_update;
+        CREATE TRIGGER trg_producto_catalogo_update
         AFTER UPDATE OF nombre, codigo_barras, codigo_interno, marca, tipo_medida, precio_venta, precio_mayoreo, stock
         ON producto
         FOR EACH ROW
+        WHEN OLD.nombre IS NOT NEW.nombre
+          OR OLD.codigo_barras IS NOT NEW.codigo_barras
+          OR OLD.codigo_interno IS NOT NEW.codigo_interno
+          OR OLD.marca IS NOT NEW.marca
+          OR OLD.tipo_medida IS NOT NEW.tipo_medida
+          OR OLD.precio_venta IS NOT NEW.precio_venta
+          OR OLD.precio_mayoreo IS NOT NEW.precio_mayoreo
+          OR OLD.stock IS NOT NEW.stock
         BEGIN
             UPDATE producto
             SET actualizado_en = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
