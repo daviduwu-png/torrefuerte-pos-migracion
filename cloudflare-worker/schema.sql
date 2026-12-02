@@ -18,11 +18,10 @@ CREATE TABLE IF NOT EXISTS catalogo_publico (
     actualizado_en  TEXT NOT NULL
 );
 
--- Indices B-Tree para busquedas exactas y por prefijo (codigos de barras e internos)
+-- Indices B-Tree para busquedas exactas por codigos de barras e internos
+-- (nombre y marca se buscan mediante catalogo_fts; evitar indices B-Tree sin uso reduce escrituras en D1)
 CREATE INDEX IF NOT EXISTS idx_catalogo_codigo_barras  ON catalogo_publico(codigo_barras);
 CREATE INDEX IF NOT EXISTS idx_catalogo_codigo_interno ON catalogo_publico(codigo_interno);
-CREATE INDEX IF NOT EXISTS idx_catalogo_nombre         ON catalogo_publico(nombre);
-CREATE INDEX IF NOT EXISTS idx_catalogo_actualizado    ON catalogo_publico(actualizado_en);
 
 -- Indice Full-Text Search (FTS5) para busquedas instantaneas por nombre/marca sin escanear 17,000 filas.
 -- `remove_diacritics 2` permite que "espatula" encuentre "Espátula" y viceversa.

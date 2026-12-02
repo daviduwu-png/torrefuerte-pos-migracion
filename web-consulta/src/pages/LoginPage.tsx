@@ -1,5 +1,15 @@
 import { FormEvent, useState } from "react";
-import { Eye, EyeOff, KeyRound, Loader2, ShieldCheck, User } from "lucide-react";
+import {
+  AlertCircle,
+  AlertTriangle,
+  ArrowRight,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Loader2,
+  ShieldCheck,
+  User,
+} from "lucide-react";
 import { loginVendedor } from "../api";
 import type { SessionData } from "../types";
 
@@ -40,27 +50,29 @@ export default function LoginPage({ onSuccess, notice }: LoginPageProps) {
   }
 
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center p-5 bg-[#06060A]">
-      <div className="w-full max-w-sm glass-card rounded-3xl p-6 sm:p-7 flex flex-col gap-5">
+    <main className="min-h-[100dvh] flex flex-col items-center justify-center px-4 py-6 sm:p-6 bg-[#06060A]">
+      <div className="w-full max-w-sm glass-card rounded-3xl p-5 sm:p-7 flex flex-col gap-5">
         <div className="flex flex-col items-center text-center gap-2">
-          <div className="w-14 h-14 rounded-2xl bg-violet-600/20 border border-violet-500/35 flex items-center justify-center text-violet-300">
+          <div className="w-14 h-14 rounded-2xl bg-violet-600/20 border border-violet-500/35 flex items-center justify-center text-violet-300 shadow-[0_0_24px_-6px_rgba(139,92,246,0.45)]">
             <ShieldCheck size={28} />
           </div>
           <h1 className="text-xl font-black text-white tracking-tight">Torre Fuerte</h1>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-400 leading-relaxed max-w-[260px]">
             Consulta rápida de precios y stock para vendedores
           </p>
         </div>
 
         {notice && (
-          <div className="rounded-xl bg-amber-500/12 border border-amber-500/30 px-3.5 py-2.5 text-xs text-amber-300">
-            {notice}
+          <div className="rounded-xl bg-amber-500/12 border border-amber-500/30 px-3.5 py-2.5 text-xs text-amber-300 flex items-start gap-2.5">
+            <AlertTriangle size={16} className="shrink-0 mt-0.5 text-amber-400" />
+            <span className="leading-relaxed">{notice}</span>
           </div>
         )}
 
         {error && (
-          <div className="rounded-xl bg-rose-500/12 border border-rose-500/30 px-3.5 py-2.5 text-xs text-rose-300">
-            {error}
+          <div className="rounded-xl bg-rose-500/12 border border-rose-500/30 px-3.5 py-2.5 text-xs text-rose-300 flex items-start gap-2.5">
+            <AlertCircle size={16} className="shrink-0 mt-0.5 text-rose-400" />
+            <span className="leading-relaxed">{error}</span>
           </div>
         )}
 
@@ -70,17 +82,18 @@ export default function LoginPage({ onSuccess, notice }: LoginPageProps) {
             <div className="relative">
               <User
                 size={16}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500"
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none"
               />
               <input
                 type="text"
                 autoComplete="username"
                 autoCapitalize="none"
                 autoCorrect="off"
+                enterKeyHint="next"
                 value={usuario}
                 onChange={(e) => setUsuario(e.target.value)}
                 placeholder="ej. mostrador1"
-                className="w-full pl-10 pr-3.5 py-3 rounded-xl bg-[#0A0A10] border border-white/10 focus:border-violet-500 focus:outline-none text-sm text-white placeholder:text-slate-500"
+                className="w-full min-h-[46px] pl-10 pr-3.5 py-2.5 rounded-xl bg-[#0A0A10] border border-white/10 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 focus:outline-none text-base sm:text-sm text-white placeholder:text-slate-500 transition-colors"
               />
             </div>
           </label>
@@ -90,7 +103,7 @@ export default function LoginPage({ onSuccess, notice }: LoginPageProps) {
             <div className="relative">
               <KeyRound
                 size={16}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500"
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none"
               />
               <input
                 type={showPin ? "text" : "password"}
@@ -98,15 +111,16 @@ export default function LoginPage({ onSuccess, notice }: LoginPageProps) {
                 pattern="\d{6}"
                 maxLength={6}
                 autoComplete="current-password"
+                enterKeyHint="done"
                 value={pin}
                 onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
                 placeholder="••••••"
-                className="w-full pl-10 pr-11 py-3 rounded-xl bg-[#0A0A10] border border-white/10 focus:border-violet-500 focus:outline-none text-base font-mono tracking-[0.3em] text-white placeholder:text-slate-500 placeholder:tracking-widest"
+                className="w-full min-h-[46px] pl-10 pr-12 py-2.5 rounded-xl bg-[#0A0A10] border border-white/10 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 focus:outline-none text-base font-mono tracking-[0.3em] text-white placeholder:text-slate-500 placeholder:tracking-widest transition-colors"
               />
               <button
                 type="button"
                 onClick={() => setShowPin((v) => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 p-1"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 p-2 rounded-lg transition-colors"
                 aria-label={showPin ? "Ocultar PIN" : "Mostrar PIN"}
               >
                 {showPin ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -117,14 +131,17 @@ export default function LoginPage({ onSuccess, notice }: LoginPageProps) {
           <button
             type="submit"
             disabled={loading}
-            className="mt-1 w-full py-3 rounded-xl bg-violet-600 hover:bg-violet-500 active:scale-[0.99] disabled:opacity-50 text-white font-bold text-sm flex items-center justify-center gap-2 transition-all"
+            className="mt-1 w-full min-h-[46px] py-3 rounded-xl bg-violet-600 hover:bg-violet-500 active:scale-[0.99] disabled:opacity-50 text-white font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-lg shadow-violet-600/20"
           >
             {loading ? (
               <>
                 <Loader2 size={18} className="animate-spin" /> Verificando...
               </>
             ) : (
-              "Ingresar"
+              <>
+                <span>Ingresar</span>
+                <ArrowRight size={16} />
+              </>
             )}
           </button>
         </form>
@@ -132,4 +149,3 @@ export default function LoginPage({ onSuccess, notice }: LoginPageProps) {
     </main>
   );
 }
-
