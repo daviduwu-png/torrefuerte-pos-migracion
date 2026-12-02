@@ -120,7 +120,7 @@ export default function BuscadorPage({ session, onLogout }: BuscadorPageProps) {
               />
               <input
                 ref={inputRef}
-                type="search"
+                type="text"
                 inputMode="search"
                 enterKeyHint="search"
                 value={query}
