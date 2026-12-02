@@ -17,6 +17,11 @@ use commands::reportes::graficas::semanales::reporte_ventas_semanales;
 use commands::reportes::graficas::mensuales::reporte_ventas_mensuales;
 use commands::reportes::graficas::anuales::reporte_ventas_anuales;
 use commands::reportes::graficas::estadisticas::obtener_estadisticas;
+// Catálogo web móvil (Cloudflare Worker + D1)
+use cloud::catalogo::{
+    administrar_vendedor_web, guardar_config_catalogo_web, obtener_config_catalogo_web,
+    publicar_catalogo,
+};
 
 use commands::AppState;
 use db::Database;
@@ -108,6 +113,12 @@ pub fn run() {
             commands::guardar_configuracion,
             commands::actualizar_nombre_local_tickets,
             commands::probar_conexion_r2,
+
+            // Catálogo Web Móvil (sincronización unidireccional hacia Cloudflare D1)
+            publicar_catalogo,
+            obtener_config_catalogo_web,
+            guardar_config_catalogo_web,
+            administrar_vendedor_web,
 
             // Clientes — Directorio
             commands::listar_clientes,

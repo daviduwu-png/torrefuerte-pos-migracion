@@ -132,7 +132,11 @@ pub fn generar_ticket(
         usuario_id,
         fecha,
     };
-    
+
+    drop(config_stmt);
+    drop(conn);
+    crate::cloud::catalogo::programar_publicacion(state.db.clone());
+
     ApiResponse::success("Ticket generado correctamente", ticket)
 }
 
@@ -384,7 +388,10 @@ pub fn realizar_devolucion(
     if let Err(e) = conn.execute("COMMIT", []) {
         return ApiResponse::error(&format!("Error al confirmar transacción: {}", e));
     }
-    
+
+    drop(conn);
+    crate::cloud::catalogo::programar_publicacion(state.db.clone());
+
     ApiResponse::success("Devolución realizada con éxito", ())
 }
 

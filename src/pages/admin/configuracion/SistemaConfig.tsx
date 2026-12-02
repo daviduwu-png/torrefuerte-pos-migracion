@@ -3,6 +3,7 @@ import { Moon, Sun, Save, RefreshCw, Cloud } from "lucide-react";
 import { api } from "../../../api/tauri";
 import { notify } from "../../../utils/sileo";
 import { Select } from "../../../components/ui/Select";
+import { CatalogoWebConfigCard } from "./CatalogoWebConfigCard";
 
 export function SistemaConfig() {
   const [tema, setTema] = useState<string>("dark");
@@ -219,6 +220,9 @@ export function SistemaConfig() {
           </div>
           <p className="text-xs text-slate-500 mt-3">Estos datos se utilizarán por defecto al calcular impuestos y mostrar precios en todo el sistema.</p>
         </div>
+
+        {/* Catálogo Web Móvil (Cloudflare Worker + D1) */}
+        <CatalogoWebConfigCard />
       </div>
     </div>
   );

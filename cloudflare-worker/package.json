@@ -1,0 +1,20 @@
+{
+  "name": "torrefuerte-catalogo-worker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cloudflare Worker + D1 API para consulta movil de catalogo Torre Fuerte POS",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "db:migrate:local": "wrangler d1 execute torrefuerte-catalogo --local --file=./schema.sql",
+    "db:migrate:remote": "wrangler d1 execute torrefuerte-catalogo --remote --file=./schema.sql",
+    "hash-pin": "node scripts/hash-pin.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261129.1",
+    "typescript": "^5.8.3",
+    "wrangler": "^4.170.0"
+  }
+}
+

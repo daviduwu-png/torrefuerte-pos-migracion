@@ -84,6 +84,8 @@ pub fn ingresar_producto(producto: ProductoInput, state: State<AppState>) -> Api
     match result {
         Ok(_) => {
             let id = conn.last_insert_rowid();
+            drop(conn);
+            crate::cloud::catalogo::programar_publicacion(state.db.clone());
             ApiResponse::success("Producto ingresado exitosamente", id)
         }
         Err(e) => ApiResponse::error(&format!("Error al ingresar producto: {}", e)),
@@ -160,7 +162,11 @@ pub fn guardar_producto(producto: ProductoInput, state: State<AppState>) -> ApiR
     );
 
     match result {
-        Ok(_) => ApiResponse::success("Producto actualizado correctamente", ()),
+        Ok(_) => {
+            drop(conn);
+            crate::cloud::catalogo::programar_publicacion(state.db.clone());
+            ApiResponse::success("Producto actualizado correctamente", ())
+        }
         Err(e) => ApiResponse::error(&format!("Error al actualizar: {}", e)),
     }
 }
@@ -199,7 +205,11 @@ pub fn eliminar_producto(id: i64, state: State<AppState>) -> ApiResponse<()> {
     let result = conn.execute("DELETE FROM producto WHERE id = ?", params![id]);
 
     match result {
-        Ok(_) => ApiResponse::success("Producto eliminado correctamente", ()),
+        Ok(_) => {
+            drop(conn);
+            crate::cloud::catalogo::programar_publicacion(state.db.clone());
+            ApiResponse::success("Producto eliminado correctamente", ())
+        }
         Err(e) => ApiResponse::error(&format!("Error al eliminar: {}", e)),
     }
 }

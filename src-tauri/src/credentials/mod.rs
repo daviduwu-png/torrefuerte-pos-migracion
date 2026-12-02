@@ -182,3 +182,87 @@ pub fn clear_r2_credentials() {
     let path = get_credentials_path();
     let _ = fs::remove_file(path);
 }
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Credencial cifrada para Catálogo Web (Cloudflare Worker SYNC_API_KEY)
+// ──────────────────────────────────────────────────────────────────────────────
+
+fn get_catalogo_key_path() -> PathBuf {
+    let home = std::env::var("HOME")
+        .or_else(|_| std::env::var("USERPROFILE"))
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| PathBuf::from("."));
+
+    let dir = home.join(".torrefuerte_data");
+    let _ = fs::create_dir_all(&dir);
+    dir.join(".catalogo_sync_key")
+}
+
+/// Guarda `SYNC_API_KEY` cifrada con AES-256-GCM en `~/.torrefuerte_data/.catalogo_sync_key`.
+pub fn save_catalogo_api_key(api_key: &str) -> Result<(), String> {
+    let trimmed = api_key.trim();
+    if trimmed.is_empty() {
+        clear_catalogo_api_key();
+        return Ok(());
+    }
+
+    let key = derive_key();
+    let payload = format!(
+        "{{\"sync_api_key\":{}}}",
+        serde_json::to_string(trimmed).unwrap_or_default()
+    );
+
+    let encrypted = encrypt(&payload, &key)?;
+    let path = get_catalogo_key_path();
+
+    fs::write(&path, &encrypted)
+        .map_err(|e| format!("Error al escribir clave de catálogo web: {}", e))?;
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mut perms = fs::metadata(&path)
+            .map_err(|e| format!("Error al leer metadatos: {}", e))?
+            .permissions();
+        perms.set_mode(0o600);
+        fs::set_permissions(&path, perms)
+            .map_err(|e| format!("Error al establecer permisos: {}", e))?;
+    }
+
+    Ok(())
+}
+
+/// Carga `SYNC_API_KEY` descifrada desde disco. Retorna cadena vacía si no existe.
+pub fn load_catalogo_api_key() -> String {
+    let path = get_catalogo_key_path();
+    if !path.exists() {
+        return String::new();
+    }
+
+    let data = match fs::read(&path) {
+        Ok(d) => d,
+        Err(_) => return String::new(),
+    };
+
+    let key = derive_key();
+    let json = match decrypt(&data, &key) {
+        Ok(j) => j,
+        Err(e) => {
+            eprintln!("[credentials:catalogo] {}", e);
+            return String::new();
+        }
+    };
+
+    let parsed: serde_json::Value = match serde_json::from_str(&json) {
+        Ok(v) => v,
+        Err(_) => return String::new(),
+    };
+
+    parsed["sync_api_key"].as_str().unwrap_or("").to_string()
+}
+
+/// Elimina el archivo cifrado de `SYNC_API_KEY`.
+pub fn clear_catalogo_api_key() {
+    let path = get_catalogo_key_path();
+    let _ = fs::remove_file(path);
+}
