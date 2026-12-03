@@ -16,7 +16,7 @@ const PIN_REGEX = /^\d{6}$/;
 
 function buildCorsHeaders(request: Request, env: Env): HeadersInit {
   const origin = request.headers.get("Origin");
-  const configured = (env.ALLOWED_ORIGINS || "*")
+  const configured = (env.ALLOWED_ORIGINS || "")
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
@@ -26,7 +26,11 @@ function buildCorsHeaders(request: Request, env: Env): HeadersInit {
     allowOrigin = "*";
   } else if (origin && configured.includes(origin)) {
     allowOrigin = origin;
-  } else if (origin && configured.some((p) => p.startsWith("*.") && origin.endsWith(p.slice(1)))) {
+  } else if (
+    origin &&
+    origin.startsWith("https://") &&
+    configured.some((p) => p.startsWith("*.") && origin.endsWith(p.slice(1)))
+  ) {
     allowOrigin = origin;
   }
 
@@ -84,64 +88,89 @@ function getClientIp(request: Request): string {
 // ---------------------------------------------------------------------------
 // Rate Limiting en D1 (costo $0, funciona incluso en *.workers.dev sin dominio)
 // ---------------------------------------------------------------------------
-async function checkRateLimit(db: D1Database, keys: string[]): Promise<number> {
+async function checkRateLimit(
+  db: D1Database,
+  keys: string[]
+): Promise<{ retryAfter: number; hasRecords: boolean }> {
+  if (keys.length === 0) return { retryAfter: 0, hasRecords: false };
+
   const now = Math.floor(Date.now() / 1000);
+  const placeholders = keys.map(() => "?").join(", ");
+  const res = await db
+    .prepare(`SELECT bloqueado_hasta FROM login_intentos WHERE clave IN (${placeholders})`)
+    .bind(...keys)
+    .all<{ bloqueado_hasta: number }>();
+
   let maxRetryAfter = 0;
-
-  for (const key of keys) {
-    const row = await db
-      .prepare("SELECT bloqueado_hasta FROM login_intentos WHERE clave = ?")
-      .bind(key)
-      .first<{ bloqueado_hasta: number }>();
-
-    if (row && row.bloqueado_hasta > now) {
+  for (const row of res.results) {
+    if (row.bloqueado_hasta > now) {
       maxRetryAfter = Math.max(maxRetryAfter, row.bloqueado_hasta - now);
     }
   }
-  return maxRetryAfter;
+  return { retryAfter: maxRetryAfter, hasRecords: res.results.length > 0 };
 }
 
 async function recordLoginFailure(db: D1Database, keys: string[]): Promise<void> {
+  if (keys.length === 0) return;
+
   const now = Math.floor(Date.now() / 1000);
-  const stmts: D1PreparedStatement[] = [];
+  const lockoutUntil = now + LOGIN_LOCKOUT_SECONDS;
+  const expireCutoff = now - LOGIN_WINDOW_SECONDS;
 
-  for (const key of keys) {
-    const row = await db
-      .prepare("SELECT intentos, ventana_inicio FROM login_intentos WHERE clave = ?")
-      .bind(key)
-      .first<{ intentos: number; ventana_inicio: number }>();
+  const upsertSql = `
+    INSERT INTO login_intentos (clave, intentos, ventana_inicio, bloqueado_hasta)
+    VALUES (?, 1, ?, 0)
+    ON CONFLICT(clave) DO UPDATE SET
+      intentos = CASE
+        WHEN (? - login_intentos.ventana_inicio) <= ? THEN login_intentos.intentos + 1
+        ELSE 1
+      END,
+      ventana_inicio = CASE
+        WHEN (? - login_intentos.ventana_inicio) <= ? THEN login_intentos.ventana_inicio
+        ELSE ?
+      END,
+      bloqueado_hasta = CASE
+        WHEN (CASE WHEN (? - login_intentos.ventana_inicio) <= ? THEN login_intentos.intentos + 1 ELSE 1 END) >= ?
+        THEN ?
+        ELSE 0
+      END
+  `;
 
-    const withinWindow = row && now - row.ventana_inicio <= LOGIN_WINDOW_SECONDS;
-    const nextIntentos = withinWindow ? row.intentos + 1 : 1;
-    const nextVentana = withinWindow ? row.ventana_inicio : now;
-    const bloqueadoHasta = nextIntentos >= MAX_LOGIN_ATTEMPTS ? now + LOGIN_LOCKOUT_SECONDS : 0;
+  const stmts: D1PreparedStatement[] = keys.map((key) =>
+    db
+      .prepare(upsertSql)
+      .bind(
+        key,
+        now,
+        now,
+        LOGIN_WINDOW_SECONDS,
+        now,
+        LOGIN_WINDOW_SECONDS,
+        now,
+        now,
+        LOGIN_WINDOW_SECONDS,
+        MAX_LOGIN_ATTEMPTS,
+        lockoutUntil
+      )
+  );
 
-    stmts.push(
-      db
-        .prepare(
-          `INSERT INTO login_intentos (clave, intentos, ventana_inicio, bloqueado_hasta)
-           VALUES (?, ?, ?, ?)
-           ON CONFLICT(clave) DO UPDATE SET
-             intentos = excluded.intentos,
-             ventana_inicio = excluded.ventana_inicio,
-             bloqueado_hasta = excluded.bloqueado_hasta`
-        )
-        .bind(key, nextIntentos, nextVentana, bloqueadoHasta)
-    );
-  }
+  // Limpieza perezosa de registros expirados para evitar crecimiento infinito de login_intentos
+  stmts.push(
+    db
+      .prepare("DELETE FROM login_intentos WHERE bloqueado_hasta < ? AND ventana_inicio < ?")
+      .bind(now, expireCutoff)
+  );
 
-  if (stmts.length > 0) {
-    await db.batch(stmts);
-  }
+  await db.batch(stmts);
 }
 
 async function clearLoginFailures(db: D1Database, keys: string[]): Promise<void> {
-  const stmts = keys.map((key) =>
-    db.prepare("DELETE FROM login_intentos WHERE clave = ?").bind(key)
-  );
-  if (stmts.length > 0) {
-    await db.batch(stmts);
-  }
+  if (keys.length === 0) return;
+  const placeholders = keys.map(() => "?").join(", ");
+  await db
+    .prepare(`DELETE FROM login_intentos WHERE clave IN (${placeholders})`)
+    .bind(...keys)
+    .run();
 }
 
 // ---------------------------------------------------------------------------
@@ -176,7 +205,7 @@ async function handleLogin(
 
   const ip = getClientIp(request);
   const rateKeys = [`ip:${ip}`, `user:${usuario}`];
-  const retryAfter = await checkRateLimit(env.DB, rateKeys);
+  const { retryAfter, hasRecords } = await checkRateLimit(env.DB, rateKeys);
   if (retryAfter > 0) {
     return jsonResponse(
       {
@@ -206,7 +235,10 @@ async function handleLogin(
     return jsonResponse({ error: "Usuario o PIN incorrecto" }, 401, corsHeaders);
   }
 
-  await clearLoginFailures(env.DB, rateKeys);
+  // Solo ejecuta DELETE si realmente había intentos fallidos previos (ahorra escrituras en D1)
+  if (hasRecords) {
+    await clearLoginFailures(env.DB, rateKeys);
+  }
 
   const ttlDays = Math.max(1, Number(env.JWT_TTL_DAYS || "7") || 7);
   const { token, exp } = await signJwt(
@@ -238,10 +270,10 @@ async function handleLogin(
 // GET /api/buscar?q=...
 // ---------------------------------------------------------------------------
 function buildFtsQuery(raw: string): string | null {
-  // Conserva letras, numeros y fracciones utiles; elimina operadores FTS5 peligrosos
+  // Conserva únicamente letras Unicode y números; evita operadores o signos sueltos que rompan FTS5
   const tokens = raw
     .normalize("NFKC")
-    .replace(/["'*^():-]/g, " ")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
     .split(/\s+/)
     .map((t) => t.trim())
     .filter((t) => t.length > 0)
@@ -271,69 +303,87 @@ async function handleBuscar(
     return jsonResponse({ error: "Sesion invalida o expirada" }, 401, corsHeaders);
   }
 
-  // Revocacion instantanea: valida en D1 que el vendedor siga activo y la version coincida
-  const vendedor = await env.DB.prepare(
-    "SELECT activo, token_version FROM vendedores WHERE id = ?"
-  )
-    .bind(payload.sub)
-    .first<{ activo: number; token_version: number }>();
+  // Validar consulta ANTES de tocar D1 (ahorra lecturas en búsquedas vacías o de 1 carácter)
+  const url = new URL(request.url);
+  const q = (url.searchParams.get("q") || "").trim();
+
+  if (q.length < 2) {
+    return jsonResponse({ resultados: [], total: 0 }, 200, corsHeaders);
+  }
+
+  // 1 solo round-trip a D1: valida revocación del vendedor + búsqueda exacta por códigos B-Tree
+  const [vendedorRes, exactosRes] = await env.DB.batch([
+    env.DB.prepare("SELECT activo, token_version FROM vendedores WHERE id = ?").bind(payload.sub),
+    env.DB.prepare(
+      `SELECT sync_uuid, nombre, codigo_barras, codigo_interno, marca, tipo_medida,
+              precio_venta, precio_mayoreo, stock, actualizado_en
+       FROM catalogo_publico
+       WHERE codigo_barras = ? OR codigo_interno = ?
+       LIMIT ?`
+    ).bind(q, q, SEARCH_LIMIT),
+  ]);
+
+  const vendedor = (vendedorRes.results?.[0] ?? null) as
+    | { activo: number; token_version: number }
+    | null;
 
   if (!vendedor || vendedor.activo !== 1 || vendedor.token_version !== payload.ver) {
     return jsonResponse({ error: "Sesion revocada. Inicia sesion nuevamente." }, 401, corsHeaders);
   }
 
-  const url = new URL(request.url);
-  const q = (url.searchParams.get("q") || "").trim();
-
-  if (!q) {
-    return jsonResponse({ resultados: [], total: 0 }, 200, corsHeaders);
-  }
-
   const resultados: CatalogoPublicoItem[] = [];
   const seen = new Set<string>();
+  const exactos = (exactosRes.results ?? []) as CatalogoPublicoItem[];
 
-  // 1. Coincidencia exacta por codigo de barras o codigo interno (instantanea por indice B-Tree)
-  const exactos = await env.DB.prepare(
-    `SELECT sync_uuid, nombre, codigo_barras, codigo_interno, marca, tipo_medida,
-            precio_venta, precio_mayoreo, stock, actualizado_en
-     FROM catalogo_publico
-     WHERE codigo_barras = ? OR codigo_interno = ?
-     LIMIT ?`
-  )
-    .bind(q, q, SEARCH_LIMIT)
-    .all<CatalogoPublicoItem>();
-
-  for (const row of exactos.results) {
+  for (const row of exactos) {
     seen.add(row.sync_uuid);
     resultados.push(row);
   }
 
-  // 2. Busqueda Full-Text (FTS5) por nombre, marca y codigos (evita full table scan en 17,000 filas)
+  // Cortocircuito: si hubo coincidencia exacta por código de barras (o código largo sin espacios),
+  // no desperdiciar una segunda consulta FTS5 en D1.
+  const matchedExactBarcode = exactos.some((row) => row.codigo_barras === q);
+  const isLongCodeMatch = exactos.length > 0 && !q.includes(" ") && q.length >= 6;
+
+  // 2. Busqueda Full-Text (FTS5) con subconsulta LIMIT antes del JOIN para minimizar rows_read
   const remaining = SEARCH_LIMIT - resultados.length;
-  const ftsQuery = buildFtsQuery(q);
+  const ftsQuery = !matchedExactBarcode && !isLongCodeMatch ? buildFtsQuery(q) : null;
 
   if (remaining > 0 && ftsQuery) {
-    const ftsResults = await env.DB.prepare(
-      `SELECT p.sync_uuid, p.nombre, p.codigo_barras, p.codigo_interno, p.marca, p.tipo_medida,
-              p.precio_venta, p.precio_mayoreo, p.stock, p.actualizado_en
-       FROM catalogo_fts f
-       JOIN catalogo_publico p ON p.rowid = f.rowid
-       WHERE catalogo_fts MATCH ?
-       ORDER BY bm25(catalogo_fts)
-       LIMIT ?`
-    )
-      .bind(ftsQuery, SEARCH_LIMIT)
-      .all<CatalogoPublicoItem>();
+    try {
+      const ftsResults = await env.DB.prepare(
+        `SELECT p.sync_uuid, p.nombre, p.codigo_barras, p.codigo_interno, p.marca, p.tipo_medida,
+                p.precio_venta, p.precio_mayoreo, p.stock, p.actualizado_en
+         FROM (
+           SELECT rowid, bm25(catalogo_fts) AS score
+           FROM catalogo_fts
+           WHERE catalogo_fts MATCH ?
+           ORDER BY score
+           LIMIT ?
+         ) f
+         JOIN catalogo_publico p ON p.rowid = f.rowid
+         ORDER BY f.score`
+      )
+        .bind(ftsQuery, SEARCH_LIMIT)
+        .all<CatalogoPublicoItem>();
 
-    for (const row of ftsResults.results) {
-      if (!seen.has(row.sync_uuid) && resultados.length < SEARCH_LIMIT) {
-        seen.add(row.sync_uuid);
-        resultados.push(row);
+      for (const row of ftsResults.results) {
+        if (!seen.has(row.sync_uuid) && resultados.length < SEARCH_LIMIT) {
+          seen.add(row.sync_uuid);
+          resultados.push(row);
+        }
       }
+    } catch (err) {
+      console.warn("[FTS5 Query Warning]", ftsQuery, err);
     }
   }
 
-  return jsonResponse({ resultados, total: resultados.length }, 200, corsHeaders);
+  return jsonResponse(
+    { resultados, total: resultados.length },
+    200,
+    corsHeaders,
+    { "Cache-Control": "private, max-age=15" }
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -400,6 +450,14 @@ async function handleSyncCatalogo(
       precio_mayoreo = excluded.precio_mayoreo,
       stock = excluded.stock,
       actualizado_en = excluded.actualizado_en
+    WHERE catalogo_publico.nombre IS NOT excluded.nombre
+       OR catalogo_publico.codigo_barras IS NOT excluded.codigo_barras
+       OR catalogo_publico.codigo_interno IS NOT excluded.codigo_interno
+       OR catalogo_publico.marca IS NOT excluded.marca
+       OR catalogo_publico.tipo_medida IS NOT excluded.tipo_medida
+       OR catalogo_publico.precio_venta IS NOT excluded.precio_venta
+       OR catalogo_publico.precio_mayoreo IS NOT excluded.precio_mayoreo
+       OR catalogo_publico.stock IS NOT excluded.stock
   `;
 
   for (const item of productos) {

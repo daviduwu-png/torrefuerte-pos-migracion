@@ -29,10 +29,11 @@ export default function BuscadorPage({ session, onLogout }: BuscadorPageProps) {
   const [scannerOpen, setScannerOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
-  // Búsqueda automática con debounce de 320 ms y mínimo 2 caracteres (ahorra peticiones y lecturas en D1)
+  const trimmedQuery = query.trim();
+
+  // Búsqueda automática con debounce de 420 ms y mínimo 2 caracteres (depende de trimmedQuery para no re-consultar por espacios)
   useEffect(() => {
-    const trimmed = query.trim();
-    if (trimmed.length < 2) {
+    if (trimmedQuery.length < 2) {
       setResultados([]);
       setError(null);
       setHasSearched(false);
@@ -45,7 +46,7 @@ export default function BuscadorPage({ session, onLogout }: BuscadorPageProps) {
       setLoading(true);
       setError(null);
       try {
-        const items = await buscarCatalogo(trimmed, session.token, controller.signal);
+        const items = await buscarCatalogo(trimmedQuery, session.token, controller.signal);
         setResultados(items);
         setHasSearched(true);
       } catch (err) {
@@ -58,13 +59,13 @@ export default function BuscadorPage({ session, onLogout }: BuscadorPageProps) {
       } finally {
         setLoading(false);
       }
-    }, 320);
+    }, 420);
 
     return () => {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [query, session.token, onLogout]);
+  }, [trimmedQuery, session.token, onLogout]);
 
   const handleScan = useCallback((code: string) => {
     setScannerOpen(false);

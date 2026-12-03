@@ -1,6 +1,9 @@
 import type { CatalogoProducto, SessionData } from "./types";
 
 const SESSION_KEY = "tf_consulta_session_v1";
+const SEARCH_CACHE_TTL_MS = 20_000;
+const SEARCH_CACHE_MAX_ENTRIES = 50;
+const searchCache = new Map<string, { expiresAt: number; items: CatalogoProducto[] }>();
 
 export function getApiBaseUrl(): string {
   const envUrl = (import.meta.env.VITE_API_URL as string | undefined) || "";
@@ -29,6 +32,7 @@ export function saveSession(session: SessionData): void {
 
 export function clearSession(): void {
   localStorage.removeItem(SESSION_KEY);
+  searchCache.clear();
 }
 
 export class UnauthorizedError extends Error {
@@ -74,6 +78,12 @@ export async function buscarCatalogo(
     throw new Error("Falta configurar VITE_API_URL en el despliegue.");
   }
 
+  const normalizedKey = query.trim().toLowerCase();
+  const cached = searchCache.get(normalizedKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.items;
+  }
+
   const url = `${baseUrl}/api/buscar?q=${encodeURIComponent(query)}`;
   const resp = await fetch(url, {
     method: "GET",
@@ -95,7 +105,14 @@ export async function buscarCatalogo(
     throw new Error(data.error || "Error al consultar el catálogo");
   }
 
-  return Array.isArray(data.resultados) ? data.resultados : [];
+  const items = Array.isArray(data.resultados) ? data.resultados : [];
+  if (searchCache.size >= SEARCH_CACHE_MAX_ENTRIES) {
+    const oldestKey = searchCache.keys().next().value;
+    if (oldestKey !== undefined) searchCache.delete(oldestKey);
+  }
+  searchCache.set(normalizedKey, { expiresAt: Date.now() + SEARCH_CACHE_TTL_MS, items });
+
+  return items;
 }
 
 /**

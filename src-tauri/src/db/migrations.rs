@@ -186,6 +186,9 @@ fn ensure_catalogo_web_tracking(conn: &Connection) -> rusqlite::Result<()> {
     conn.execute_batch(
         "
         CREATE INDEX IF NOT EXISTS idx_producto_actualizado_en ON producto(actualizado_en);
+        -- Eliminar índices redundantes en SQLite local (codigo_barras/codigo_interno ya son UNIQUE)
+        DROP INDEX IF EXISTS idx_codigo_barras;
+        DROP INDEX IF EXISTS idx_codigo_interno;
 
         CREATE TABLE IF NOT EXISTS catalogo_web_eliminados (
             sync_uuid TEXT PRIMARY KEY,

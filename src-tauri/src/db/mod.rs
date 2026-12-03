@@ -81,8 +81,7 @@ impl Database {
             );
 
             -- Índices para búsquedas rápidas
-            CREATE INDEX IF NOT EXISTS idx_codigo_barras ON producto(codigo_barras);
-            CREATE INDEX IF NOT EXISTS idx_codigo_interno ON producto(codigo_interno);
+            -- (codigo_barras y codigo_interno ya tienen índice UNIQUE automático)
             CREATE INDEX IF NOT EXISTS idx_proveedor ON producto(proveedor);
             CREATE INDEX IF NOT EXISTS idx_nombre ON producto(nombre);
             CREATE INDEX IF NOT EXISTS idx_producto_categoria_id ON producto(categoria_id);
