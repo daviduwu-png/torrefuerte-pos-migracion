@@ -1,4 +1,4 @@
-import { ScanBarcode, Search } from "lucide-react";
+import { Eye, EyeOff, ScanBarcode, Search } from "lucide-react";
 import { ProductoCard } from "../../../../components";
 import { Producto } from "../types";
 
@@ -10,6 +10,8 @@ interface BusquedaPanelProps {
   onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => void;
   onSeleccionar: (producto: Producto) => void;
   onVerificarPrecios: () => void;
+  mostrarPrecioCompra: boolean;
+  onTogglePrecioCompra: () => void;
 }
 
 export function BusquedaPanel({
@@ -20,6 +22,8 @@ export function BusquedaPanel({
   onKeyDown,
   onSeleccionar,
   onVerificarPrecios,
+  mostrarPrecioCompra,
+  onTogglePrecioCompra,
 }: BusquedaPanelProps) {
   return (
     <div className="shrink-0 w-full lg:w-[39%] xl:w-[430px] flex flex-col min-h-[340px] lg:min-h-0 lg:h-full relative z-20">
@@ -40,18 +44,47 @@ export function BusquedaPanel({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onVerificarPrecios}
-            className="px-3 py-2 flex items-center gap-1.5 bg-white hover:bg-slate-100 text-[#08080C] text-xs font-bold rounded-xl transition-colors shrink-0 shadow-sm"
-            title="Verificar Precio (F4)"
-          >
-            <ScanBarcode className="w-4 h-4" />
-            <span>Verificar</span>
-            <kbd className="hidden sm:inline-block text-[10px] font-mono bg-black/10 px-1.5 py-0.5 rounded text-black/80">
-              F4
-            </kbd>
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={onTogglePrecioCompra}
+              className={`px-2.5 py-2 flex items-center gap-1.5 text-xs font-bold rounded-xl border transition-colors shrink-0 ${
+                mostrarPrecioCompra
+                  ? "bg-amber-500/15 border-amber-500/35 text-amber-300 hover:bg-amber-500/25"
+                  : "bg-white/[0.04] border-white/10 text-slate-400 hover:bg-white/[0.08] hover:text-slate-200"
+              }`}
+              title={
+                mostrarPrecioCompra
+                  ? "Ocultar precio de compra"
+                  : "Mostrar precio de compra"
+              }
+              aria-label={
+                mostrarPrecioCompra
+                  ? "Ocultar precio de compra"
+                  : "Mostrar precio de compra"
+              }
+            >
+              {mostrarPrecioCompra ? (
+                <Eye className="w-4 h-4" />
+              ) : (
+                <EyeOff className="w-4 h-4" />
+              )}
+              <span className="hidden xl:inline">Compra</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onVerificarPrecios}
+              className="px-3 py-2 flex items-center gap-1.5 bg-white hover:bg-slate-100 text-[#08080C] text-xs font-bold rounded-xl transition-colors shrink-0 shadow-sm"
+              title="Verificar Precio (F4)"
+            >
+              <ScanBarcode className="w-4 h-4" />
+              <span>Verificar</span>
+              <kbd className="hidden sm:inline-block text-[10px] font-mono bg-black/10 px-1.5 py-0.5 rounded text-black/80">
+                F4
+              </kbd>
+            </button>
+          </div>
         </div>
 
         {/* Body */}
@@ -92,6 +125,7 @@ export function BusquedaPanel({
                   producto={prod}
                   variant="search"
                   showPriceType="all"
+                  showPrecioCompra={mostrarPrecioCompra}
                   size="md"
                 />
               </div>

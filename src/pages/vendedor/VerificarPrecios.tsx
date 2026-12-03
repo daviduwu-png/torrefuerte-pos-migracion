@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { Search, ScanBarcode, X, PackageSearch } from "lucide-react";
+import { Eye, EyeOff, Search, ScanBarcode, X, PackageSearch } from "lucide-react";
 import { api, Producto } from "../../api/tauri";
 import { ProductoCard } from "../../components";
 import { useNavigate } from "react-router-dom";
@@ -8,13 +8,43 @@ import { useNavigate } from "react-router-dom";
 interface Props {
   isOpen?: boolean;
   onClose?: () => void;
+  mostrarPrecioCompra?: boolean;
+  onTogglePrecioCompra?: () => void;
 }
 
-export default function VerificarPrecios({ isOpen = true, onClose }: Props) {
+export default function VerificarPrecios({
+  isOpen = true,
+  onClose,
+  mostrarPrecioCompra: mostrarPrecioCompraProp,
+  onTogglePrecioCompra,
+}: Props) {
   const [busqueda, setBusqueda] = useState("");
   const [productos, setProductos] = useState<Producto[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [localMostrarCompra, setLocalMostrarCompra] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("tf_vendedor_mostrar_precio_compra") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const mostrarPrecioCompra = mostrarPrecioCompraProp ?? localMostrarCompra;
+  const handleTogglePrecioCompra = () => {
+    if (onTogglePrecioCompra) {
+      onTogglePrecioCompra();
+    } else {
+      setLocalMostrarCompra((prev) => {
+        const next = !prev;
+        try {
+          localStorage.setItem("tf_vendedor_mostrar_precio_compra", next ? "1" : "0");
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+    }
+  };
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -125,13 +155,39 @@ export default function VerificarPrecios({ isOpen = true, onClose }: Props) {
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={handleClose}
-            className="p-2 rounded-xl bg-white/[0.04] hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 border border-white/10 hover:border-rose-500/30 transition-colors shrink-0"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleTogglePrecioCompra}
+              className={`px-3 py-2 flex items-center gap-1.5 rounded-xl border text-xs font-bold transition-colors shrink-0 ${
+                mostrarPrecioCompra
+                  ? "bg-amber-500/15 border-amber-500/35 text-amber-300 hover:bg-amber-500/25"
+                  : "bg-white/[0.04] border-white/10 text-slate-400 hover:bg-white/[0.08] hover:text-slate-200"
+              }`}
+              title={
+                mostrarPrecioCompra
+                  ? "Ocultar precio de compra"
+                  : "Mostrar precio de compra"
+              }
+            >
+              {mostrarPrecioCompra ? (
+                <Eye className="w-4 h-4" />
+              ) : (
+                <EyeOff className="w-4 h-4" />
+              )}
+              <span className="hidden sm:inline">
+                {mostrarPrecioCompra ? "Ocultar compra" : "Mostrar compra"}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleClose}
+              className="p-2 rounded-xl bg-white/[0.04] hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 border border-white/10 hover:border-rose-500/30 transition-colors shrink-0"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         <div className="flex-1 flex flex-col p-4 sm:p-6 overflow-hidden min-h-0 bg-[#0E0E15]">
@@ -202,6 +258,7 @@ export default function VerificarPrecios({ isOpen = true, onClose }: Props) {
                     producto={prod}
                     variant="detailed"
                     showPriceType="all"
+                    showPrecioCompra={mostrarPrecioCompra}
                     className="h-full"
                   />
                 ))}

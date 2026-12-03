@@ -70,17 +70,68 @@ function playScanBeep() {
   }
 }
 
+type FacingMode = "environment" | "user";
+
+async function acquireCameraStream(
+  targetFacing: FacingMode,
+  previousDeviceId: string | null,
+): Promise<MediaStream> {
+  const baseResolution = { width: { ideal: 1280 }, height: { ideal: 720 } };
+
+  // 1. Intentar facingMode exacto (cambia limpiamente entre trasera principal y frontal en móviles)
+  try {
+    return await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { exact: targetFacing }, ...baseResolution },
+      audio: false,
+    });
+  } catch {
+    // Algunos equipos de escritorio o navegadores no soportan facingMode exacto
+  }
+
+  // 2. Buscar por etiqueta/deviceId distinto al actual
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const videoInputs = devices.filter((d) => d.kind === "videoinput" && d.deviceId);
+    const pattern =
+      targetFacing === "user"
+        ? /front|user|selfie|frontal|facetime/i
+        : /back|rear|environment|trasera|main/i;
+
+    const byLabel = videoInputs.find(
+      (d) => pattern.test(d.label) && d.deviceId !== previousDeviceId,
+    );
+    const fallbackOther = videoInputs.find((d) => d.deviceId !== previousDeviceId);
+    const chosen = byLabel ?? fallbackOther;
+
+    if (chosen) {
+      return await navigator.mediaDevices.getUserMedia({
+        video: { deviceId: { exact: chosen.deviceId }, ...baseResolution },
+        audio: false,
+      });
+    }
+  } catch {
+    // Continuar con fallback ideal
+  }
+
+  // 3. Fallback final: facingMode ideal
+  return navigator.mediaDevices.getUserMedia({
+    video: { facingMode: { ideal: targetFacing }, ...baseResolution },
+    audio: false,
+  });
+}
+
 export default function BarcodeScanner({ onScan, onClose }: BarcodeScannerProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const trackRef = useRef<MediaStreamTrack | null>(null);
+  const activeDeviceIdRef = useRef<string | null>(null);
   const handledRef = useRef(false);
 
   const [error, setError] = useState<string | null>(null);
   const [initializing, setInitializing] = useState(true);
   const [torchSupported, setTorchSupported] = useState(false);
   const [torchOn, setTorchOn] = useState(false);
-  const [cameras, setCameras] = useState<MediaDeviceInfo[]>([]);
-  const [cameraIndex, setCameraIndex] = useState(0);
+  const [hasMultipleCameras, setHasMultipleCameras] = useState(false);
+  const [facingMode, setFacingMode] = useState<FacingMode>("environment");
   const [usingNative, setUsingNative] = useState(false);
 
   const finishScan = useCallback(
@@ -96,7 +147,7 @@ export default function BarcodeScanner({ onScan, onClose }: BarcodeScannerProps)
     [onScan],
   );
 
-  // Detectar cámaras disponibles (útil en teléfonos con gran angular / macro / principal)
+  // Detectar si hay más de una cámara disponible
   useEffect(() => {
     let mounted = true;
     async function loadCameras() {
@@ -104,9 +155,9 @@ export default function BarcodeScanner({ onScan, onClose }: BarcodeScannerProps)
         const devices = await navigator.mediaDevices?.enumerateDevices();
         if (!mounted || !devices) return;
         const videoInputs = devices.filter((d) => d.kind === "videoinput");
-        setCameras(videoInputs);
+        setHasMultipleCameras(videoInputs.length > 1);
       } catch {
-        // Ignorar si aún no hay permisos; se actualizará al abrir la cámara
+        // Se volverá a comprobar cuando se conceda el permiso de cámara
       }
     }
     loadCameras();
@@ -118,8 +169,7 @@ export default function BarcodeScanner({ onScan, onClose }: BarcodeScannerProps)
   useEffect(() => {
     let active = true;
     let stream: MediaStream | null = null;
-    let zxingControls: { stop: () => void } | null = null;
-    let nativeTimer: number | null = null;
+    let scanTimer: number | null = null;
 
     handledRef.current = false;
     setError(null);
@@ -128,21 +178,16 @@ export default function BarcodeScanner({ onScan, onClose }: BarcodeScannerProps)
     setTorchSupported(false);
 
     const stopAll = () => {
-      if (nativeTimer !== null) {
-        window.clearTimeout(nativeTimer);
-        nativeTimer = null;
-      }
-      if (zxingControls) {
-        try {
-          zxingControls.stop();
-        } catch {
-          // ignore
-        }
-        zxingControls = null;
+      if (scanTimer !== null) {
+        window.clearTimeout(scanTimer);
+        scanTimer = null;
       }
       if (stream) {
         stream.getTracks().forEach((t) => t.stop());
         stream = null;
+      }
+      if (videoRef.current) {
+        videoRef.current.srcObject = null;
       }
       trackRef.current = null;
     };
@@ -151,6 +196,7 @@ export default function BarcodeScanner({ onScan, onClose }: BarcodeScannerProps)
       const [videoTrack] = mediaStream.getVideoTracks();
       if (!videoTrack) return;
       trackRef.current = videoTrack;
+      activeDeviceIdRef.current = videoTrack.getSettings?.().deviceId ?? null;
 
       const capabilities = (videoTrack.getCapabilities?.() ?? {}) as MediaTrackCapabilities & {
         torch?: boolean;
@@ -172,12 +218,12 @@ export default function BarcodeScanner({ onScan, onClose }: BarcodeScannerProps)
         }
       }
 
-      // Refrescar lista de cámaras ya con permiso concedido
+      // Refrescar cantidad de cámaras ya con permiso concedido
       try {
         const devices = await navigator.mediaDevices.enumerateDevices();
         if (active) {
           const videoInputs = devices.filter((d) => d.kind === "videoinput");
-          if (videoInputs.length > 0) setCameras(videoInputs);
+          setHasMultipleCameras(videoInputs.length > 1);
         }
       } catch {
         // ignore
@@ -188,24 +234,27 @@ export default function BarcodeScanner({ onScan, onClose }: BarcodeScannerProps)
       const videoEl = videoRef.current;
       if (!videoEl) return;
 
-      const selectedDeviceId =
-        cameraIndex > 0 && cameras.length > 1
-          ? cameras[cameraIndex % cameras.length]?.deviceId
-          : undefined;
-      const videoConstraints: MediaTrackConstraints = {
-        ...(selectedDeviceId
-          ? { deviceId: { exact: selectedDeviceId } }
-          : { facingMode: { ideal: "environment" } }),
-        width: { ideal: 1280 },
-        height: { ideal: 720 },
-      };
-
       try {
-        // 1. Intentar motor nativo BarcodeDetector (acelerado por hardware en Android Chrome / Edge)
+        stream = await acquireCameraStream(facingMode, activeDeviceIdRef.current);
+        if (!active) {
+          stopAll();
+          return;
+        }
+
+        videoEl.srcObject = stream;
+        await videoEl.play();
+        await configureTrackCapabilities(stream);
+        if (!active) {
+          stopAll();
+          return;
+        }
+
+        // Preparar BarcodeDetector nativo (si el navegador lo soporta)
         const NativeDetector = (
           window as unknown as { BarcodeDetector?: NativeBarcodeDetectorConstructor }
         ).BarcodeDetector;
 
+        let nativeDetector: NativeBarcodeDetector | null = null;
         if (NativeDetector) {
           let formats = NATIVE_FORMATS;
           if (NativeDetector.getSupportedFormats) {
@@ -215,82 +264,93 @@ export default function BarcodeScanner({ onScan, onClose }: BarcodeScannerProps)
             const filtered = NATIVE_FORMATS.filter((f) => supported.includes(f));
             if (filtered.length > 0) formats = filtered;
           }
-
           if (formats.length > 0) {
-            stream = await navigator.mediaDevices.getUserMedia({
-              video: videoConstraints,
-              audio: false,
-            });
-            if (!active) {
-              stopAll();
-              return;
-            }
+            nativeDetector = new NativeDetector({ formats });
+          }
+        }
 
-            videoEl.srcObject = stream;
-            await videoEl.play();
-            await configureTrackCapabilities(stream);
-            if (!active) {
-              stopAll();
-              return;
-            }
+        // Preparar ZXing (usado como fallback universal y como refuerzo en cámara frontal)
+        const hints = new Map();
+        hints.set(DecodeHintType.POSSIBLE_FORMATS, ZXING_FORMATS);
+        hints.set(DecodeHintType.TRY_HARDER, true);
+        const zxingReader = new BrowserMultiFormatReader(hints);
 
-            setUsingNative(true);
-            setInitializing(false);
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
 
-            const detector = new NativeDetector({ formats });
-            const detectLoop = async () => {
-              if (!active || handledRef.current) return;
-              if (videoEl.readyState >= 2) {
+        const isFrontCamera = facingMode === "user";
+        setUsingNative(Boolean(nativeDetector) && !isFrontCamera);
+        setInitializing(false);
+
+        let tick = 0;
+        const scanLoop = async () => {
+          if (!active || handledRef.current) return;
+
+          if (videoEl.readyState >= 2 && videoEl.videoWidth > 0 && videoEl.videoHeight > 0) {
+            // 1) Cámara trasera con BarcodeDetector nativo: lectura directa acelerada por hardware
+            if (nativeDetector && !isFrontCamera) {
+              try {
+                const barcodes = await nativeDetector.detect(videoEl);
+                const found = barcodes.find((b) => b.rawValue && b.rawValue.trim().length > 0);
+                if (found?.rawValue) {
+                  finishScan(found.rawValue, stopAll);
+                  return;
+                }
+              } catch {
+                // Reintentar en el siguiente frame
+              }
+            } else if (ctx) {
+              // 2) Cámara frontal o navegadores sin BarcodeDetector:
+              //    captura en canvas (alternando frame normal y espejado en cámara frontal)
+              //    y prueba tanto BarcodeDetector como ZXing TRY_HARDER.
+              const maxW = 960;
+              const scale = Math.min(1, maxW / videoEl.videoWidth);
+              const w = Math.max(1, Math.round(videoEl.videoWidth * scale));
+              const h = Math.max(1, Math.round(videoEl.videoHeight * scale));
+              if (canvas.width !== w || canvas.height !== h) {
+                canvas.width = w;
+                canvas.height = h;
+              }
+
+              const flipHorizontal = isFrontCamera && tick % 2 === 1;
+              ctx.save();
+              if (flipHorizontal) {
+                ctx.translate(w, 0);
+                ctx.scale(-1, 1);
+              }
+              ctx.drawImage(videoEl, 0, 0, w, h);
+              ctx.restore();
+
+              if (nativeDetector) {
                 try {
-                  const barcodes = await detector.detect(videoEl);
+                  const barcodes = await nativeDetector.detect(canvas);
                   const found = barcodes.find((b) => b.rawValue && b.rawValue.trim().length > 0);
                   if (found?.rawValue) {
                     finishScan(found.rawValue, stopAll);
                     return;
                   }
                 } catch {
-                  // Frame puntual fallido, reintentar en el siguiente ciclo
+                  // Continuar con ZXing
                 }
               }
-              nativeTimer = window.setTimeout(detectLoop, 100);
-            };
-            detectLoop();
-            return;
-          }
-        }
 
-        // 2. Fallback optimizado con @zxing/browser (iOS Safari, Firefox, escritorio)
-        const hints = new Map();
-        hints.set(DecodeHintType.POSSIBLE_FORMATS, ZXING_FORMATS);
-        hints.set(DecodeHintType.TRY_HARDER, true);
-
-        const reader = new BrowserMultiFormatReader(hints, {
-          delayBetweenScanAttempts: 120,
-          delayBetweenScanSuccess: 500,
-        });
-
-        setUsingNative(false);
-        zxingControls = await reader.decodeFromConstraints(
-          { video: videoConstraints, audio: false },
-          videoEl,
-          (result) => {
-            if (!active || handledRef.current) return;
-            if (result) {
-              finishScan(result.getText(), stopAll);
+              try {
+                const result = zxingReader.decodeFromCanvas(canvas);
+                if (result?.getText()) {
+                  finishScan(result.getText(), stopAll);
+                  return;
+                }
+              } catch {
+                // Sin código detectado en este frame
+              }
             }
-          },
-        );
+          }
 
-        if (!active) {
-          stopAll();
-          return;
-        }
+          tick += 1;
+          scanTimer = window.setTimeout(scanLoop, isFrontCamera ? 140 : 100);
+        };
 
-        if (videoEl.srcObject instanceof MediaStream) {
-          stream = videoEl.srcObject;
-          await configureTrackCapabilities(stream);
-        }
-        if (active) setInitializing(false);
+        scanLoop();
       } catch (err) {
         if (!active) return;
         setInitializing(false);
@@ -308,7 +368,7 @@ export default function BarcodeScanner({ onScan, onClose }: BarcodeScannerProps)
       active = false;
       stopAll();
     };
-  }, [cameraIndex, finishScan]);
+  }, [facingMode, finishScan]);
 
   async function toggleTorch() {
     const track = trackRef.current;
@@ -325,8 +385,8 @@ export default function BarcodeScanner({ onScan, onClose }: BarcodeScannerProps)
   }
 
   function handleSwitchCamera() {
-    if (cameras.length <= 1) return;
-    setCameraIndex((prev) => (prev + 1) % cameras.length);
+    if (!hasMultipleCameras) return;
+    setFacingMode((prev) => (prev === "environment" ? "user" : "environment"));
   }
 
   return (
@@ -355,15 +415,26 @@ export default function BarcodeScanner({ onScan, onClose }: BarcodeScannerProps)
             </button>
           )}
 
-          {cameras.length > 1 && !error && (
+          {hasMultipleCameras && !error && (
             <button
               type="button"
               onClick={handleSwitchCamera}
-              className="p-2 rounded-xl bg-white/10 border border-white/10 hover:bg-white/15 text-slate-200 transition-colors"
-              aria-label="Cambiar cámara"
-              title="Cambiar cámara"
+              className="px-2.5 py-2 rounded-xl bg-white/10 border border-white/10 hover:bg-white/15 text-slate-200 transition-colors inline-flex items-center gap-1.5 text-xs font-semibold"
+              aria-label={
+                facingMode === "environment"
+                  ? "Cambiar a cámara frontal"
+                  : "Cambiar a cámara trasera"
+              }
+              title={
+                facingMode === "environment"
+                  ? "Cambiar a cámara frontal"
+                  : "Cambiar a cámara trasera"
+              }
             >
               <SwitchCamera size={18} />
+              <span className="hidden xs:inline sm:inline">
+                {facingMode === "environment" ? "Frontal" : "Trasera"}
+              </span>
             </button>
           )}
 
@@ -396,7 +467,7 @@ export default function BarcodeScanner({ onScan, onClose }: BarcodeScannerProps)
           <>
             <video
               ref={videoRef}
-              className="w-full h-full object-cover"
+              className={`w-full h-full object-cover ${facingMode === "user" ? "-scale-x-100" : ""}`}
               muted
               playsInline
               autoPlay
