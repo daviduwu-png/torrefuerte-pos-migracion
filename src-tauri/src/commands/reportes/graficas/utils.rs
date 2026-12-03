@@ -21,7 +21,7 @@ pub fn resolver_fecha(fecha_base: &Option<String>) -> NaiveDate {
 pub fn filtro_facturable(facturable: Option<bool>) -> String {
     match facturable {
         None => String::new(),
-        Some(f) => format!(" AND p.facturable = {}", if f { 1 } else { 0 }),
+        Some(f) => format!(" AND COALESCE(p.facturable, 0) = {}", if f { 1 } else { 0 }),
     }
 }
 
@@ -39,7 +39,7 @@ pub fn campo_total(facturable: Option<bool>) -> &'static str {
 /// Devuelve los JOINs necesarios cuando se filtra por facturable.
 pub fn joins_facturable(facturable: Option<bool>) -> &'static str {
     if facturable.is_some() {
-        "\n               JOIN ticket_producto tp ON t.id = tp.ticket_id\n               JOIN producto p ON tp.producto_id = p.id"
+        "\n               JOIN ticket_producto tp ON t.id = tp.ticket_id AND tp.cantidad > 0\n               LEFT JOIN producto p ON tp.producto_id = p.id"
     } else {
         ""
     }

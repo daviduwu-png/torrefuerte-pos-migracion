@@ -82,16 +82,22 @@ export function formatFechaHoraCorta(fecha: string | Date): string {
 }
 
 /**
+ * Formatea un objeto Date a "YYYY-MM-DD" en zona horaria LOCAL (nunca UTC).
+ */
+export function formatLocalYMD(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+/**
  * Obtiene la fecha actual en formato ISO (YYYY-MM-DD)
  * Útil para inputs de tipo date
  * IMPORTANTE: Devuelve la fecha LOCAL, no UTC
  */
 export function getFechaHoy(): string {
-  const hoy = new Date();
-  const year = hoy.getFullYear();
-  const month = String(hoy.getMonth() + 1).padStart(2, "0");
-  const day = String(hoy.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  return formatLocalYMD(new Date());
 }
 
 /**

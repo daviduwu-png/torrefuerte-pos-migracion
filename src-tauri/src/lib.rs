@@ -151,6 +151,7 @@ pub fn run() {
             commands::obtener_pedido,
             commands::recibir_pedido,
             commands::cambiar_estado_pedido,
+            commands::obtener_productos_mas_vendidos,
 
             // Apartados
             commands::crear_apartado,

@@ -4,6 +4,7 @@ import { Eye, EyeOff, Search, ScanBarcode, X, PackageSearch } from "lucide-react
 import { api, Producto } from "../../api/tauri";
 import { ProductoCard } from "../../components";
 import { useNavigate } from "react-router-dom";
+import { usePrecioCompraVisibility } from "./dashboard/hooks/usePrecioCompraVisibility";
 
 interface Props {
   isOpen?: boolean;
@@ -22,53 +23,46 @@ export default function VerificarPrecios({
   const [productos, setProductos] = useState<Producto[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [localMostrarCompra, setLocalMostrarCompra] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem("tf_vendedor_mostrar_precio_compra") === "1";
-    } catch {
-      return false;
-    }
-  });
+  const {
+    mostrarPrecioCompra: localMostrarCompra,
+    toggleMostrarPrecioCompra: toggleLocalCompra,
+  } = usePrecioCompraVisibility();
   const mostrarPrecioCompra = mostrarPrecioCompraProp ?? localMostrarCompra;
-  const handleTogglePrecioCompra = () => {
-    if (onTogglePrecioCompra) {
-      onTogglePrecioCompra();
-    } else {
-      setLocalMostrarCompra((prev) => {
-        const next = !prev;
-        try {
-          localStorage.setItem("tf_vendedor_mostrar_precio_compra", next ? "1" : "0");
-        } catch {
-          // ignore
-        }
-        return next;
-      });
-    }
-  };
+  const handleTogglePrecioCompra = onTogglePrecioCompra ?? toggleLocalCompra;
+
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const requestIdRef = useRef(0);
 
   useEffect(() => {
     if (!isOpen) return;
-    inputRef.current?.focus();
-    const interval = setInterval(() => {
-      const sel = window.getSelection();
-      if (
-        document.activeElement !== inputRef.current &&
-        (!sel || sel.toString().length === 0)
-      ) {
-        inputRef.current?.focus();
-      }
-    }, 2500);
-    return () => clearInterval(interval);
+    const timer = setTimeout(() => inputRef.current?.focus(), 50);
+    return () => clearTimeout(timer);
   }, [isOpen]);
 
+  useEffect(() => {
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      requestIdRef.current++;
+    };
+  }, []);
+
   const ejecutarBusqueda = useCallback(async (val: string) => {
+    const trimmed = val.trim();
+    if (!trimmed) {
+      setProductos([]);
+      setError("");
+      setLoading(false);
+      return;
+    }
+
+    const reqId = ++requestIdRef.current;
     setLoading(true);
     setError("");
     try {
-      const res = await api.buscarProducto(val);
+      const res = await api.buscarProducto(trimmed);
+      if (reqId !== requestIdRef.current) return;
       if (res.success && res.data && res.data.length > 0) {
         setProductos(res.data);
       } else {
@@ -76,30 +70,38 @@ export default function VerificarPrecios({
         setError("Producto no encontrado");
       }
     } catch {
+      if (reqId !== requestIdRef.current) return;
       setError("Error de conexión");
     } finally {
-      setLoading(false);
+      if (reqId === requestIdRef.current) {
+        setLoading(false);
+      }
     }
   }, []);
 
   const handleSearch = (val: string) => {
     setBusqueda(val);
     if (debounceRef.current) clearTimeout(debounceRef.current);
-    if (val.length < 1) {
+    if (val.trim().length < 1) {
+      requestIdRef.current++;
       setProductos([]);
       setError("");
+      setLoading(false);
       return;
     }
     setLoading(true);
     debounceRef.current = setTimeout(() => {
       ejecutarBusqueda(val);
-    }, 200);
+    }, 180);
   };
 
   const clear = useCallback(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    requestIdRef.current++;
     setBusqueda("");
     setProductos([]);
     setError("");
+    setLoading(false);
     inputRef.current?.focus();
   }, []);
 
@@ -119,6 +121,12 @@ export default function VerificarPrecios({
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        if (
+          document.querySelector("[data-ui-portal]") ||
+          document.querySelector(".swal2-container")
+        ) {
+          return;
+        }
         if (busqueda) {
           clear();
         } else {
@@ -139,11 +147,15 @@ export default function VerificarPrecios({
     >
       <div
         onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Verificador de Precios"
         className="bg-[#0E0E15] w-full max-w-5xl h-[88vh] max-h-[92vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden relative border border-white/12"
       >
+        <div className="h-1 w-full bg-violet-600/85 shrink-0" />
         <div className="flex-shrink-0 flex items-center justify-between px-4 sm:px-6 py-4 border-b border-white/[0.08] bg-[#0A0A10]">
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-violet-500/12 border border-violet-500/25 flex items-center justify-center shrink-0">
               <ScanBarcode className="w-5 h-5 text-violet-300" />
             </div>
             <div className="min-w-0">
@@ -161,7 +173,7 @@ export default function VerificarPrecios({
               onClick={handleTogglePrecioCompra}
               className={`px-3 py-2 flex items-center gap-1.5 rounded-xl border text-xs font-bold transition-colors shrink-0 ${
                 mostrarPrecioCompra
-                  ? "bg-amber-500/15 border-amber-500/35 text-amber-300 hover:bg-amber-500/25"
+                  ? "bg-violet-500/15 border-violet-500/35 text-violet-200 hover:bg-violet-500/25"
                   : "bg-white/[0.04] border-white/10 text-slate-400 hover:bg-white/[0.08] hover:text-slate-200"
               }`}
               title={
@@ -183,9 +195,11 @@ export default function VerificarPrecios({
             <button
               type="button"
               onClick={handleClose}
-              className="p-2 rounded-xl bg-white/[0.04] hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 border border-white/10 hover:border-rose-500/30 transition-colors shrink-0"
+              title="Cerrar (Esc)"
+              aria-label="Cerrar"
+              className="p-2 rounded-xl bg-white/[0.05] hover:bg-rose-500/15 text-slate-400 hover:text-rose-300 border border-white/10 hover:border-rose-500/30 transition-colors shrink-0"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
         </div>
@@ -206,9 +220,9 @@ export default function VerificarPrecios({
 
               <div className="flex items-center gap-2 ml-auto">
                 {productos.length > 0 && !loading && (
-                  <div className="flex items-center gap-1.5 px-3 py-1.5 bg-sky-500/12 border border-sky-500/30 rounded-full flex-shrink-0">
-                    <PackageSearch className="w-4 h-4 text-sky-400" />
-                    <span className="text-xs font-bold text-sky-300 whitespace-nowrap tabular-nums">
+                  <div className="flex items-center gap-1.5 px-3 py-1.5 bg-violet-500/12 border border-violet-500/30 rounded-full flex-shrink-0">
+                    <PackageSearch className="w-4 h-4 text-violet-300" />
+                    <span className="text-xs font-bold text-violet-200 whitespace-nowrap tabular-nums">
                       {productos.length}{" "}
                       {productos.length === 1 ? "resultado" : "resultados"}
                     </span>

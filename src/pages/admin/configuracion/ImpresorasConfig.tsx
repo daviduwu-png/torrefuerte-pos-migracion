@@ -1,15 +1,9 @@
 import { useState, useEffect } from "react";
-import { createPortal } from "react-dom";
 import { api } from "../../../api/tauri";
-import {
-
-  RefreshCw,
-  Save,
-  Plus,
-  X,
-} from "lucide-react";
+import { RefreshCw, Save, Plus, Printer } from "lucide-react";
 import { notify } from "../../../utils/sileo";
 import { Select } from "../../../components/ui/Select";
+import { Modal } from "../../../components/ui/Modal";
 // -------------------------------
 
 export function ImpresorasConfig() {
@@ -213,104 +207,97 @@ export function ImpresorasConfig() {
 
   return (
     <div className="bg-[#0E0E15] rounded-xl border border-white/[0.08] p-6 flex flex-col gap-6 relative h-full">
-      {/* ADD PRINTER MODAL */}
-      {showAddModal &&
-        createPortal(
-          <div className="fixed inset-0 z-[900] flex items-center justify-center p-4 bg-[#0A0A10]/80">
-            <form
-              onSubmit={handleRegistrarCups}
-              className="bg-[#0E0E15] border border-white/[0.08] rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto custom-scrollbar shadow-2xl p-6"
+      <Modal
+        open={showAddModal}
+        onClose={() => setShowAddModal(false)}
+        size="md"
+        title="Registrar Impresora (CUPS)"
+        subtitle="Vincula una impresora térmica USB al sistema"
+        icon={
+          <div className="w-10 h-10 rounded-xl bg-violet-500/12 border border-violet-500/25 flex items-center justify-center">
+            <Printer className="w-5 h-5 text-violet-300" />
+          </div>
+        }
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setShowAddModal(false)}
+              className="px-4 py-2 rounded-xl bg-[#14141E] hover:bg-white/[0.08] border border-white/12 text-slate-200 text-sm font-semibold transition-colors"
             >
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                  <Plus size={20} className="text-violet-300" />
-                  Registrar Impresora (CUPS)
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setShowAddModal(false)}
-                  className="text-slate-400 hover:text-white transition-colors"
-                >
-                  <X size={20} />
-                </button>
-              </div>
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="cupsPrinterForm"
+              disabled={registering || availableUris.length === 0}
+              className="px-5 py-2 bg-violet-600 hover:bg-violet-500 active:bg-violet-700 border border-violet-400/30 disabled:opacity-50 text-white text-sm font-bold rounded-xl transition-colors flex items-center gap-2"
+            >
+              {registering ? (
+                <RefreshCw size={16} className="animate-spin" />
+              ) : (
+                <Save size={16} />
+              )}
+              Registrar
+            </button>
+          </>
+        }
+      >
+        <form
+          id="cupsPrinterForm"
+          onSubmit={handleRegistrarCups}
+          className="space-y-4"
+        >
+          <div>
+            <label className="block text-xs font-semibold text-slate-400 mb-1.5">
+              Dispositivo Físico Detectado
+            </label>
+            <Select
+              value={selectedUri}
+              onChange={setSelectedUri}
+              className="w-full"
+              options={
+                availableUris.length === 0
+                  ? [
+                      {
+                        value: "",
+                        label: "No se encontraron dispositivos USB...",
+                        disabled: true,
+                      },
+                    ]
+                  : availableUris.map((uri) => ({ value: uri, label: uri }))
+              }
+            />
+            <p className="text-xs text-slate-500 mt-1.5">
+              Conecta la impresora por USB antes de registrarla.
+            </p>
+          </div>
 
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-semibold text-slate-300 mb-1.5">
-                    Dispositivo Físico Detectado
-                  </label>
-                  <Select
-                    value={selectedUri}
-                    onChange={setSelectedUri}
-                    className="w-full"
-                    options={
-                      availableUris.length === 0
-                        ? [
-                            {
-                              value: "",
-                              label: "No se encontraron dispositivos USB...",
-                              disabled: true,
-                            },
-                          ]
-                        : availableUris.map((uri) => ({ value: uri, label: uri }))
-                    }
-                  />
-                  <p className="text-xs text-slate-500 mt-1">
-                    Conecta la impresora por USB antes de registrarla.
-                  </p>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold text-slate-300 mb-1.5">
-                    Nombre en el Sistema (CUPS)
-                  </label>
-                  <div className="flex items-stretch">
-                    <div className="flex items-center px-3 bg-[#14141E] border border-white/[0.08] border-r-0 rounded-l-lg text-slate-400 font-mono text-sm">
-                      POS58_
-                    </div>
-                    <input
-                      type="text"
-                      value={newPrinterName}
-                      onChange={(e) =>
-                        setNewPrinterName(e.target.value.replace(/\s+/g, "_"))
-                      }
-                      className="w-full bg-[#14141E] border border-white/[0.08] rounded-r-lg px-3 py-2.5 text-sm text-slate-200 focus:outline-none focus:border-violet-500"
-                      placeholder="Ej: Etiquetas"
-                      required
-                    />
-                  </div>
-                  <p className="text-xs text-slate-500 mt-1">
-                    Sin espacios. Este nombre aparecerá en los selectores.
-                  </p>
-                </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-400 mb-1.5">
+              Nombre en el Sistema (CUPS)
+            </label>
+            <div className="flex items-stretch">
+              <div className="flex items-center px-3 bg-[#0A0A10] border border-white/10 border-r-0 rounded-l-xl text-slate-400 font-mono text-sm">
+                POS58_
               </div>
-
-              <div className="flex justify-end gap-3 mt-8">
-                <button
-                  type="button"
-                  onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-white transition-colors"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  disabled={registering || availableUris.length === 0}
-                  className="px-5 py-2 bg-violet-600 hover:bg-violet-700 disabled:opacity-50 text-white text-sm font-semibold rounded-xl transition-colors flex items-center gap-2"
-                >
-                  {registering ? (
-                    <RefreshCw size={16} className="animate-spin" />
-                  ) : (
-                    <Save size={16} />
-                  )}
-                  Registrar
-                </button>
-              </div>
-            </form>
-          </div>,
-          document.body,
-        )}
+              <input
+                type="text"
+                value={newPrinterName}
+                onChange={(e) =>
+                  setNewPrinterName(e.target.value.replace(/\s+/g, "_"))
+                }
+                className="w-full glass-input rounded-l-none rounded-r-xl px-3.5 py-2.5 text-sm"
+                placeholder="Ej: Etiquetas"
+                required
+              />
+            </div>
+            <p className="text-xs text-slate-500 mt-1.5">
+              Sin espacios. Este nombre aparecerá en los selectores.
+            </p>
+          </div>
+        </form>
+      </Modal>
 
       <div className="flex items-center justify-between">
         <p className="text-sm text-slate-400 max-w-md">

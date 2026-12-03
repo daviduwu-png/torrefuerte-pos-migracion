@@ -1,7 +1,7 @@
 import { useState, useCallback } from "react";
-import { Producto } from "../types";
-import { CarritoItem } from "../types";
+import { Producto, CarritoItem } from "../types";
 import { StyledSwal as Swal } from "../../../../utils/swal";
+import { notify } from "../../../../utils/sileo";
 
 interface UseCarritoReturn {
   carrito: CarritoItem[];
@@ -93,8 +93,10 @@ export function useCarrito(): UseCarritoReturn {
       },
     });
 
-    if (nuevoPrecio) {
+    if (nuevoPrecio !== undefined && nuevoPrecio !== "") {
       const precioFinal = parseFloat(nuevoPrecio);
+      if (isNaN(precioFinal) || precioFinal < 0) return;
+
       setCarrito((prev) =>
         prev.map((item) =>
           item.id === id
@@ -106,17 +108,10 @@ export function useCarrito(): UseCarritoReturn {
         ),
       );
 
-      await Swal.fire({
-        icon: "success",
-        title: "Precio Actualizado",
-        html: `
-          <div style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); padding: 14px; border-radius: 12px; margin-top: 10px;">
-             <p style="color: #a0a0b2; font-size: 0.85em; margin: 0;">Nuevo precio establecido:</p>
-             <p style="color: #34d399; font-size: 1.5em; font-weight: 800; margin: 4px 0 0 0;">$${precioFinal.toFixed(2)}</p>
-          </div>
-        `,
-        timer: 1500,
-        showConfirmButton: false,
+      notify.success({
+        title: "Precio actualizado",
+        description: `Nuevo precio unitario: $${precioFinal.toFixed(2)}`,
+        duration: 2500,
       });
     }
   }, []);

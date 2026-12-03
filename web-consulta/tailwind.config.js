@@ -22,10 +22,6 @@ export default {
           light: "#A78BFA",
           dark: "#5B21B6",
         },
-        bolt: {
-          DEFAULT: "#FBBF24",
-          dark: "#F59E0B",
-        },
       },
     },
   },

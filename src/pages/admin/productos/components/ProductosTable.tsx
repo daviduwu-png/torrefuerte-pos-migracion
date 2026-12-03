@@ -13,6 +13,8 @@ interface ProductosTableProps {
     loading: boolean;
     currentPage: number;
     totalPages: number;
+    hayFiltros?: boolean;
+    onLimpiarFiltros?: () => void;
     onGoToPage: (p: number) => void;
     onEdit: (producto: Producto) => void;
     onDelete: (id: number) => void;
@@ -23,6 +25,8 @@ export function ProductosTable({
     loading,
     currentPage,
     totalPages,
+    hayFiltros = false,
+    onLimpiarFiltros,
     onGoToPage,
     onEdit,
     onDelete,
@@ -71,10 +75,10 @@ export function ProductosTable({
                                 >
                                     <td className="py-2.5 px-3 whitespace-nowrap">
                                         <div className="flex flex-col gap-0.5">
-                                            <span className="text-amber-400 font-mono text-xs font-bold">
+                                            <span className="text-slate-200 font-mono text-xs font-semibold">
                                                 {prod.codigo_interno || prod.codigo_barras || "S/C"}
                                             </span>
-                                            <span className="text-slate-600 text-[10px] font-mono">
+                                            <span className="text-slate-500 text-[10px] font-mono">
                                                 ID:{prod.id}
                                             </span>
                                         </div>
@@ -108,7 +112,10 @@ export function ProductosTable({
                                                   : "text-slate-200"
                                         }`}
                                     >
-                                        {prod.stock}
+                                        {prod.stock % 1 === 0 ? prod.stock.toFixed(0) : prod.stock.toFixed(2)}
+                                        <span className="text-slate-500 font-normal text-[10px] ml-1">
+                                            {prod.tipo_medida}
+                                        </span>
                                     </td>
                                     <td className="py-2.5 px-3 text-right text-emerald-400 text-sm font-bold whitespace-nowrap tabular-nums">
                                         ${prod.precio_venta.toFixed(2)}
@@ -117,7 +124,7 @@ export function ProductosTable({
                                         <div className="flex items-center justify-end gap-1.5">
                                             <button
                                                 onClick={() => onEdit(prod)}
-                                                className="p-1.5 text-sky-400 bg-sky-500/12 hover:bg-sky-500/25 border border-sky-500/30 rounded-lg transition-colors"
+                                                className="p-1.5 text-slate-300 hover:text-violet-300 bg-[#14141E] hover:bg-violet-500/15 border border-white/10 hover:border-violet-500/30 rounded-lg transition-colors"
                                                 title="Editar"
                                             >
                                                 <Edit className="w-3.5 h-3.5" />
@@ -138,6 +145,15 @@ export function ProductosTable({
                                 <td colSpan={7} className="py-16 text-center text-slate-500">
                                     <Search className="w-10 h-10 mx-auto mb-3 text-slate-700" />
                                     <p className="text-sm">No se encontraron productos con los filtros actuales.</p>
+                                    {hayFiltros && onLimpiarFiltros && (
+                                        <button
+                                            type="button"
+                                            onClick={onLimpiarFiltros}
+                                            className="mt-3 text-xs text-violet-400 hover:text-violet-300 font-semibold underline"
+                                        >
+                                            Limpiar filtros
+                                        </button>
+                                    )}
                                 </td>
                             </tr>
                         )}

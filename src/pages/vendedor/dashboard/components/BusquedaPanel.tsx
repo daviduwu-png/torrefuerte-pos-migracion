@@ -1,4 +1,4 @@
-import { Eye, EyeOff, ScanBarcode, Search } from "lucide-react";
+import { ScanBarcode, Search, X } from "lucide-react";
 import { ProductoCard } from "../../../../components";
 import { Producto } from "../types";
 
@@ -7,11 +7,11 @@ interface BusquedaPanelProps {
   resultados: Producto[];
   searchInputRef: React.RefObject<HTMLInputElement | null>;
   onBusquedaChange: (query: string) => void;
+  onLimpiarBusqueda: () => void;
   onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => void;
   onSeleccionar: (producto: Producto) => void;
   onVerificarPrecios: () => void;
   mostrarPrecioCompra: boolean;
-  onTogglePrecioCompra: () => void;
 }
 
 export function BusquedaPanel({
@@ -19,11 +19,11 @@ export function BusquedaPanel({
   resultados,
   searchInputRef,
   onBusquedaChange,
+  onLimpiarBusqueda,
   onKeyDown,
   onSeleccionar,
   onVerificarPrecios,
   mostrarPrecioCompra,
-  onTogglePrecioCompra,
 }: BusquedaPanelProps) {
   return (
     <div className="shrink-0 w-full lg:w-[39%] xl:w-[430px] flex flex-col min-h-[340px] lg:min-h-0 lg:h-full relative z-20">
@@ -31,7 +31,7 @@ export function BusquedaPanel({
         {/* Header del panel */}
         <div className="px-4 py-3.5 border-b border-white/[0.08] bg-[#0A0A10] flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-violet-500/15 flex items-center justify-center text-violet-300 border border-violet-500/30 shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-violet-500/12 flex items-center justify-center text-violet-300 border border-violet-500/25 shrink-0">
               <ScanBarcode className="w-5 h-5" />
             </div>
             <div className="min-w-0">
@@ -44,47 +44,18 @@ export function BusquedaPanel({
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={onTogglePrecioCompra}
-              className={`px-2.5 py-2 flex items-center gap-1.5 text-xs font-bold rounded-xl border transition-colors shrink-0 ${
-                mostrarPrecioCompra
-                  ? "bg-amber-500/15 border-amber-500/35 text-amber-300 hover:bg-amber-500/25"
-                  : "bg-white/[0.04] border-white/10 text-slate-400 hover:bg-white/[0.08] hover:text-slate-200"
-              }`}
-              title={
-                mostrarPrecioCompra
-                  ? "Ocultar precio de compra"
-                  : "Mostrar precio de compra"
-              }
-              aria-label={
-                mostrarPrecioCompra
-                  ? "Ocultar precio de compra"
-                  : "Mostrar precio de compra"
-              }
-            >
-              {mostrarPrecioCompra ? (
-                <Eye className="w-4 h-4" />
-              ) : (
-                <EyeOff className="w-4 h-4" />
-              )}
-              <span className="hidden xl:inline">Compra</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onVerificarPrecios}
-              className="px-3 py-2 flex items-center gap-1.5 bg-white hover:bg-slate-100 text-[#08080C] text-xs font-bold rounded-xl transition-colors shrink-0 shadow-sm"
-              title="Verificar Precio (F4)"
-            >
-              <ScanBarcode className="w-4 h-4" />
-              <span>Verificar</span>
-              <kbd className="hidden sm:inline-block text-[10px] font-mono bg-black/10 px-1.5 py-0.5 rounded text-black/80">
-                F4
-              </kbd>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onVerificarPrecios}
+            className="px-3 py-2 flex items-center gap-1.5 bg-white hover:bg-slate-100 text-[#08080C] text-xs font-bold rounded-xl transition-colors shrink-0"
+            title="Verificar Precio (F4)"
+          >
+            <ScanBarcode className="w-4 h-4" />
+            <span>Verificar</span>
+            <kbd className="hidden sm:inline-block text-[10px] font-mono bg-black/10 px-1.5 py-0.5 rounded text-black/80">
+              F4
+            </kbd>
+          </button>
         </div>
 
         {/* Body */}
@@ -101,16 +72,28 @@ export function BusquedaPanel({
               onChange={(e) => onBusquedaChange(e.target.value)}
               onKeyDown={onKeyDown}
               placeholder="Escanear código o buscar..."
-              className="w-full pl-10 sm:pl-11 pr-3 sm:pr-28 py-3 sm:py-3.5 glass-input rounded-xl text-sm font-medium outline-none transition-all"
+              className="w-full pl-10 sm:pl-11 pr-10 sm:pr-28 py-3 sm:py-3.5 glass-input rounded-xl text-sm font-medium outline-none transition-all"
             />
-            <div className="absolute right-3 top-1/2 -translate-y-1/2 hidden sm:flex items-center gap-1 pointer-events-none">
-              <kbd className="text-[10px] font-mono font-bold bg-white/[0.06] text-slate-400 px-1.5 py-0.5 rounded border border-white/10">
-                F2
-              </kbd>
-              <kbd className="text-[10px] font-mono font-bold bg-white/[0.06] text-slate-400 px-1.5 py-0.5 rounded border border-white/10">
-                ENTER
-              </kbd>
-            </div>
+            {busqueda ? (
+              <button
+                type="button"
+                onClick={onLimpiarBusqueda}
+                title="Limpiar búsqueda"
+                aria-label="Limpiar búsqueda"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.08] transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            ) : (
+              <div className="absolute right-3 top-1/2 -translate-y-1/2 hidden sm:flex items-center gap-1 pointer-events-none">
+                <kbd className="text-[10px] font-mono font-bold bg-white/[0.06] text-slate-400 px-1.5 py-0.5 rounded border border-white/10">
+                  F2
+                </kbd>
+                <kbd className="text-[10px] font-mono font-bold bg-white/[0.06] text-slate-400 px-1.5 py-0.5 rounded border border-white/10">
+                  ENTER
+                </kbd>
+              </div>
+            )}
           </div>
 
           {/* Resultados */}

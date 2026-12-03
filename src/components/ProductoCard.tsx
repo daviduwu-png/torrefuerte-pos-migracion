@@ -53,7 +53,7 @@ export default function ProductoCard({
 
         <div className="flex items-center gap-1.5 flex-wrap min-w-0">
           {producto.codigo_interno && (
-            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-amber-500/12 border border-amber-500/30 text-amber-300 shrink-0">
+            <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-white/[0.06] border border-white/10 text-slate-200 shrink-0">
               {producto.codigo_interno}
             </span>
           )}
@@ -206,7 +206,7 @@ export default function ProductoCard({
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap mb-2">
               {producto.codigo_interno && (
-                <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-md bg-amber-500/12 border border-amber-500/30 text-amber-300">
+                <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded-md bg-white/[0.06] border border-white/10 text-slate-200">
                   {producto.codigo_interno}
                 </span>
               )}
@@ -267,7 +267,7 @@ export default function ProductoCard({
 
           <div className="flex items-center gap-2 flex-wrap min-w-0 mb-1.5">
             {producto.codigo_interno && (
-              <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-amber-500/12 border border-amber-500/30 text-amber-300 shrink-0">
+              <span className="text-xs font-mono font-semibold px-2.5 py-1 rounded-lg bg-white/[0.06] border border-white/10 text-slate-200 shrink-0">
                 {producto.codigo_interno}
               </span>
             )}

@@ -21,13 +21,24 @@ import { BusquedaCotizacion } from "./cotizaciones/components/BusquedaCotizacion
 import { ItemCotizacionRow } from "./cotizaciones/components/ItemCotizacionRow";
 import { HistorialCotizacionesModal } from "./cotizaciones/components/HistorialCotizacionesModal";
 
-export default function CotizacionesTab() {
+interface CotizacionesTabProps {
+  isActive?: boolean;
+}
+
+export default function CotizacionesTab({ isActive = true }: CotizacionesTabProps) {
   const [clienteId, setClienteId] = useState("");
   const [generandoPdf, setGenerandoPdf] = useState(false);
   const [guardandoEnSistema, setGuardandoEnSistema] = useState(false);
   const [creandoApartado, setCreandoApartado] = useState(false);
   const [historialOpen, setHistorialOpen] = useState(false);
-  const { clientes, loading: cargandoClientes } = useClientes();
+  const { clientes, loading: cargandoClientes, recargar: recargarClientes } = useClientes();
+
+  // Refrescar catálogo de clientes al activar el tab (por si se creó/editó uno en Clientes)
+  useEffect(() => {
+    if (isActive) {
+      recargarClientes();
+    }
+  }, [isActive, recargarClientes]);
 
   const {
     items,

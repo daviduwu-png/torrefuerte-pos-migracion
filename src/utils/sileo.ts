@@ -75,9 +75,9 @@ function withVariantTheme(
     ...opts,
     styles: {
       ...opts.styles,
-      title: `${titleClass} !font-bold !text-base !tracking-tight ${opts.styles?.title || ""}`.trim(),
-      badge: `${badgeClass} ${opts.styles?.badge || ""}`.trim(),
-      button: `${buttonClass} !font-semibold !rounded-lg ${opts.styles?.button || ""}`.trim(),
+      title: `${titleClass} !font-bold !text-sm !tracking-tight ${opts.styles?.title || ""}`.trim(),
+      badge: `${badgeClass} !border ${opts.styles?.badge || ""}`.trim(),
+      button: `${buttonClass} !font-bold !text-xs !rounded-xl !border !transition-colors ${opts.styles?.button || ""}`.trim(),
     },
   };
 }
@@ -87,9 +87,9 @@ export const notify = {
     showWithDismiss(
       sileo.success,
       withVariantTheme(
-        "!text-emerald-400",
-        "!bg-emerald-500/15 !text-emerald-400",
-        "!bg-emerald-500/20 !text-emerald-300 hover:!bg-emerald-500/30",
+        "!text-emerald-300",
+        "!bg-emerald-500/15 !text-emerald-300 !border-emerald-500/25",
+        "!bg-emerald-600 !text-white !border-emerald-400/30 hover:!bg-emerald-500",
         opts,
       ),
     ),
@@ -97,9 +97,9 @@ export const notify = {
     showWithDismiss(
       sileo.error,
       withVariantTheme(
-        "!text-rose-400",
-        "!bg-rose-500/15 !text-rose-400",
-        "!bg-rose-500/20 !text-rose-300 hover:!bg-rose-500/30",
+        "!text-rose-300",
+        "!bg-rose-500/15 !text-rose-300 !border-rose-500/25",
+        "!bg-rose-600 !text-white !border-rose-400/30 hover:!bg-rose-500",
         opts,
       ),
     ),
@@ -107,17 +107,17 @@ export const notify = {
     showWithDismiss(
       sileo.info,
       withVariantTheme(
-        "!text-sky-400",
-        "!bg-sky-500/15 !text-sky-400",
-        "!bg-sky-500/20 !text-sky-300 hover:!bg-sky-500/30",
+        "!text-violet-200",
+        "!bg-violet-500/15 !text-violet-300 !border-violet-500/25",
+        "!bg-violet-600 !text-white !border-violet-400/30 hover:!bg-violet-500",
         opts,
       ),
     ),
   warning: (opts: SileoOptions) => {
     const coloredOpts = withVariantTheme(
-      "!text-amber-400",
-      "!bg-amber-500/15 !text-amber-400",
-      "!bg-amber-500/20 !text-amber-200 hover:!bg-amber-500/30",
+      "!text-amber-300",
+      "!bg-amber-500/15 !text-amber-300 !border-amber-500/25",
+      "!bg-violet-600 !text-white !border-violet-400/30 hover:!bg-violet-500",
       opts,
     );
     if (opts.button) {

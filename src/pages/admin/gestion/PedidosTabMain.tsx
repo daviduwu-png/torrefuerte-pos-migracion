@@ -43,71 +43,76 @@ export default function PedidosTab() {
     setBusqueda(""); // limpiar busqueda al cambiar tab
   }, []);
 
-  // tabsConfig solo se recrea si cambian los conteos
+  // Aplicar filtro de proveedor ANTES de contar tabs para que los contadores reflejen el proveedor activo
+  const sinStockProv = useMemo(
+    () => (filtroProveedor ? sinStock.filter((p) => p.proveedor === filtroProveedor) : sinStock),
+    [sinStock, filtroProveedor],
+  );
+  const stockCriticoProv = useMemo(
+    () => (filtroProveedor ? stockCritico.filter((p) => p.proveedor === filtroProveedor) : stockCritico),
+    [stockCritico, filtroProveedor],
+  );
+  const masVendidosProv = useMemo(
+    () => (filtroProveedor ? masVendidos.filter((p) => p.proveedor === filtroProveedor) : masVendidos),
+    [masVendidos, filtroProveedor],
+  );
+
+  // tabsConfig solo se recrea si cambian los conteos filtrados
   const tabsConfig = useMemo(
     () => [
       {
         key: "sin_stock" as SubTab,
         label: "Sin Stock",
-        count: sinStock.length,
+        count: sinStockProv.length,
         icon: <AlertCircle className="w-4 h-4 text-rose-400" />,
-        activeClass:
-          "bg-rose-500/12 border-rose-500/35 text-rose-200 shadow-sm",
+        activeClass: "bg-rose-500/12 border-rose-500/35 text-rose-200",
         activeBadge: "bg-rose-500/20 text-rose-300",
       },
       {
         key: "critico" as SubTab,
         label: "Stock Crítico",
-        count: stockCritico.length,
+        count: stockCriticoProv.length,
         icon: <AlertTriangle className="w-4 h-4 text-amber-400" />,
-        activeClass:
-          "bg-amber-500/12 border-amber-500/35 text-amber-200 shadow-sm",
+        activeClass: "bg-amber-500/12 border-amber-500/35 text-amber-200",
         activeBadge: "bg-amber-500/20 text-amber-300",
       },
       {
         key: "mas_vendidos" as SubTab,
         label: "Más Vendidos",
-        count: masVendidos.length,
-        icon: <TrendingUp className="w-4 h-4 text-emerald-400" />,
-        activeClass:
-          "bg-emerald-500/12 border-emerald-500/35 text-emerald-200 shadow-sm",
-        activeBadge: "bg-emerald-500/20 text-emerald-300",
+        count: masVendidosProv.length,
+        icon: <TrendingUp className="w-4 h-4 text-violet-300" />,
+        activeClass: "bg-violet-500/12 border-violet-500/35 text-violet-200",
+        activeBadge: "bg-violet-500/20 text-violet-200",
       },
     ],
-    [sinStock.length, stockCritico.length, masVendidos.length],
+    [sinStockProv.length, stockCriticoProv.length, masVendidosProv.length],
   );
 
-  // productosActivos solo cambia si cambia la tab o los datos
+  // productosActivos ya viene filtrado por proveedor
   const productosActivos = useMemo((): Producto[] => {
     switch (activeTab) {
       case "sin_stock":
-        return sinStock;
+        return sinStockProv;
       case "critico":
-        return stockCritico;
+        return stockCriticoProv;
       case "mas_vendidos":
-        return masVendidos;
+        return masVendidosProv;
       default:
         return [];
     }
-  }, [activeTab, sinStock, stockCritico, masVendidos]);
+  }, [activeTab, sinStockProv, stockCriticoProv, masVendidosProv]);
 
-  // Aplicar filtro de proveedor y busqueda
+  // Aplicar filtro de búsqueda rápida
   const productosFiltrados = useMemo(() => {
-    let filtrados = productosActivos;
-    if (filtroProveedor) {
-      filtrados = filtrados.filter((p) => p.proveedor === filtroProveedor);
-    }
-    if (busqueda) {
-      const term = busqueda.toLowerCase();
-      filtrados = filtrados.filter(
-        (p) =>
-          p.nombre.toLowerCase().includes(term) ||
-          (p.codigo_interno && p.codigo_interno.toLowerCase().includes(term)) ||
-          (p.codigo_barras && p.codigo_barras.toLowerCase().includes(term)),
-      );
-    }
-    return filtrados;
-  }, [productosActivos, filtroProveedor, busqueda]);
+    if (!busqueda.trim()) return productosActivos;
+    const term = busqueda.trim().toLowerCase();
+    return productosActivos.filter(
+      (p) =>
+        p.nombre.toLowerCase().includes(term) ||
+        (p.codigo_interno && p.codigo_interno.toLowerCase().includes(term)) ||
+        (p.codigo_barras && p.codigo_barras.toLowerCase().includes(term)),
+    );
+  }, [productosActivos, busqueda]);
 
   // productosSeleccionadosData solo cambia si cambia la selección o los datos
   const productosSeleccionadosData = useMemo(
@@ -196,7 +201,7 @@ export default function PedidosTab() {
       case "mas_vendidos":
         return {
           icon: <TrendingUp className="w-10 h-10 opacity-30" />,
-          text: "No hay productos disponibles.",
+          text: "No hay ventas registradas en los últimos 90 días para este filtro.",
         };
       default:
         return {

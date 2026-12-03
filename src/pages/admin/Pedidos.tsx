@@ -49,7 +49,7 @@ export default function Pedidos() {
           <PedidosTab />
         </div>
         <div className={mode === "historial" ? "contents" : "hidden"}>
-          <HistorialPedidos />
+          <HistorialPedidos isActive={mode === "historial"} />
         </div>
       </div>
     </div>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Search,
   Filter,
@@ -7,13 +7,19 @@ import {
   CheckCircle,
   XCircle,
   Clock,
+  X,
 } from "lucide-react";
 import { useApartados } from "./apartados/hooks/useApartados";
 import { ApartadoDetalleModal } from "./apartados/components/ApartadoDetalleModal";
 import { Select } from "../../../components/ui/Select";
 import { Apartado } from "../../../api/tauri";
+import { formatFechaHoraCorta } from "../../../utils/dateFormat";
 
-export default function ApartadosTabMain() {
+interface ApartadosTabMainProps {
+  isActive?: boolean;
+}
+
+export default function ApartadosTabMain({ isActive = true }: ApartadosTabMainProps) {
   const {
     apartados,
     loading,
@@ -22,7 +28,7 @@ export default function ApartadosTabMain() {
     estadoFiltro,
     setFiltroEstado,
     recargar,
-  } = useApartados();
+  } = useApartados(isActive);
 
   const [apartadoSeleccionado, setApartadoSeleccionado] = useState<
     number | null
@@ -44,15 +50,28 @@ export default function ApartadosTabMain() {
           ? "rose"
           : "violet";
 
-  const filtrados = apartados.filter((a) => {
-    const termFolio = busqueda.toLowerCase().replace(/[^a-z0-9]/g, "");
-    const folioStr = `apt${a.id}`;
-    return (
-      a.id.toString().includes(busqueda.trim()) ||
-      (termFolio && folioStr.includes(termFolio)) ||
-      a.cliente_nombre.toLowerCase().includes(busqueda.toLowerCase().trim())
-    );
-  });
+  const filtrados = useMemo(
+    () =>
+      apartados.filter((a) => {
+        const termFolio = busqueda.toLowerCase().replace(/[^a-z0-9]/g, "");
+        const folioStr = `apt${a.id}`;
+        return (
+          a.id.toString().includes(busqueda.trim()) ||
+          (termFolio && folioStr.includes(termFolio)) ||
+          a.cliente_nombre.toLowerCase().includes(busqueda.toLowerCase().trim())
+        );
+      }),
+    [apartados, busqueda],
+  );
+
+  const totalPendiente = useMemo(
+    () =>
+      filtrados.reduce(
+        (acc, a) => acc + (a.estado === "activo" ? a.monto_pendiente : 0),
+        0,
+      ),
+    [filtrados],
+  );
 
   return (
     <div className="flex flex-col lg:flex-row gap-4 lg:gap-6 lg:h-full min-h-0 flex-1 animate-in fade-in duration-300">
@@ -90,19 +109,37 @@ export default function ApartadosTabMain() {
                   placeholder="Por cliente o folio..."
                   value={busqueda}
                   onChange={(e) => setBusqueda(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2.5 glass-input rounded-xl text-xs sm:text-sm"
+                  className="w-full pl-9 pr-8 py-2.5 glass-input rounded-xl text-xs sm:text-sm"
                 />
+                {busqueda && (
+                  <button
+                    type="button"
+                    onClick={() => setBusqueda("")}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white transition-colors"
+                    aria-label="Limpiar búsqueda"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
             </div>
           </div>
 
-          <div className="lg:mt-auto pt-4 border-t border-white/[0.08] flex flex-col gap-3">
+          <div className="lg:mt-auto pt-4 border-t border-white/[0.08] flex flex-col gap-2.5">
             <div className="flex items-center justify-between px-3.5 py-2.5 bg-[#0A0A10] border border-white/[0.08] rounded-xl">
               <span className="text-xs font-semibold text-slate-400">
                 Total de Registros
               </span>
-              <span className="text-sm font-bold text-white font-mono">
+              <span className="text-sm font-bold text-white font-mono tabular-nums">
                 {filtrados.length}
+              </span>
+            </div>
+            <div className="flex items-center justify-between px-3.5 py-2.5 bg-[#0A0A10] border border-white/[0.08] rounded-xl">
+              <span className="text-xs font-semibold text-slate-400">
+                Saldo Pendiente
+              </span>
+              <span className="text-sm font-bold text-violet-300 font-mono tabular-nums">
+                ${totalPendiente.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
             </div>
           </div>
@@ -147,23 +184,14 @@ export default function ApartadosTabMain() {
                     <td className="px-5 py-3.5 text-slate-100 font-medium">
                       {a.cliente_nombre}
                     </td>
-                    <td className="px-5 py-3.5 text-slate-400 text-xs">
-                      {new Date(a.fecha.replace(" ", "T")).toLocaleString(
-                        "es-MX",
-                        {
-                          day: "2-digit",
-                          month: "short",
-                          year: "numeric",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        },
-                      )}
+                    <td className="px-5 py-3.5 text-slate-400 text-xs tabular-nums">
+                      {formatFechaHoraCorta(a.fecha)}
                     </td>
-                    <td className="px-5 py-3.5 text-emerald-400 font-bold font-mono">
-                      ${a.total.toFixed(2)}
+                    <td className="px-5 py-3.5 text-white font-bold font-mono tabular-nums">
+                      ${a.total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </td>
-                    <td className="px-5 py-3.5 text-rose-400 font-bold font-mono">
-                      ${a.monto_pendiente.toFixed(2)}
+                    <td className="px-5 py-3.5 text-rose-400 font-bold font-mono tabular-nums">
+                      ${a.monto_pendiente.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </td>
                     <td className="px-5 py-3.5">
                       {a.estado === "activo" && (

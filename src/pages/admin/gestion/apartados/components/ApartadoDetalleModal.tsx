@@ -1,19 +1,33 @@
-import { useState, useEffect } from "react";
-import { createPortal } from "react-dom";
-import { X, Save, DollarSign, CheckCircle, Package } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import {
+  X,
+  Save,
+  DollarSign,
+  CheckCircle,
+  Package,
+  Loader2,
+} from "lucide-react";
 import {
   api,
   ApartadoConProductos,
   ApartadoProducto,
 } from "../../../../../api/tauri";
+import { Modal } from "../../../../../components/ui/Modal";
 import { notify } from "../../../../../utils/sileo";
 import { StyledSwal } from "../../../../../utils/swal";
+import { formatFechaHoraCorta } from "../../../../../utils/dateFormat";
 
 interface ApartadoDetalleModalProps {
   apartadoId: number;
   onClose: () => void;
   onApartadoActualizado: () => void;
 }
+
+const METODO_STYLES: Record<string, string> = {
+  Efectivo: "bg-emerald-500/15 border-emerald-500/40 text-emerald-300",
+  Tarjeta: "bg-sky-500/15 border-sky-500/40 text-sky-300",
+  Transferencia: "bg-violet-500/15 border-violet-500/40 text-violet-300",
+};
 
 export function ApartadoDetalleModal({
   apartadoId,
@@ -27,48 +41,56 @@ export function ApartadoDetalleModal({
   const [montoAbono, setMontoAbono] = useState("");
   const [metodoPago, setMetodoPago] = useState("Efectivo");
 
-  // Load details
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
   useEffect(() => {
     let mounted = true;
+    setLoading(true);
+    setModoAbono(false);
+    setMontoAbono("");
+
     api.obtenerApartado(apartadoId).then((res) => {
-      if (mounted) {
-        if (res.success && res.data) setData(res.data);
-        else {
-          notify.error({
-            title: "Error",
-            description: "No se pudo cargar el apartado.",
-          });
-          onClose();
-        }
-        setLoading(false);
+      if (!mounted) return;
+      if (res.success && res.data) {
+        setData(res.data);
+      } else {
+        notify.error({
+          title: "Error",
+          description: "No se pudo cargar el apartado.",
+        });
+        onCloseRef.current();
       }
+      setLoading(false);
     });
     return () => {
       mounted = false;
     };
-  }, [apartadoId, onClose]);
+  }, [apartadoId]);
 
   const handleAbonar = async () => {
+    if (procesando || !data) return;
     const monto = parseFloat(montoAbono);
     if (isNaN(monto) || monto <= 0) {
-      return notify.warning({
+      notify.warning({
         title: "Inválido",
         description: "Ingresa un monto válido.",
       });
+      return;
     }
-    if (!data) return;
-    if (monto > data.apartado.monto_pendiente) {
-      return notify.warning({
+    if (monto > data.apartado.monto_pendiente + 0.005) {
+      notify.warning({
         title: "Monto excedido",
         description: "El abono supera el monto pendiente.",
       });
+      return;
     }
 
     setProcesando(true);
     try {
       const res = await api.abonarApartado({
         apartado_id: apartadoId,
-        monto,
+        monto: Math.min(monto, data.apartado.monto_pendiente),
         metodo_pago: metodoPago,
       });
 
@@ -79,7 +101,7 @@ export function ApartadoDetalleModal({
       } else {
         notify.error({ title: "Error", description: res.message });
       }
-    } catch (e) {
+    } catch {
       notify.error({ title: "Error", description: "Fallo de conexión." });
     } finally {
       setProcesando(false);
@@ -87,9 +109,11 @@ export function ApartadoDetalleModal({
   };
 
   const handleCancelar = () => {
+    if (procesando) return;
     notify.warning({
       title: "¿Estás seguro?",
-      description: "Esta acción cancelará el apartado permanentemente y devolverá los productos al stock.",
+      description:
+        "Esta acción cancelará el apartado permanentemente y devolverá los productos al stock.",
       button: {
         title: "Sí, cancelar",
         onClick: async () => {
@@ -97,13 +121,16 @@ export function ApartadoDetalleModal({
           try {
             const res = await api.cancelarApartado(apartadoId);
             if (res.success) {
-              notify.success({ title: "Cancelado", description: "Apartado cancelado con éxito." });
+              notify.success({
+                title: "Cancelado",
+                description: "Apartado cancelado con éxito.",
+              });
               onApartadoActualizado();
               onClose();
             } else {
               notify.error({ title: "Error", description: res.message });
             }
-          } catch (e) {
+          } catch {
             notify.error({ title: "Error", description: "Fallo de conexión." });
           } finally {
             setProcesando(false);
@@ -114,6 +141,7 @@ export function ApartadoDetalleModal({
   };
 
   const handleLiquidar = async () => {
+    if (procesando) return;
     const result = await StyledSwal.fire({
       title: "¿Liquidar apartado?",
       text: "Selecciona el método de pago para generar el ticket de venta final:",
@@ -142,7 +170,6 @@ export function ApartadoDetalleModal({
           description: "Ticket generado correctamente.",
         });
 
-        // Imprimir el ticket generado
         try {
           await api.imprimirTicket(res.data, undefined, true);
         } catch (e) {
@@ -159,56 +186,68 @@ export function ApartadoDetalleModal({
         notify.error({ title: "Error", description: res.message });
       }
     } catch {
-      notify.error({ title: "Error", description: "Error de conexión" });
+      notify.error({ title: "Error", description: "Error de conexión." });
     } finally {
       setProcesando(false);
     }
   };
 
-  if (loading || !data)
-    return createPortal(
-      <div className="fixed inset-0 z-[900] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-        <div className="w-10 h-10 border-4 border-violet-500 border-t-transparent rounded-full animate-spin" />
-      </div>,
-      document.body,
-    );
+  const apartado = data?.apartado;
+  const productos = data?.productos ?? [];
+  const abonos = data?.abonos ?? [];
 
-  const { apartado, productos, abonos } = data;
-
-  const metodoStyles: Record<string, string> = {
-    Efectivo: "bg-emerald-500/15 border-emerald-500/40 text-emerald-300",
-    Tarjeta: "bg-sky-500/15 border-sky-500/40 text-sky-300",
-    Transferencia: "bg-violet-500/15 border-violet-500/40 text-violet-300",
-  };
-
-  return createPortal(
-    <div className="fixed inset-0 z-[900] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-      <div className="w-full max-w-3xl bg-[#0E0E15] border border-white/[0.08] rounded-2xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden">
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/[0.08] bg-[#0A0A10]">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="p-2.5 bg-violet-500/15 border border-violet-500/30 text-violet-400 rounded-xl shrink-0">
-              <Package className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <h2 className="text-lg font-bold text-white leading-tight">
-                Apartado #{apartado.id}
-              </h2>
-              <p className="text-xs text-slate-400 truncate mt-0.5">
-                Cliente: {apartado.cliente_nombre}
-              </p>
-            </div>
-          </div>
+  const footer =
+    !loading && apartado && apartado.estado === "activo" && !modoAbono ? (
+      <>
+        <button
+          type="button"
+          onClick={handleCancelar}
+          disabled={procesando}
+          className="px-4 py-2 bg-rose-500/12 hover:bg-rose-500/20 disabled:opacity-50 text-rose-400 font-bold rounded-xl border border-rose-500/30 flex items-center gap-2 transition-colors text-sm"
+        >
+          <X className="w-4 h-4" />
+          Cancelar Apartado
+        </button>
+        {apartado.monto_pendiente > 0.01 && (
           <button
-            onClick={onClose}
-            className="p-2 text-slate-400 hover:text-white hover:bg-white/[0.06] rounded-lg transition-colors shrink-0"
+            type="button"
+            onClick={() => setModoAbono(true)}
+            disabled={procesando}
+            className="px-5 py-2 bg-violet-600 hover:bg-violet-500 active:bg-violet-700 disabled:opacity-50 text-white border border-violet-400/30 font-bold rounded-xl flex items-center gap-2 transition-colors text-sm"
           >
-            <X className="w-5 h-5" />
+            <DollarSign className="w-4 h-4" />
+            Registrar Abono
           </button>
-        </div>
+        )}
+      </>
+    ) : undefined;
 
-        {/* Body */}
-        <div className="flex-1 overflow-y-auto custom-scrollbar p-5 sm:p-6 space-y-6">
+  return (
+    <Modal
+      open={true}
+      onClose={onClose}
+      size="3xl"
+      title={apartado ? `Apartado #${apartado.id}` : `Apartado #${apartadoId}`}
+      subtitle={
+        apartado
+          ? `Cliente: ${apartado.cliente_nombre}`
+          : "Cargando detalle del apartado..."
+      }
+      icon={
+        <div className="w-10 h-10 rounded-xl bg-violet-500/12 border border-violet-500/25 flex items-center justify-center">
+          <Package className="w-5 h-5 text-violet-300" />
+        </div>
+      }
+      bodyClassName="p-5 sm:p-6 space-y-6"
+      footer={footer}
+    >
+      {loading || !apartado ? (
+        <div className="flex flex-col items-center justify-center py-16 gap-3">
+          <Loader2 className="w-8 h-8 text-violet-400 animate-spin" />
+          <p className="text-sm text-slate-400">Cargando apartado...</p>
+        </div>
+      ) : (
+        <>
           {/* Status & Totals */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="bg-[#0A0A10] p-4 rounded-xl border border-white/[0.08]">
@@ -233,15 +272,21 @@ export function ApartadoDetalleModal({
             </div>
             <div className="bg-[#0A0A10] p-4 rounded-xl border border-white/[0.08]">
               <p className="text-xs text-slate-400 font-medium">Total</p>
-              <p className="text-xl font-bold text-white mt-1 font-mono">
+              <p className="text-xl font-bold text-white mt-1 font-mono tabular-nums">
                 ${apartado.total.toFixed(2)}
               </p>
             </div>
-            <div className="bg-[#0A0A10] p-4 rounded-xl border border-white/[0.08] relative overflow-hidden">
+            <div className="bg-[#0A0A10] p-4 rounded-xl border border-white/[0.08]">
               <p className="text-xs text-slate-400 font-medium">
                 Monto Pendiente
               </p>
-              <p className="text-xl font-black text-rose-400 mt-1 font-mono">
+              <p
+                className={`text-xl font-black mt-1 font-mono tabular-nums ${
+                  apartado.monto_pendiente <= 0.01
+                    ? "text-emerald-400"
+                    : "text-rose-400"
+                }`}
+              >
                 ${apartado.monto_pendiente.toFixed(2)}
               </p>
             </div>
@@ -259,8 +304,12 @@ export function ApartadoDetalleModal({
                     <th className="px-4 py-3 font-semibold">Código</th>
                     <th className="px-4 py-3 font-semibold">Producto</th>
                     <th className="px-4 py-3 text-right font-semibold">Cant.</th>
-                    <th className="px-4 py-3 text-right font-semibold">Precio</th>
-                    <th className="px-4 py-3 text-right font-semibold">Subtotal</th>
+                    <th className="px-4 py-3 text-right font-semibold">
+                      Precio
+                    </th>
+                    <th className="px-4 py-3 text-right font-semibold">
+                      Subtotal
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/[0.06]">
@@ -275,13 +324,13 @@ export function ApartadoDetalleModal({
                       <td className="px-4 py-3 text-slate-100 font-medium">
                         {prod.nombre}
                       </td>
-                      <td className="px-4 py-3 text-right text-white font-mono">
+                      <td className="px-4 py-3 text-right text-white font-mono tabular-nums">
                         {prod.cantidad}
                       </td>
-                      <td className="px-4 py-3 text-right text-slate-300 font-mono">
+                      <td className="px-4 py-3 text-right text-slate-300 font-mono tabular-nums">
                         ${prod.precio_unitario.toFixed(2)}
                       </td>
-                      <td className="px-4 py-3 text-right text-emerald-400 font-bold font-mono">
+                      <td className="px-4 py-3 text-right text-white font-bold font-mono tabular-nums">
                         ${prod.subtotal.toFixed(2)}
                       </td>
                     </tr>
@@ -292,7 +341,7 @@ export function ApartadoDetalleModal({
           </div>
 
           {/* Historial de Abonos Table */}
-          {abonos && abonos.length > 0 && (
+          {abonos.length > 0 && (
             <div>
               <h3 className="text-sm font-bold text-white mb-3">
                 Historial de Pagos
@@ -304,22 +353,19 @@ export function ApartadoDetalleModal({
                       <th className="px-4 py-3 font-semibold">Fecha</th>
                       <th className="px-4 py-3 font-semibold">Método</th>
                       <th className="px-4 py-3 font-semibold">Notas</th>
-                      <th className="px-4 py-3 text-right font-semibold">Monto</th>
+                      <th className="px-4 py-3 text-right font-semibold">
+                        Monto
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/[0.06]">
                     {abonos.map((abono) => (
-                      <tr key={abono.id} className="hover:bg-white/[0.03] transition-colors">
-                        <td className="px-4 py-3 text-slate-300 text-xs">
-                          {new Date(
-                            abono.fecha.replace(" ", "T"),
-                          ).toLocaleDateString("es-MX", {
-                            day: "2-digit",
-                            month: "2-digit",
-                            year: "numeric",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
+                      <tr
+                        key={abono.id}
+                        className="hover:bg-white/[0.03] transition-colors"
+                      >
+                        <td className="px-4 py-3 text-slate-300 text-xs tabular-nums">
+                          {formatFechaHoraCorta(abono.fecha)}
                         </td>
                         <td className="px-4 py-3">
                           <span className="px-2.5 py-1 bg-[#14141E] text-slate-200 rounded-md text-xs border border-white/10 font-semibold uppercase">
@@ -329,7 +375,7 @@ export function ApartadoDetalleModal({
                         <td className="px-4 py-3 text-slate-400 text-xs">
                           {abono.notas || "—"}
                         </td>
-                        <td className="px-4 py-3 text-right text-emerald-400 font-bold font-mono">
+                        <td className="px-4 py-3 text-right text-emerald-400 font-bold font-mono tabular-nums">
                           ${abono.monto.toFixed(2)}
                         </td>
                       </tr>
@@ -340,31 +386,9 @@ export function ApartadoDetalleModal({
             </div>
           )}
 
-          {/* Actions Section */}
-          {apartado.estado === "activo" && !modoAbono && (
-            <div className="flex flex-wrap justify-end gap-3 pt-4 border-t border-white/[0.08]">
-              <button
-                onClick={handleCancelar}
-                disabled={procesando}
-                className="px-5 py-2.5 bg-rose-500/12 hover:bg-rose-500/20 text-rose-400 font-bold rounded-xl border border-rose-500/30 flex items-center gap-2 transition-colors text-sm"
-              >
-                <X className="w-4 h-4" />
-                Cancelar Apartado
-              </button>
-              {apartado.monto_pendiente > 0 && (
-                <button
-                  onClick={() => setModoAbono(true)}
-                  className="px-5 py-2.5 bg-violet-600 hover:bg-violet-500 active:bg-violet-700 text-white border border-violet-400/30 font-bold rounded-xl flex items-center gap-2 transition-colors text-sm"
-                >
-                  <DollarSign className="w-4 h-4" />
-                  Registrar Abono
-                </button>
-              )}
-            </div>
-          )}
-
+          {/* Panel inline de nuevo abono */}
           {modoAbono && (
-            <div className="bg-[#0A0A10] p-5 rounded-xl border border-violet-500/30 mt-4">
+            <div className="bg-[#0A0A10] p-5 rounded-xl border border-violet-500/30">
               <h3 className="text-sm font-bold text-white mb-4">
                 Registrar Nuevo Abono
               </h3>
@@ -377,6 +401,9 @@ export function ApartadoDetalleModal({
                     <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" />
                     <input
                       type="number"
+                      step="0.01"
+                      min="0"
+                      max={apartado.monto_pendiente}
                       value={montoAbono}
                       onChange={(e) => setMontoAbono(e.target.value)}
                       placeholder="0.00"
@@ -394,9 +421,9 @@ export function ApartadoDetalleModal({
                         key={m}
                         type="button"
                         onClick={() => setMetodoPago(m)}
-                        className={`py-2.5 px-2 rounded-xl text-xs font-bold border transition-all truncate ${
+                        className={`py-2.5 px-2 rounded-xl text-xs font-bold border transition-colors truncate ${
                           metodoPago === m
-                            ? metodoStyles[m]
+                            ? METODO_STYLES[m]
                             : "bg-[#14141E] border-white/10 text-slate-400 hover:bg-white/[0.06] hover:text-white"
                         }`}
                       >
@@ -406,10 +433,11 @@ export function ApartadoDetalleModal({
                   </div>
                 </div>
               </div>
-              <div className="flex flex-wrap justify-end gap-3 mt-5">
+              <div className="flex flex-wrap justify-end gap-2.5 mt-5">
                 <button
                   type="button"
                   onClick={() => setModoAbono(false)}
+                  disabled={procesando}
                   className="px-4 py-2 rounded-xl bg-[#14141E] hover:bg-white/[0.08] border border-white/12 text-slate-200 text-sm font-semibold transition-colors"
                 >
                   Cancelar
@@ -420,7 +448,11 @@ export function ApartadoDetalleModal({
                   disabled={procesando || !montoAbono}
                   className="px-5 py-2 bg-violet-600 hover:bg-violet-500 active:bg-violet-700 disabled:opacity-50 disabled:cursor-not-allowed text-white border border-violet-400/30 text-sm font-bold rounded-xl flex items-center gap-2 transition-colors"
                 >
-                  <Save className="w-4 h-4" />
+                  {procesando ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Save className="w-4 h-4" />
+                  )}
                   Guardar Abono
                 </button>
               </div>
@@ -441,17 +473,17 @@ export function ApartadoDetalleModal({
                 generar el ticket final y descontar el stock.
               </p>
               <button
+                type="button"
                 onClick={handleLiquidar}
                 disabled={procesando}
                 className="px-8 py-3 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white border border-emerald-400/30 font-bold rounded-xl transition-colors"
               >
-                LIQUIDAR APARTADO
+                {procesando ? "Procesando..." : "LIQUIDAR APARTADO"}
               </button>
             </div>
           )}
-        </div>
-      </div>
-    </div>,
-    document.body,
+        </>
+      )}
+    </Modal>
   );
 }

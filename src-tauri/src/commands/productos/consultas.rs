@@ -182,6 +182,67 @@ pub fn obtener_producto(id: i64, state: State<AppState>) -> ApiResponse<Producto
     }
 }
 
+/// Construye la cláusula WHERE compartida para paginación y conteo por estado fiscal.
+fn build_catalogo_where(filtros: &ProductoFiltrosPaginado, include_facturable: bool) -> String {
+    let mut where_parts: Vec<String> = vec!["1=1".to_string()];
+
+    if include_facturable {
+        if let Some(facturable) = filtros.facturable {
+            where_parts.push(format!("facturable = {}", if facturable { 1 } else { 0 }));
+        }
+    }
+
+    if let Some(categoria_id) = filtros.categoria_id {
+        where_parts.push(format!("categoria_id = {}", categoria_id));
+    }
+
+    if let Some(ref marca) = filtros.marca {
+        if !marca.is_empty() {
+            where_parts.push(format!(
+                "marca = '{}' COLLATE NOCASE",
+                marca.replace('\'', "''")
+            ));
+        }
+    }
+
+    if let Some(ref proveedor) = filtros.proveedor {
+        if !proveedor.is_empty() {
+            where_parts.push(format!(
+                "proveedor = '{}' COLLATE NOCASE",
+                proveedor.replace('\'', "''")
+            ));
+        }
+    }
+
+    if let Some(ref busqueda) = filtros.busqueda {
+        let b = busqueda.trim();
+        if !b.is_empty() {
+            let tokens: Vec<String> = b
+                .split_whitespace()
+                .filter(|t| !t.is_empty())
+                .map(|t| format!("%{}%", t.replace('\'', "''")))
+                .collect();
+
+            if !tokens.is_empty() {
+                let nombre_conds: String = tokens
+                    .iter()
+                    .map(|tok| format!("nombre LIKE '{}'", tok))
+                    .collect::<Vec<_>>()
+                    .join(" AND ");
+
+                let escaped = b.replace('\'', "''");
+                where_parts.push(format!(
+                    "(codigo_barras = '{esc}' OR codigo_interno = '{esc}' OR ({nombre_conds}))",
+                    esc = escaped,
+                    nombre_conds = nombre_conds
+                ));
+            }
+        }
+    }
+
+    where_parts.join(" AND ")
+}
+
 /// Consultar productos paginados con filtros server-side (optimizado para grandes volúmenes)
 #[tauri::command]
 pub fn consultar_productos_paginado(
@@ -195,67 +256,7 @@ pub fn consultar_productos_paginado(
     let page_size = filtros.page_size.unwrap_or(50).clamp(1, 200);
     let offset = (page - 1) * page_size;
 
-    // ─── Construir cláusula WHERE compartida ───────────────────────────────────
-    let mut where_parts: Vec<String> = vec!["1=1".to_string()];
-
-    // Filtro facturable
-    if let Some(facturable) = filtros.facturable {
-        where_parts.push(format!("facturable = {}", if facturable { 1 } else { 0 }));
-    }
-
-    // Filtro categoría
-    if let Some(categoria_id) = filtros.categoria_id {
-        where_parts.push(format!("categoria_id = {}", categoria_id));
-    }
-
-    // Filtro marca (exact, case-insensitive)
-    if let Some(ref marca) = filtros.marca {
-        if !marca.is_empty() {
-            where_parts.push(format!(
-                "marca = '{}' COLLATE NOCASE",
-                marca.replace('\'', "''")
-            ));
-        }
-    }
-
-    // Filtro proveedor (exact, case-insensitive)
-    if let Some(ref proveedor) = filtros.proveedor {
-        if !proveedor.is_empty() {
-            where_parts.push(format!(
-                "proveedor = '{}' COLLATE NOCASE",
-                proveedor.replace('\'', "''")
-            ));
-        }
-    }
-
-    // Búsqueda por nombre / código (tokens inline en SQL)
-    if let Some(ref busqueda) = filtros.busqueda {
-        let b = busqueda.trim();
-        if !b.is_empty() {
-            let tokens: Vec<String> = b
-                .split_whitespace()
-                .filter(|t| !t.is_empty())
-                .map(|t| format!("%{}%", t.replace("'", "''")))
-                .collect();
-
-            if !tokens.is_empty() {
-                let nombre_conds: String = tokens
-                    .iter()
-                    .map(|tok| format!("nombre LIKE '{}'", tok))
-                    .collect::<Vec<_>>()
-                    .join(" AND ");
-
-                let escaped = b.replace("'", "''");
-                where_parts.push(format!(
-                    "(codigo_barras = '{esc}' OR codigo_interno = '{esc}' OR ({nombre_conds}))",
-                    esc = escaped,
-                    nombre_conds = nombre_conds
-                ));
-            }
-        }
-    }
-
-    let where_clause = where_parts.join(" AND ");
+    let where_clause = build_catalogo_where(&filtros, true);
 
     // ─── Contar total ──────────────────────────────────────────────────────────
     let count_sql = format!(
@@ -299,26 +300,28 @@ pub fn consultar_productos_paginado(
     )
 }
 
-/// Obtener conteo de productos facturables y no facturables
+/// Obtener conteo de productos facturables y no facturables (respetando categoría, marca, proveedor y búsqueda)
 #[tauri::command]
-pub fn conteo_productos_facturable(state: State<AppState>) -> ApiResponse<ConteoFacturable> {
+pub fn conteo_productos_facturable(
+    filtros: Option<ProductoFiltrosPaginado>,
+    state: State<AppState>,
+) -> ApiResponse<ConteoFacturable> {
     let conn = state.db.conn.lock().unwrap();
+    let filtros = filtros.unwrap_or_default();
+    let where_clause = build_catalogo_where(&filtros, false);
 
-    let facturables: i64 = conn
-        .query_row(
-            "SELECT COUNT(*) FROM producto WHERE facturable = 1",
-            [],
-            |row| row.get(0),
-        )
-        .unwrap_or(0);
+    let sql = format!(
+        r#"SELECT
+               COALESCE(SUM(CASE WHEN facturable = 1 THEN 1 ELSE 0 END), 0),
+               COALESCE(SUM(CASE WHEN facturable = 0 THEN 1 ELSE 0 END), 0)
+           FROM producto
+           WHERE {}"#,
+        where_clause
+    );
 
-    let no_facturables: i64 = conn
-        .query_row(
-            "SELECT COUNT(*) FROM producto WHERE facturable = 0",
-            [],
-            |row| row.get(0),
-        )
-        .unwrap_or(0);
+    let (facturables, no_facturables): (i64, i64) = conn
+        .query_row(&sql, [], |row| Ok((row.get(0)?, row.get(1)?)))
+        .unwrap_or((0, 0));
 
     ApiResponse::success(
         "Conteo obtenido",

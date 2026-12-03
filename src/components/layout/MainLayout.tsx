@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import Footer from "./Footer";
@@ -20,6 +20,7 @@ import {
   Truck,
   Settings,
   Menu,
+  Loader2,
 } from "lucide-react";
 
 interface MainLayoutProps {
@@ -121,13 +122,23 @@ const getPageInfo = (pathname: string) => {
 };
 
 function DateTimeDisplay() {
-  const [now, setNow] = useState(new Date());
+  const [now, setNow] = useState(() => new Date());
 
+  // Solo muestra hora y minuto: actualizar únicamente al cambiar el minuto (evita 60 re-renders/min)
   useEffect(() => {
-    const tick = setInterval(() => {
+    let intervalId: ReturnType<typeof setInterval> | null = null;
+    const msUntilNextMinute =
+      (60 - new Date().getSeconds()) * 1000 - new Date().getMilliseconds() + 50;
+
+    const timeoutId = setTimeout(() => {
       setNow(new Date());
-    }, 1000);
-    return () => clearInterval(tick);
+      intervalId = setInterval(() => setNow(new Date()), 60_000);
+    }, Math.max(250, msUntilNextMinute));
+
+    return () => {
+      clearTimeout(timeoutId);
+      if (intervalId) clearInterval(intervalId);
+    };
   }, []);
 
   const hora = now.toLocaleTimeString("es-MX", {
@@ -216,7 +227,18 @@ export default function MainLayout({ userType }: MainLayoutProps) {
               : "px-3 sm:px-4 lg:px-6 py-3 sm:py-4"
           }`}
         >
-          <Outlet />
+          <Suspense
+            fallback={
+              <div className="flex-1 flex items-center justify-center p-8 text-slate-400">
+                <div className="flex items-center gap-2.5 text-sm font-medium">
+                  <Loader2 className="w-5 h-5 text-violet-400 animate-spin" />
+                  <span>Cargando módulo...</span>
+                </div>
+              </div>
+            }
+          >
+            <Outlet />
+          </Suspense>
         </main>
 
         {/* Footer */}

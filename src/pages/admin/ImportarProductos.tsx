@@ -24,12 +24,20 @@ export default function ImportarProductos() {
     [],
   );
   const [datosProcesados, setDatosProcesados] = useState<ProductoInput[]>([]);
+  const [procesandoArchivo, setProcesandoArchivo] = useState(false);
   const [importando, setImportando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [stats, setStats] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const resetFileInput = () => {
+    if (inputRef.current) inputRef.current.value = "";
+  };
+
   const processFile = async (file: File) => {
+    setProcesandoArchivo(true);
+    setError(null);
+    setStats(null);
     try {
       const buffer = await file.arrayBuffer();
       const workbook = read(buffer);
@@ -176,13 +184,17 @@ export default function ImportarProductos() {
 
         if (!codigoInterno || !nombre) continue;
 
-        // EAN logic
+        // EAN logic: normalizar números/decimales (.0) o notación científica de Excel
         let codigoBarras = "";
         if (idxEan !== -1) {
-          const rawEan = String(row[idxEan] || "");
-          // Simple check: if explicit E notation, fix it, else assume string
-          // Excel ean might be number.
-          if (rawEan.length >= 8 && rawEan.length <= 14) codigoBarras = rawEan;
+          const rawVal = row[idxEan];
+          let rawEan = "";
+          if (typeof rawVal === "number" && Number.isFinite(rawVal)) {
+            rawEan = Math.round(rawVal).toString();
+          } else {
+            rawEan = String(rawVal ?? "").trim().replace(/\.0+$/, "");
+          }
+          if (/^\d{8,14}$/.test(rawEan)) codigoBarras = rawEan;
         }
 
         const precioCompra = cleanPrice(
@@ -238,6 +250,8 @@ export default function ImportarProductos() {
       setError(err.message || "Error al procesar el archivo.");
       setPrevisualizacion([]);
       setDatosProcesados([]);
+    } finally {
+      setProcesandoArchivo(false);
     }
   };
 
@@ -245,7 +259,8 @@ export default function ImportarProductos() {
     e.preventDefault();
     setArrastrando(false);
     const file = e.dataTransfer.files[0];
-    if (file && (file.name.endsWith(".xlsx") || file.name.endsWith(".xls"))) {
+    const lowerName = file?.name.toLowerCase() ?? "";
+    if (file && (lowerName.endsWith(".xlsx") || lowerName.endsWith(".xls"))) {
       setArchivo(file);
       processFile(file);
     } else {
@@ -259,6 +274,7 @@ export default function ImportarProductos() {
       setArchivo(file);
       processFile(file);
     }
+    resetFileInput();
   };
 
   const handleImportar = async () => {
@@ -267,18 +283,14 @@ export default function ImportarProductos() {
     setImportando(true);
     setError(null);
     try {
-      // Send in one chunk since we implemented bulk in Rust
-      // If > 2000 items, maybe specific chunking is better, but Rust SQLite tx handles thousands easily.
-      // IPC limit might be an issue (few MBs).
-      // 5000 items * 200 bytes = 1MB. Should be fine.
-
       const response = await api.importarProductosTruper(datosProcesados);
 
       if (response.success) {
-        setStats(response.message); // Should contain "Importación completada..."
+        setStats(response.message);
         setArchivo(null);
         setPrevisualizacion([]);
         setDatosProcesados([]);
+        resetFileInput();
       } else {
         setError(response.message);
       }
@@ -332,7 +344,19 @@ export default function ImportarProductos() {
           className="hidden"
         />
 
-        {archivo ? (
+        {procesandoArchivo ? (
+          <div className="space-y-3 py-2">
+            <div className="w-12 h-12 md:w-14 md:h-14 mx-auto bg-violet-500/15 border border-violet-500/30 rounded-2xl flex items-center justify-center">
+              <Loader2 className="w-6 h-6 md:w-7 md:h-7 text-violet-400 animate-spin" />
+            </div>
+            <p className="text-sm md:text-base font-bold text-white">
+              Analizando archivo Excel...
+            </p>
+            <p className="text-xs text-slate-400">
+              Detectando columnas, códigos y precios
+            </p>
+          </div>
+        ) : archivo ? (
           <div className="space-y-3">
             <div className="w-12 h-12 md:w-14 md:h-14 mx-auto bg-emerald-500/15 border border-emerald-500/30 rounded-2xl flex items-center justify-center">
               <CheckCircle className="w-6 h-6 md:w-7 md:h-7 text-emerald-400" />
@@ -355,6 +379,7 @@ export default function ImportarProductos() {
                 setDatosProcesados([]);
                 setError(null);
                 setStats(null);
+                resetFileInput();
               }}
               className="px-3 py-1.5 rounded-xl bg-rose-500/12 hover:bg-rose-500/20 border border-rose-500/30 text-xs text-rose-400 hover:text-rose-300 font-bold inline-flex items-center gap-1.5 mx-auto transition-colors"
             >

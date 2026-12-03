@@ -28,7 +28,7 @@ pub fn reporte_ventas_semanales(
     let query_tmpl = format!(
         r#"SELECT COALESCE(SUM({campo}), 0)
            FROM ticket t{joins}
-           WHERE DATE(t.fecha) BETWEEN ? AND ?{filtro}"#,
+           WHERE t.fecha >= ? AND t.fecha < ?{filtro}"#,
         campo = campo_total(facturable),
         joins = joins_facturable(facturable),
         filtro = filtro_facturable(facturable),
@@ -52,11 +52,12 @@ pub fn reporte_ventas_semanales(
             labels.push(format!("{} {} - {} {}", d_lunes, mes_lunes, d_sabado, mes_sabado));
         }
 
+        let fin_semana = sabado.min(base) + Duration::days(1);
         let lunes_str = lunes.format("%Y-%m-%d").to_string();
-        let sabado_str = sabado.format("%Y-%m-%d").to_string();
+        let fin_str = fin_semana.format("%Y-%m-%d").to_string();
 
         let total: f64 = conn
-            .query_row(&query_tmpl, params![lunes_str, sabado_str], |row| row.get(0))
+            .query_row(&query_tmpl, params![lunes_str, fin_str], |row| row.get(0))
             .unwrap_or(0.0);
 
         ventas.push(total);
