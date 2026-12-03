@@ -11,6 +11,8 @@ export default function Productos() {
   const [mode, setMode] = useState<Mode>("gestion");
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
   const [pendingChangesCount, setPendingChangesCount] = useState(0);
+  const [gestionRefresh, setGestionRefresh] = useState(0);
+  const [catalogoRefresh, setCatalogoRefresh] = useState(0);
 
   useEffect(() => {
     setPortalTarget(document.getElementById("header-actions-portal"));
@@ -57,10 +59,17 @@ export default function Productos() {
     <div className="flex-1 flex flex-col min-h-0 relative overflow-hidden">
       {portalTarget && createPortal(switchContent, portalTarget)}
       <div className={mode === "gestion" ? "contents" : "hidden"}>
-        <GestionProductos />
+        <GestionProductos
+          refreshTrigger={gestionRefresh}
+          onDataMutated={() => setCatalogoRefresh((v) => v + 1)}
+        />
       </div>
       <div className={mode === "catalogo" ? "contents" : "hidden"}>
-        <CatalogoProductos onPendingChangesChange={setPendingChangesCount} />
+        <CatalogoProductos
+          refreshTrigger={catalogoRefresh}
+          onPendingChangesChange={setPendingChangesCount}
+          onDataMutated={() => setGestionRefresh((v) => v + 1)}
+        />
       </div>
     </div>
   );

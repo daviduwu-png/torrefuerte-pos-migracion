@@ -1,15 +1,11 @@
 import { useState, useEffect } from "react";
-import { createPortal } from "react-dom";
 import { api, TicketConProductos } from "../../../../api/tauri";
 import {
   Search,
   Filter,
   Eye,
   FileText,
-  X,
   Loader2,
-  RotateCcw,
-  Printer,
   Clock,
   Calendar,
   ChevronDown,
@@ -17,6 +13,7 @@ import {
 import { StyledSwal as Swal } from "../../../../utils/swal";
 import { formatFechaHoraCorta, getFechaHoy } from "../../../../utils/dateFormat";
 import DatePicker from "../../../../components/ui/DatePicker";
+import TicketDetailModal, { getMetodoPagoBadge } from "./TicketDetailModal";
 
 const FILTER_LABELS: Record<"hoy" | "semana" | "mes" | "anio" | "custom", string> = {
   hoy: "Hoy",
@@ -25,26 +22,6 @@ const FILTER_LABELS: Record<"hoy" | "semana" | "mes" | "anio" | "custom", string
   anio: "Este Año",
   custom: "Rango",
 };
-
-function getMetodoPagoBadge(metodo?: string): string {
-  const normalized = (metodo || "").toLowerCase();
-  if (normalized.includes("efectivo")) {
-    return "bg-emerald-500/12 border-emerald-500/30 text-emerald-300";
-  }
-  if (
-    normalized.includes("tarjeta") ||
-    normalized.includes("débito") ||
-    normalized.includes("debito") ||
-    normalized.includes("crédito") ||
-    normalized.includes("credito")
-  ) {
-    return "bg-sky-500/12 border-sky-500/30 text-sky-300";
-  }
-  if (normalized.includes("transferencia") || normalized.includes("spei")) {
-    return "bg-violet-500/15 border-violet-500/30 text-violet-300";
-  }
-  return "bg-white/[0.05] border-white/10 text-slate-300";
-}
 
 export default function SalesHistory() {
   const [loading, setLoading] = useState(false);
@@ -580,195 +557,14 @@ export default function SalesHistory() {
       </div>
 
       {/* Ticket Detail Modal */}
-      {showTicketDetail &&
-        selectedTicket &&
-        createPortal(
-          <div
-            onClick={() => setShowTicketDetail(false)}
-            className="fixed inset-0 z-[900] flex items-center justify-center p-2 sm:p-4 bg-black/80 backdrop-blur-sm"
-          >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="bg-white text-slate-900 w-full max-w-3xl rounded-2xl shadow-2xl overflow-hidden relative"
-          >
-            <div className="absolute top-3 right-3 flex items-center gap-1.5 z-10">
-              <button
-                onClick={handleReimprimirTicket}
-                disabled={loadingPrint}
-                title="Reimprimir ticket"
-                className="bg-slate-100 hover:bg-violet-100 hover:text-violet-700 text-slate-800 rounded-full p-2 transition-colors disabled:opacity-50"
-              >
-                {loadingPrint ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Printer className="w-4 h-4" />
-                )}
-              </button>
-              <button
-                onClick={() => setShowTicketDetail(false)}
-                title="Cerrar"
-                className="bg-slate-100 hover:bg-[#0E0E15] hover:text-white text-slate-800 rounded-full p-2 transition-colors"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Visual Style: Paper Receipt */}
-            <div className="p-5 sm:p-6 md:p-8 max-h-[85vh] overflow-y-auto bg-white">
-              <div className="text-center mb-6">
-                <div className="w-12 h-12 bg-[#08080C] rounded-full flex items-center justify-center mx-auto mb-3 text-white">
-                  <FileText className="w-6 h-6" />
-                </div>
-                <h2 className="text-xl font-bold uppercase tracking-widest text-slate-900">
-                  {selectedTicket.ticket.nombre_local}
-                </h2>
-                <p className="text-xs text-slate-500 mt-1">
-                  {selectedTicket.ticket.rfc && <>RFC: {selectedTicket.ticket.rfc}<br/></>}
-                  {selectedTicket.ticket.direccion_local && <>{selectedTicket.ticket.direccion_local}<br/></>}
-                  {selectedTicket.ticket.direccion_local_2 && <>{selectedTicket.ticket.direccion_local_2}<br/></>}
-                  {selectedTicket.ticket.direccion_local_3 && <>{selectedTicket.ticket.direccion_local_3}</>}
-                </p>
-                <p className="text-xs text-slate-400 mt-2">
-                  {formatFechaHoraCorta(selectedTicket.ticket.fecha)}
-                </p>
-                <div className="flex flex-col items-center gap-1 mt-3 font-mono text-sm text-slate-600">
-                  <p>
-                    ID Interno:{" "}
-                    <span className="font-bold text-slate-900">
-                      {selectedTicket.ticket.id}
-                    </span>
-                  </p>
-                  <p>
-                    Folio Fiscal:{" "}
-                    <span className="text-slate-700">
-                      {selectedTicket.ticket.folio_fiscal}
-                    </span>
-                  </p>
-                </div>
-              </div>
-
-              <div className="border-t-2 border-slate-900 border-dashed my-4"></div>
-
-              <div className="space-y-4 mb-6">
-                {selectedTicket.productos.map((p: any, idx: number) => {
-                  const devuelto = p.devuelto || 0;
-                  const originalQty = p.cantidad + devuelto;
-                  const originalSubtotal = originalQty * p.precio_unitario;
-
-                  return (
-                    <div
-                      key={idx}
-                      className="flex flex-col gap-1.5 py-3 border-b border-slate-100 last:border-0"
-                    >
-                      <div className="flex justify-between text-sm items-start gap-3">
-                        <div className="flex-1 min-w-0">
-                          <span className="font-bold text-slate-900">
-                            {originalQty}x{" "}
-                          </span>
-                          <span className="text-slate-800">{p.nombre}</span>
-                          {/* Código numérico — fondo negro sólido */}
-                          <span className="ml-2 text-[10px] font-mono font-bold text-white bg-black border border-zinc-800 px-1.5 py-0.5 rounded inline-block align-middle">
-                            {p.codigo_interno ?? p.producto_id}
-                          </span>
-                        </div>
-                        <span className="font-mono font-semibold text-slate-900 whitespace-nowrap">
-                          ${originalSubtotal.toFixed(2)}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        {/* Badge de devuelto */}
-                        <div>
-                          {devuelto > 0 && (
-                            <span className="inline-flex items-center gap-1 text-[10px] uppercase font-bold text-red-600 bg-red-100 px-2 py-0.5 rounded border border-red-200">
-                              <RotateCcw className="w-3 h-3" />
-                              {devuelto} Devuelto(s)
-                            </span>
-                          )}
-                        </div>
-
-                        {/* Botón Devolución */}
-                        <div className="flex justify-end">
-                          {p.cantidad > 0 ? (
-                            <button
-                              onClick={() =>
-                                handleDevolucion(p, selectedTicket.ticket.id)
-                              }
-                              className="p-1 px-2 text-xs bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-500 rounded border border-slate-200 hover:border-red-200 transition-colors flex items-center gap-1"
-                              title="Devolver Artículo"
-                            >
-                              <RotateCcw className="w-3 h-3" />
-                              Devolver
-                            </button>
-                          ) : (
-                            <span className="text-xs font-bold text-slate-400 bg-slate-100 px-2 py-1 rounded">
-                              AGOTADO
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="border-t-2 border-slate-900 border-dashed my-4"></div>
-
-              {(() => {
-                // Cálculos Totales para coherencia visual
-                let totalDevuelto = 0;
-                selectedTicket.productos.forEach((p: any) => {
-                  totalDevuelto += (p.devuelto || 0) * p.precio_unitario;
-                });
-                const currentTotal = selectedTicket.ticket.total;
-                const originalTotal = currentTotal + totalDevuelto;
-
-                return (
-                  <div className="space-y-1 text-right">
-                    {totalDevuelto > 0 && (
-                      <>
-                        <div className="flex justify-between text-sm text-slate-500">
-                          <span>Subtotal Original:</span>
-                          <span>${originalTotal.toFixed(2)}</span>
-                        </div>
-                        <div className="flex justify-between text-sm text-red-500 font-medium">
-                          <span>Devoluciones:</span>
-                          <span>-${totalDevuelto.toFixed(2)}</span>
-                        </div>
-                        <div className="border-b border-slate-200 my-1"></div>
-                      </>
-                    )}
-
-                    <div className="flex justify-between text-xl font-black text-slate-900">
-                      <span>TOTAL</span>
-                      <span>${currentTotal.toFixed(2)}</span>
-                    </div>
-
-                    <div className="flex justify-between text-sm text-slate-600 mt-2">
-                      <span>Método Pago:</span>
-                      <span>{selectedTicket.ticket.metodo_pago}</span>
-                    </div>
-                    <div className="flex justify-between text-sm text-slate-600">
-                      <span>Recibido:</span>
-                      <span>
-                        ${selectedTicket.ticket.dinero_recibido.toFixed(2)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-sm text-slate-600">
-                      <span>Cambio:</span>
-                      <span>${selectedTicket.ticket.cambio.toFixed(2)}</span>
-                    </div>
-                  </div>
-                );
-              })()}
-
-              <div className="mt-8 text-center text-xs text-slate-400">
-                <p>*** GRACIAS POR SU COMPRA ***</p>
-              </div>
-            </div>
-          </div>
-        </div>,
-        document.body,
+      {showTicketDetail && selectedTicket && (
+        <TicketDetailModal
+          ticketData={selectedTicket}
+          loadingPrint={loadingPrint}
+          onClose={() => setShowTicketDetail(false)}
+          onReimprimir={handleReimprimirTicket}
+          onDevolucion={handleDevolucion}
+        />
       )}
     </div>
   );

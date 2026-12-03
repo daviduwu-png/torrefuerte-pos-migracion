@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import {
   ShieldCheck,
   Store,
@@ -15,11 +16,25 @@ import torrelogo from "../assets/torre.png";
 
 export default function Login() {
   const navigate = useNavigate();
+  const passwordInputRef = useRef<HTMLInputElement>(null);
   const [usuario, setUsuario] = useState("administrador");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  const handleSelectPerfil = (perfil: "administrador" | "vendedor") => {
+    setUsuario(perfil);
+    setError("");
+    passwordInputRef.current?.focus();
+  };
+
+  const handleOpenInsolus = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    openUrl("https://insolus.vercel.app/").catch(() => {
+      window.open("https://insolus.vercel.app/", "_blank", "noopener,noreferrer");
+    });
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -117,10 +132,10 @@ export default function Login() {
                 <div className="grid grid-cols-2 gap-1.5 bg-[#0A0A10] p-1.5 rounded-xl border border-white/10">
                   <button
                     type="button"
-                    onClick={() => setUsuario("administrador")}
-                    className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all ${
+                    onClick={() => handleSelectPerfil("administrador")}
+                    className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold transition-colors ${
                       usuario === "administrador"
-                        ? "bg-violet-600 text-white shadow-sm"
+                        ? "bg-white text-[#0A0A10]"
                         : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
                     }`}
                   >
@@ -129,10 +144,10 @@ export default function Login() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setUsuario("vendedor")}
-                    className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all ${
+                    onClick={() => handleSelectPerfil("vendedor")}
+                    className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold transition-colors ${
                       usuario === "vendedor"
-                        ? "bg-white text-[#08080C] shadow-sm"
+                        ? "bg-white text-[#0A0A10]"
                         : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
                     }`}
                   >
@@ -152,9 +167,14 @@ export default function Login() {
                     <Lock className="w-4 h-4" />
                   </span>
                   <input
+                    ref={passwordInputRef}
+                    autoFocus
                     type={showPassword ? "text" : "password"}
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (error) setError("");
+                    }}
                     placeholder="Ingresa tu contraseña"
                     required
                     className="flex-1 min-w-0 px-3 sm:px-4 py-3 sm:py-3.5 bg-[#0A0A10] border-y border-white/10 text-white text-sm placeholder-slate-500 focus:border-violet-500 outline-none transition-colors"
@@ -199,7 +219,7 @@ export default function Login() {
             <div className="flex items-center justify-center mt-8 sm:mt-10 pt-5 border-t border-white/[0.07]">
               <a
                 href="https://insolus.vercel.app/"
-                target="_blank"
+                onClick={handleOpenInsolus}
                 rel="noopener noreferrer"
                 className="flex items-center gap-3 group bg-white/[0.02] hover:bg-white/[0.05] px-4 py-2 rounded-xl border border-white/[0.07] transition-colors"
               >

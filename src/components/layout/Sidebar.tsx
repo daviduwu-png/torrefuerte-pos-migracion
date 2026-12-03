@@ -18,11 +18,14 @@ import {
   KeyRound,
   Loader2,
   X,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import torreLogo from "../../assets/torre.png";
 import { api } from "../../api/tauri";
 import { notify } from "../../utils/sileo";
 import { globalPendingState } from "../../utils/pendingState";
+import { usePrecioCompraVisibility } from "../../pages/vendedor/dashboard/hooks/usePrecioCompraVisibility";
 
 interface NavItem {
   path: string;
@@ -55,7 +58,11 @@ const adminNavItems: NavItem[] = [
 ];
 
 const vendedorNavItems: NavItem[] = [
-  { path: "/vendedor/dashboard", label: "Punto de Venta", icon: LayoutDashboard },
+  {
+    path: "/vendedor/dashboard",
+    label: "Punto de Venta",
+    icon: LayoutDashboard,
+  },
   { path: "/vendedor/corte-caja", label: "Corte de Caja", icon: Wallet },
 ];
 
@@ -68,6 +75,8 @@ export default function Sidebar({
   const navigate = useNavigate();
   const navItems = userType === "admin" ? adminNavItems : vendedorNavItems;
   const [abriendoCaja, setAbriendoCaja] = useState(false);
+  const { mostrarPrecioCompra, toggleMostrarPrecioCompra } =
+    usePrecioCompraVisibility();
 
   const handleLogout = () => {
     onCloseMobile?.();
@@ -215,6 +224,28 @@ export default function Sidebar({
               <span>Abrir Caja Registradora</span>
             </button>
           )}
+          {userType === "vendedor" && (
+            <button
+              type="button"
+              onClick={toggleMostrarPrecioCompra}
+              className={`w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-semibold border transition-colors ${
+                mostrarPrecioCompra
+                  ? "text-violet-200 bg-violet-500/15 hover:bg-violet-500/25 border-violet-500/35"
+                  : "text-slate-300 bg-white/[0.04] hover:bg-white/[0.08] border-white/10"
+              }`}
+            >
+              {mostrarPrecioCompra ? (
+                <Eye className="w-4 h-4" />
+              ) : (
+                <EyeOff className="w-4 h-4" />
+              )}
+              <span>
+                {mostrarPrecioCompra
+                  ? "Ocultar precio compra"
+                  : "Mostrar precio compra"}
+              </span>
+            </button>
+          )}
           <button
             type="button"
             onClick={handleLogout}
@@ -275,7 +306,7 @@ export default function Sidebar({
         </nav>
 
         {/* Acciones Rápidas & Usuario */}
-        <div className="flex flex-col items-center gap-2 [@media(max-height:860px)]:gap-1.5 shrink-0 pt-1 border-t border-white/[0.06] w-11">
+        <div className="flex flex-col items-center gap-2 [@media(max-height:860px)]:gap-1.5 shrink-0 pt-3 [@media(max-height:860px)]:pt-2 border-t border-white/[0.08] w-11">
           {userType === "admin" && (
             <button
               type="button"
@@ -288,6 +319,34 @@ export default function Sidebar({
                 <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
                 <KeyRound className="w-4 h-4" />
+              )}
+            </button>
+          )}
+
+          {userType === "vendedor" && (
+            <button
+              type="button"
+              onClick={toggleMostrarPrecioCompra}
+              title={
+                mostrarPrecioCompra
+                  ? "Ocultar precio de compra"
+                  : "Mostrar precio de compra"
+              }
+              aria-label={
+                mostrarPrecioCompra
+                  ? "Ocultar precio de compra"
+                  : "Mostrar precio de compra"
+              }
+              className={`w-10 h-10 [@media(max-height:860px)]:w-8 [@media(max-height:860px)]:h-8 flex items-center justify-center rounded-xl border transition-colors shrink-0 ${
+                mostrarPrecioCompra
+                  ? "text-violet-200 bg-violet-500/15 hover:bg-violet-500/25 border-violet-500/35"
+                  : "text-slate-400 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border-white/10"
+              }`}
+            >
+              {mostrarPrecioCompra ? (
+                <Eye className="w-4 h-4" />
+              ) : (
+                <EyeOff className="w-4 h-4" />
               )}
             </button>
           )}

@@ -16,6 +16,14 @@ interface UseVentaReturn {
     procesarVenta: () => Promise<void>;
 }
 
+function escapeHtml(text: string): string {
+    return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+}
+
 export function useVenta({
     carrito,
     metodoPago,
@@ -27,24 +35,27 @@ export function useVenta({
     const procesarVenta = useCallback(async () => {
         if (carrito.length === 0) return;
 
-        const total = calcularTotal();
-        const recibido = parseFloat(dineroRecibido) || 0;
-        const cambio = metodoPago === "Efectivo" ? Math.max(0, recibido - total) : 0;
+        const total = Math.round(calcularTotal() * 100) / 100;
+        const recibido = Math.round((parseFloat(dineroRecibido) || 0) * 100) / 100;
+        const cambio =
+            metodoPago === "Efectivo"
+                ? Math.max(0, Math.round((recibido - total) * 100) / 100)
+                : 0;
 
-        // Validar pago insuficiente
-        if (metodoPago === "Efectivo" && recibido < total) {
+        // Validar pago insuficiente con tolerancia de centavos
+        if (metodoPago === "Efectivo" && recibido + 0.005 < total) {
             await Swal.fire({
                 icon: "warning",
                 title: "Pago insuficiente",
                 html: `
           <div style="display: flex; flex-direction: column; gap: 10px; align-items: center;">
-            <div style="background: rgba(255,255,255,0.05); padding: 14px; border-radius: 12px; width: 100%; display: flex; justify-content: space-between; align-items: center; border: 1px solid rgba(255,255,255,0.08);">
-               <span style="color: #a0a0b2; font-size: 0.9em;">Total a pagar:</span>
+            <div style="background: rgba(255,255,255,0.04); padding: 14px; border-radius: 12px; width: 100%; display: flex; justify-content: space-between; align-items: center; border: 1px solid rgba(255,255,255,0.08);">
+               <span style="color: #94a3b8; font-size: 0.9em;">Total a pagar:</span>
                <span style="font-size: 1.2em; font-weight: 800; color: #fff;">$${total.toFixed(2)}</span>
             </div>
             <div style="background: rgba(255,255,255,0.03); padding: 14px; border-radius: 12px; width: 100%; display: flex; justify-content: space-between; align-items: center; border: 1px solid rgba(255,255,255,0.06);">
-               <span style="color: #6e6e80; font-size: 0.9em;">Recibido:</span>
-               <span style="font-size: 1.2em; font-weight: 700; color: #a0a0b2;">$${recibido.toFixed(2)}</span>
+               <span style="color: #94a3b8; font-size: 0.9em;">Recibido:</span>
+               <span style="font-size: 1.2em; font-weight: 700; color: #cbd5e1;">$${recibido.toFixed(2)}</span>
             </div>
             <div style="margin-top: 4px;">
                <p style="margin: 0; font-size: 0.85em; color: #fda4af;">Faltan para completar:</p>
@@ -52,7 +63,7 @@ export function useVenta({
             </div>
           </div>
         `,
-                confirmButtonColor: "#d97706",
+                confirmButtonColor: "#7c3aed",
                 confirmButtonText: "Corregir monto",
                 allowEnterKey: false,
                 stopKeydownPropagation: true,
@@ -92,17 +103,17 @@ export function useVenta({
                         title: "Venta registrada (Sin Impresión)",
                         html: `
               <div style="text-align: center;">
-                  <div style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); padding: 14px; border-radius: 12px; margin-bottom: 12px;">
-                    <p style="margin:0; color: #a0a0b2; font-size: 0.9em;">Cambio a entregar:</p>
+                  <div style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); padding: 14px; border-radius: 12px; margin-bottom: 12px;">
+                    <p style="margin:0; color: #94a3b8; font-size: 0.9em;">Cambio a entregar:</p>
                     <p style="margin:4px 0 0 0; font-size: 1.8em; font-weight: 800; color: #34d399;">$${cambio.toFixed(2)}</p>
                   </div>
                   <div style="background: rgba(244,63,94,0.12); padding: 10px; border-radius: 10px; border: 1px solid rgba(244,63,94,0.3);">
-                    <p style="margin:0; color: #fda4af; font-size: 0.85em;">Aviso de impresora: ${printErrorMsg}</p>
+                    <p style="margin:0; color: #fda4af; font-size: 0.85em;">Aviso de impresora: ${escapeHtml(printErrorMsg)}</p>
                   </div>
               </div>
             `,
                         confirmButtonText: "Aceptar",
-                        confirmButtonColor: "#d97706",
+                        confirmButtonColor: "#7c3aed",
                         allowOutsideClick: false,
                         didOpen: () => {
                             const confirmBtn = Swal.getConfirmButton();
@@ -117,14 +128,14 @@ export function useVenta({
                         title: "¡Venta Completada!",
                         html: `
               <div style="display: flex; flex-direction: column; align-items: center; gap: 10px;">
-                  <div style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); padding: 16px; border-radius: 12px; width: 100%;">
-                      <p style="margin: 0; font-size: 0.9em; color: #a0a0b2;">Su cambio es:</p>
+                  <div style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); padding: 16px; border-radius: 12px; width: 100%;">
+                      <p style="margin: 0; font-size: 0.9em; color: #94a3b8;">Su cambio es:</p>
                       <p style="margin: 4px 0 0 0; font-size: 2.5em; font-weight: 800; color: #34d399; line-height: 1.2;">
                           $${cambio.toFixed(2)}
                       </p>
                   </div>
-                  <div style="margin-top: 4px; font-size: 0.8em; color: #a0a0b2;">
-                      Presiona <kbd style="background: #191926; color: #fff; padding: 2px 7px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.15);">ENTER</kbd> para continuar
+                  <div style="margin-top: 4px; font-size: 0.8em; color: #94a3b8;">
+                      Presiona <kbd style="background: #14141E; color: #fff; padding: 2px 7px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.15);">ENTER</kbd> para continuar
                   </div>
               </div>
             `,

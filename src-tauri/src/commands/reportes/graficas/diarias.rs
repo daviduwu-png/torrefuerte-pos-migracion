@@ -31,13 +31,13 @@ pub fn reporte_ventas_diarias(
     }
 
     let inicio_str = (base - Duration::days(6)).format("%Y-%m-%d").to_string();
-    let fin_str = base.format("%Y-%m-%d").to_string();
+    let fin_exclusivo = (base + Duration::days(1)).format("%Y-%m-%d").to_string();
 
     let query = format!(
-        r#"SELECT DATE(t.fecha) as fecha, SUM({campo}) as total_ventas
+        r#"SELECT substr(t.fecha, 1, 10) as fecha, SUM({campo}) as total_ventas
                FROM ticket t{joins}
-               WHERE DATE(t.fecha) BETWEEN ? AND ?{filtro}
-               GROUP BY DATE(t.fecha)"#,
+               WHERE t.fecha >= ? AND t.fecha < ?{filtro}
+               GROUP BY substr(t.fecha, 1, 10)"#,
         campo = campo_total(facturable),
         joins = joins_facturable(facturable),
         filtro = filtro_facturable(facturable),
@@ -45,7 +45,7 @@ pub fn reporte_ventas_diarias(
 
     let mut stmt = conn.prepare(&query).unwrap();
     let _ = stmt
-        .query_map(params![inicio_str, fin_str], |row| {
+        .query_map(params![inicio_str, fin_exclusivo], |row| {
             let fecha: String = row.get(0)?;
             let total: f64 = row.get(1)?;
             if let Some(v) = ventas_data.get_mut(&fecha) {

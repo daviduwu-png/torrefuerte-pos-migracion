@@ -1,14 +1,21 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useDeferredValue } from "react";
 import { api, Producto } from "../../api/tauri";
 import { PanelEtiqueta } from "./etiquetas/PanelEtiqueta";
 import { AlertTriangle, CheckCircle, Tag, Search, X, Loader2 } from "lucide-react";
 
 type Filtro = "todos" | "sin_barras" | "con_barras";
 
+const normalizeText = (str: string) =>
+  str
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+
 export default function Etiquetas() {
   const [productos, setProductos] = useState<Producto[]>([]);
   const [loading, setLoading] = useState(true);
   const [busqueda, setBusqueda] = useState("");
+  const deferredBusqueda = useDeferredValue(busqueda);
   const [filtro, setFiltro] = useState<Filtro>("todos");
   const [seleccionado, setSeleccionado] = useState<Producto | null>(null);
 
@@ -26,15 +33,9 @@ export default function Etiquetas() {
     cargar();
   }, []);
 
-  // Aplicar filtros y memorizar para optimizar rendimiento
+  // Aplicar filtros con búsqueda diferida para evitar lag en 17,000+ productos
   const { productosFiltrados, sinBarras } = useMemo(() => {
-    const normalize = (str: string) =>
-      str
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "");
-
-    const searchNormalized = normalize(busqueda.trim());
+    const searchNormalized = normalizeText(deferredBusqueda.trim());
     const tokens = searchNormalized.split(/\s+/).filter(Boolean);
 
     let sinBarrasCount = 0;
@@ -50,9 +51,9 @@ export default function Etiquetas() {
       if (!matchFiltro) return false;
       if (!searchNormalized) return true;
 
-      const barrasNorm = normalize(p.codigo_barras ?? "");
-      const internoNorm = normalize(p.codigo_interno ?? "");
-      const nombreNorm = normalize(p.nombre);
+      const barrasNorm = normalizeText(p.codigo_barras ?? "");
+      const internoNorm = normalizeText(p.codigo_interno ?? "");
+      const nombreNorm = normalizeText(p.nombre);
 
       const matchCodigo =
         barrasNorm.includes(searchNormalized) ||
@@ -67,7 +68,7 @@ export default function Etiquetas() {
       productosFiltrados: filtrados,
       sinBarras: sinBarrasCount,
     };
-  }, [productos, busqueda, filtro]);
+  }, [productos, deferredBusqueda, filtro]);
 
   //Limitado a 100 resultados
   const productosRender = productosFiltrados.slice(0, 100);
@@ -153,6 +154,18 @@ export default function Etiquetas() {
             <div className="flex-1 flex flex-col items-center justify-center gap-2 text-slate-500 py-12">
               <Search className="w-10 h-10 text-slate-700" />
               <p className="text-sm">Sin resultados para los filtros actuales</p>
+              {(busqueda || filtro !== "todos") && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBusqueda("");
+                    setFiltro("todos");
+                  }}
+                  className="mt-1 text-xs text-violet-400 hover:text-violet-300 font-semibold underline"
+                >
+                  Limpiar filtros
+                </button>
+              )}
             </div>
           ) : (
             <div className="overflow-auto flex-1 custom-scrollbar">

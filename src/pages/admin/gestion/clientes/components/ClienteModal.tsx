@@ -50,6 +50,7 @@ export function ClienteModal({ open, onClose, clienteEditando, onSuccess }: Clie
   };
 
   const handleGuardar = async () => {
+    if (guardando) return;
     if (!nombre.trim()) {
       notify.warning({ title: "Campo requerido", description: "El nombre del cliente no puede estar vacío.", duration: 4000 });
       return;
@@ -103,8 +104,8 @@ export function ClienteModal({ open, onClose, clienteEditando, onSuccess }: Clie
           : "Registra un nuevo contacto en el directorio"
       }
       icon={
-        <div className="w-10 h-10 rounded-xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center">
-          <UserPlus className="w-5 h-5 text-violet-400" />
+        <div className="w-10 h-10 rounded-xl bg-violet-500/12 border border-violet-500/25 flex items-center justify-center">
+          <UserPlus className="w-5 h-5 text-violet-300" />
         </div>
       }
       footer={
@@ -117,8 +118,8 @@ export function ClienteModal({ open, onClose, clienteEditando, onSuccess }: Clie
             Cancelar
           </button>
           <button
-            type="button"
-            onClick={handleGuardar}
+            type="submit"
+            form="clienteForm"
             disabled={guardando}
             className="px-5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 active:bg-violet-700 text-white border border-violet-400/30 text-sm font-bold flex items-center gap-2 transition-colors disabled:opacity-50"
           >
@@ -129,6 +130,7 @@ export function ClienteModal({ open, onClose, clienteEditando, onSuccess }: Clie
       }
     >
       <form
+        id="clienteForm"
         className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();

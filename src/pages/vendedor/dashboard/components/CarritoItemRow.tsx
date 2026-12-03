@@ -32,10 +32,10 @@ export function CarritoItemRow({
               {item.producto.nombre}
             </h4>
             <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-amber-500/12 border border-amber-500/30 text-amber-300">
+              <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-[#0A0A10] border border-white/10 text-slate-300">
                 Cód: {item.producto.codigo_interno || item.producto.id}
               </span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-300 uppercase">
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-slate-400 uppercase">
                 {item.producto.tipo_medida || "UNIDAD"}
               </span>
             </div>
@@ -43,7 +43,7 @@ export function CarritoItemRow({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <p className="font-black text-base text-emerald-400 tabular-nums text-right">
+          <p className="font-black text-base text-white tabular-nums text-right">
             $
             {(item.producto.precio_venta * item.cantidad).toLocaleString(
               "en-US",
@@ -74,7 +74,7 @@ export function CarritoItemRow({
               e.stopPropagation();
               onEditarPrecio(item.id, item.producto.precio_venta);
             }}
-            className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold text-sky-300 bg-sky-500/12 hover:bg-sky-500/20 border border-sky-500/25 rounded-md transition-colors"
+            className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold text-violet-300 bg-violet-500/12 hover:bg-violet-500/20 border border-violet-500/25 rounded-md transition-colors"
             title="Cambiar Precio (Preferencial)"
           >
             <Edit className="w-3 h-3" />

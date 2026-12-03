@@ -1,8 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { api, Devolucion } from "../../api/tauri";
 import { Search, Loader2, RotateCcw, Clock, Calendar, Filter, ChevronDown } from "lucide-react";
 import { StyledSwal as Swal } from "../../utils/swal";
-import { formatFechaHoraCorta, getFechaHoy } from "../../utils/dateFormat";
+import { formatFechaHoraCorta, formatLocalYMD, getFechaHoy } from "../../utils/dateFormat";
 import DatePicker from "../../components/ui/DatePicker";
 
 const FILTER_LABELS: Record<"hoy" | "semana" | "mes" | "anio" | "custom", string> = {
@@ -43,12 +43,25 @@ export default function Devoluciones() {
     }
   };
 
+  const totalUnidades = useMemo(
+    () => devoluciones.reduce((acc, d) => acc + d.cantidad, 0),
+    [devoluciones],
+  );
+
   const handleSearch = () => {
     if (!fechaInicio || !fechaFin) {
       Swal.fire({
         icon: "warning",
         title: "Fechas requeridas",
         text: "Por favor seleccione ambas fechas para buscar.",
+      });
+      return;
+    }
+    if (fechaInicio > fechaFin) {
+      Swal.fire({
+        icon: "warning",
+        title: "Rango inválido",
+        text: "La fecha inicial no puede ser mayor que la fecha final.",
       });
       return;
     }
@@ -72,17 +85,17 @@ export default function Devoluciones() {
       end = start;
       setTitulo("Devoluciones de Hoy");
     } else if (period === "semana") {
-      const first = new Date(now.setDate(d - now.getDay()));
-      start = first.toISOString().split("T")[0];
+      const first = new Date(y, m, d - now.getDay());
+      start = formatLocalYMD(first);
       end = getFechaHoy();
       setTitulo("Devoluciones de la Semana");
     } else if (period === "mes") {
-      start = new Date(y, m, 1).toISOString().split("T")[0];
-      end = new Date(y, m + 1, 0).toISOString().split("T")[0];
+      start = formatLocalYMD(new Date(y, m, 1));
+      end = formatLocalYMD(new Date(y, m + 1, 0));
       setTitulo("Devoluciones del Mes");
     } else if (period === "anio") {
-      start = new Date(y, 0, 1).toISOString().split("T")[0];
-      end = new Date(y, 11, 31).toISOString().split("T")[0];
+      start = formatLocalYMD(new Date(y, 0, 1));
+      end = formatLocalYMD(new Date(y, 11, 31));
       setTitulo("Devoluciones del Año");
     }
 
@@ -213,10 +226,21 @@ export default function Devoluciones() {
           </div>
           <span className="px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/[0.08] text-xs font-semibold text-slate-400 tabular-nums shrink-0">
             {devoluciones.length} {devoluciones.length === 1 ? "registro" : "registros"}
+            {totalUnidades > 0 && (
+              <span className="text-rose-300 ml-1.5">
+                · {totalUnidades % 1 === 0 ? totalUnidades : totalUnidades.toFixed(2)} uds.
+              </span>
+            )}
           </span>
         </div>
 
-        <div className="flex-1 overflow-auto custom-scrollbar">
+        <div className="flex-1 overflow-auto relative custom-scrollbar">
+          {loading && (
+            <div className="absolute inset-0 bg-[#0E0E15]/80 z-20 flex flex-col items-center justify-center gap-2.5 text-slate-300 text-xs">
+              <Loader2 className="w-8 h-8 text-violet-400 animate-spin" />
+              <span>Consultando devoluciones...</span>
+            </div>
+          )}
           <table className="w-full min-w-[640px] border-collapse">
             <thead className="bg-[#0A0A10] sticky top-0 z-10 border-b border-white/[0.08]">
               <tr>

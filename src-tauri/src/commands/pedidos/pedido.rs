@@ -330,3 +330,34 @@ pub fn cambiar_estado_pedido(
         Err(e) => ApiResponse::error(&format!("Error: {}", e)),
     }
 }
+
+/// Devuelve los IDs de los productos más vendidos (últimos 90 días) ordenados por unidades vendidas.
+#[tauri::command]
+pub fn obtener_productos_mas_vendidos(
+    limite: Option<i64>,
+    state: State<AppState>,
+) -> ApiResponse<Vec<i64>> {
+    let conn = state.db.conn.lock().unwrap();
+    let max_items = limite.unwrap_or(150).clamp(1, 500);
+
+    let sql = r#"
+        SELECT tp.producto_id
+        FROM ticket_producto tp
+        JOIN ticket t ON t.id = tp.ticket_id
+        WHERE tp.cantidad > 0
+          AND DATE(t.fecha) >= DATE('now', 'localtime', '-90 days')
+        GROUP BY tp.producto_id
+        ORDER BY SUM(tp.cantidad) DESC, SUM(tp.subtotal) DESC
+        LIMIT ?1
+    "#;
+
+    let ids: Vec<i64> = conn
+        .prepare(sql)
+        .and_then(|mut stmt| {
+            let rows = stmt.query_map(params![max_items], |row| row.get::<_, i64>(0))?;
+            Ok(rows.filter_map(|r| r.ok()).collect())
+        })
+        .unwrap_or_default();
+
+    ApiResponse::success("Productos más vendidos obtenidos", ids)
+}

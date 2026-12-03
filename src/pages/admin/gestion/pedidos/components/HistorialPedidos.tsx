@@ -8,7 +8,11 @@ import autoTable from "jspdf-autotable";
 import { getPdfLogoBase64 } from "../../../../../utils/pdfLogo";
 import DetallePedidoModal from "./DetallePedidoModal";
 
-export default function HistorialPedidos() {
+interface HistorialPedidosProps {
+  isActive?: boolean;
+}
+
+export default function HistorialPedidos({ isActive = true }: HistorialPedidosProps) {
   const [pedidos, setPedidos] = useState<PedidoProveedor[]>([]);
   const [loading, setLoading] = useState(true);
   const [filtroEstado, setFiltroEstado] = useState<string>("");
@@ -47,8 +51,10 @@ export default function HistorialPedidos() {
   }, [filtroEstado, filtroProveedor]);
 
   useEffect(() => {
-    cargarPedidos();
-  }, [cargarPedidos]);
+    if (isActive) {
+      cargarPedidos();
+    }
+  }, [cargarPedidos, isActive]);
 
   const verDetalles = (id: number) => {
     setSelectedPedidoId(id);

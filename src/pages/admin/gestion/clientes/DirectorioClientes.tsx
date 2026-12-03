@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Search, Edit, Trash2, UserPlus, Loader2, Users, FileText } from "lucide-react";
+import { Search, Edit, Trash2, UserPlus, Loader2, Users, FileText, X } from "lucide-react";
 import { ClienteModal } from "./components/ClienteModal";
 import { CotizacionesClienteModal } from "./components/CotizacionesClienteModal";
 import { useClientes } from "./hooks/useClientes";
@@ -86,8 +86,18 @@ export default function DirectorioClientes() {
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
                 placeholder="Buscar por nombre, teléfono..."
-                className="w-full pl-9 pr-4 py-2.5 glass-input rounded-xl text-sm"
+                className="w-full pl-9 pr-8 py-2.5 glass-input rounded-xl text-sm"
               />
+              {busqueda && (
+                <button
+                  type="button"
+                  onClick={() => setBusqueda("")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white transition-colors"
+                  aria-label="Limpiar búsqueda"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
           </div>
 
@@ -154,22 +164,25 @@ export default function DirectorioClientes() {
                     <td className="px-4 py-3 whitespace-nowrap">
                       <div className="flex items-center justify-end gap-1.5">
                         <button
+                          type="button"
                           onClick={() => handleOpenCotizaciones(cliente)}
-                          className="p-1.5 text-amber-400 hover:bg-amber-500/12 border border-transparent hover:border-amber-500/30 rounded-lg transition-colors"
+                          className="p-1.5 text-slate-300 hover:text-violet-300 bg-[#14141E] hover:bg-violet-500/15 border border-white/10 hover:border-violet-500/30 rounded-lg transition-colors"
                           title="Ver Cotizaciones"
                         >
                           <FileText className="w-4 h-4" />
                         </button>
                         <button
+                          type="button"
                           onClick={() => handleOpenEditar(cliente)}
-                          className="p-1.5 text-sky-400 hover:bg-sky-500/12 border border-transparent hover:border-sky-500/30 rounded-lg transition-colors"
+                          className="p-1.5 text-slate-300 hover:text-white bg-[#14141E] hover:bg-white/[0.08] border border-white/10 rounded-lg transition-colors"
                           title="Editar"
                         >
                           <Edit className="w-4 h-4" />
                         </button>
                         <button
+                          type="button"
                           onClick={() => handleEliminar(cliente)}
-                          className="p-1.5 text-rose-400 hover:bg-rose-500/12 border border-transparent hover:border-rose-500/30 rounded-lg transition-colors"
+                          className="p-1.5 text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 rounded-lg transition-colors"
                           title="Eliminar"
                         >
                           <Trash2 className="w-4 h-4" />

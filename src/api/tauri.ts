@@ -147,8 +147,10 @@ export const api = {
   ): Promise<ApiResponse<ProductosPaginados>> =>
     invoke("consultar_productos_paginado", { filtros }),
 
-  conteoProductosFacturable: async (): Promise<ApiResponse<ConteoFacturable>> =>
-    invoke("conteo_productos_facturable"),
+  conteoProductosFacturable: async (
+    filtros?: ProductoFiltrosPaginado,
+  ): Promise<ApiResponse<ConteoFacturable>> =>
+    invoke("conteo_productos_facturable", { filtros: filtros ?? null }),
 
   actualizarFacturableProducto: async (
     cambios: ActualizarFacturableInput[],
@@ -399,6 +401,9 @@ export const api = {
       proveedor: proveedor ?? null,
       estado: estado ?? null,
     }),
+
+  obtenerProductosMasVendidos: async (limite?: number): Promise<ApiResponse<number[]>> =>
+    invoke("obtener_productos_mas_vendidos", { limite: limite ?? 150 }),
 
   obtenerPedido: async (id: number): Promise<ApiResponse<PedidoConProductos>> =>
     invoke("obtener_pedido", { id }),

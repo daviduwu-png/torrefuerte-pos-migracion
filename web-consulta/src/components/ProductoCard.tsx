@@ -26,10 +26,10 @@ export default function ProductoCard({ producto }: ProductoCardProps) {
   const isLowStock = producto.stock > 0 && producto.stock <= 5;
 
   const stockBadgeClass = isOutOfStock
-    ? "text-rose-400 border-rose-500/30 bg-rose-500/15"
+    ? "text-rose-300 border-rose-500/30 bg-rose-500/12"
     : isLowStock
-      ? "text-amber-400 border-amber-500/30 bg-amber-500/15"
-      : "text-emerald-400 border-emerald-500/30 bg-emerald-500/15";
+      ? "text-violet-200 border-violet-500/35 bg-violet-500/15"
+      : "text-slate-200 border-white/10 bg-white/[0.05]";
 
   const StockIcon = isOutOfStock ? XCircle : isLowStock ? AlertTriangle : CheckCircle2;
 
@@ -53,7 +53,7 @@ export default function ProductoCard({ producto }: ProductoCardProps) {
   }
 
   return (
-    <article className="glass-card rounded-2xl p-4 flex flex-col justify-between gap-3.5 text-left min-w-0 h-full overflow-hidden transition-colors hover:border-white/15">
+    <article className="glass-card rounded-2xl p-4 sm:p-4.5 flex flex-col justify-between gap-3.5 text-left min-w-0 h-full overflow-hidden transition-colors hover:border-violet-500/35 hover:bg-[#12121B]">
       <div className="flex flex-col gap-3 min-w-0">
         {/* Nombre y marca */}
         <div className="min-w-0">
@@ -71,12 +71,12 @@ export default function ProductoCard({ producto }: ProductoCardProps) {
         {/* Etiquetas: código interno, unidad y stock */}
         <div className="flex items-center gap-1.5 flex-wrap">
           {producto.codigo_interno && (
-            <span className="inline-flex items-center gap-1 text-[11px] font-mono font-bold px-2 py-0.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300">
-              <Hash size={11} className="shrink-0 opacity-80" />
+            <span className="inline-flex items-center gap-1 text-[11px] font-mono font-bold px-2 py-0.5 rounded-lg bg-white/[0.06] border border-white/10 text-slate-200">
+              <Hash size={11} className="shrink-0 text-slate-400" />
               {producto.codigo_interno}
             </span>
           )}
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-lg bg-violet-500/15 border border-violet-500/30 text-violet-300 uppercase">
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-lg bg-violet-500/12 border border-violet-500/25 text-violet-300 uppercase">
             <Layers size={11} className="shrink-0 opacity-80" />
             {producto.tipo_medida || "UNIDAD"}
           </span>
@@ -84,28 +84,30 @@ export default function ProductoCard({ producto }: ProductoCardProps) {
             className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-lg border tabular-nums ${stockBadgeClass}`}
           >
             <StockIcon size={12} className="shrink-0" />
-            <span>STOCK: {producto.stock}</span>
+            <span>
+              {isOutOfStock ? "AGOTADO" : `STOCK: ${producto.stock}`}
+            </span>
           </span>
         </div>
 
         {/* Precios públicos (nunca costo de compra) */}
         <div className={`grid gap-2 ${hasMayoreo ? "grid-cols-2" : "grid-cols-1"}`}>
-          <div className="flex flex-col justify-center bg-[#0A0A10] px-3 py-2 rounded-xl border border-emerald-500/25 min-w-0">
+          <div className="flex flex-col justify-center bg-[#0A0A10] px-3 py-2.5 rounded-xl border border-white/12 min-w-0">
             <span className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
               Público
             </span>
-            <span className="text-lg font-black text-emerald-400 tabular-nums leading-tight truncate">
+            <span className="text-xl font-mono font-extrabold text-white tabular-nums leading-tight truncate mt-0.5">
               ${formatMoney(producto.precio_venta)}
             </span>
           </div>
 
           {hasMayoreo && (
-            <div className="flex flex-col justify-center bg-[#0A0A10] px-3 py-2 rounded-xl border border-sky-500/25 min-w-0">
-              <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
-                <Boxes size={10} className="text-sky-400/80 shrink-0" />
+            <div className="flex flex-col justify-center bg-violet-500/[0.07] px-3 py-2.5 rounded-xl border border-violet-500/30 min-w-0">
+              <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider text-violet-300/80 font-semibold">
+                <Boxes size={10} className="text-violet-400 shrink-0" />
                 Mayoreo
               </span>
-              <span className="text-lg font-black text-sky-400 tabular-nums leading-tight truncate">
+              <span className="text-xl font-mono font-extrabold text-violet-300 tabular-nums leading-tight truncate mt-0.5">
                 ${formatMoney(producto.precio_mayoreo!)}
               </span>
             </div>
@@ -125,7 +127,7 @@ export default function ProductoCard({ producto }: ProductoCardProps) {
             <Barcode size={14} className="text-slate-500 group-hover:text-violet-400 shrink-0 transition-colors" />
             <span className="truncate">{producto.codigo_barras}</span>
             {copied ? (
-              <Check size={12} className="text-emerald-400 shrink-0" />
+              <Check size={12} className="text-violet-300 shrink-0" />
             ) : (
               <Copy size={11} className="text-slate-600 group-hover:text-slate-300 shrink-0" />
             )}

@@ -182,6 +182,25 @@ input[type="password"]::-ms-clear {
   box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.2) !important;
 }
 
+/* Sileo: alineación de paleta Obsidian + Violet + contraste de elevación */
+:root {
+  --sileo-state-success: #34d399;
+  --sileo-state-loading: #a78bfa;
+  --sileo-state-error: #fb7185;
+  --sileo-state-warning: #fbbf24;
+  --sileo-state-info: #a78bfa;
+  --sileo-state-action: #7c3aed;
+}
+
+[data-sileo-svg] {
+  filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.2))
+    drop-shadow(0 12px 24px rgba(0, 0, 0, 0.6));
+}
+
+[data-sileo-title] {
+  text-transform: none !important;
+}
+
 /* Force Sileo/Sonner toaster to absolute top */
 [data-sileo-viewport],
 [data-sonner-toaster],

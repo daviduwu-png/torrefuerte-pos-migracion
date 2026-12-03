@@ -22,26 +22,21 @@ const METODOS: {
   value: MetodoPago;
   label: string;
   Icon: React.ElementType;
-  activeClass: string;
 }[] = [
   {
     value: "Efectivo",
     label: "Efectivo",
     Icon: Banknote,
-    activeClass:
-      "bg-emerald-600 text-white border-emerald-400/40 shadow-sm",
   },
   {
     value: "Tarjeta",
     label: "Tarjeta",
     Icon: CreditCard,
-    activeClass: "bg-white text-[#08080C] border-white shadow-sm",
   },
   {
     value: "Transferencia",
     label: "Transf.",
     Icon: ArrowRightLeft,
-    activeClass: "bg-violet-600 text-white border-violet-400/40 shadow-sm",
   },
 ];
 
@@ -84,17 +79,17 @@ export function PagoZona({
           <label className="text-[10px] font-bold text-slate-400 uppercase mb-1.5 block tracking-wider">
             Método de Pago
           </label>
-          <div className="grid grid-cols-3 gap-1.5 bg-[#12121B] p-1 rounded-xl border border-white/[0.08]">
-            {METODOS.map(({ value, label, Icon, activeClass }) => {
+          <div className="grid grid-cols-3 gap-1.5 bg-[#14141E] p-1 rounded-xl border border-white/[0.08]">
+            {METODOS.map(({ value, label, Icon }) => {
               const active = metodoPago === value;
               return (
                 <button
                   key={value}
                   type="button"
                   onClick={() => onMetodoPagoChange(value)}
-                  className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg border text-xs font-bold transition-all ${
+                  className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg border text-xs font-bold transition-colors ${
                     active
-                      ? activeClass
+                      ? "bg-white text-[#0A0A10] border-white"
                       : "bg-transparent border-transparent text-slate-400 hover:text-white hover:bg-white/[0.05]"
                   }`}
                 >
@@ -137,7 +132,7 @@ export function PagoZona({
                 )}
               </div>
               <div className="relative group">
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-base group-focus-within:text-emerald-400 transition-colors">
+                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-base group-focus-within:text-violet-400 transition-colors">
                   $
                 </span>
                 <input
@@ -150,12 +145,12 @@ export function PagoZona({
                     }
                   }}
                   placeholder="0.00"
-                  className="w-full pl-8 pr-3 py-2 bg-[#12121B] border border-white/10 rounded-xl text-lg font-bold tabular-nums outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 text-white transition-all h-[42px]"
+                  className="w-full pl-8 pr-3 py-2 bg-[#14141E] border border-white/10 rounded-xl text-lg font-bold tabular-nums outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 text-white transition-all h-[42px]"
                 />
               </div>
             </>
           ) : (
-            <div className="h-[42px] flex items-center justify-between text-slate-400 text-xs bg-[#12121B] border border-white/[0.08] rounded-xl px-3.5">
+            <div className="h-[42px] flex items-center justify-between text-slate-400 text-xs bg-[#14141E] border border-white/[0.08] rounded-xl px-3.5">
               <span>Cobro exacto por {metodoPago.toLowerCase()}</span>
               <span className="text-[10px] font-semibold uppercase tracking-wider text-violet-300 bg-violet-500/15 border border-violet-500/25 px-2 py-0.5 rounded-md">
                 Auto-Ref

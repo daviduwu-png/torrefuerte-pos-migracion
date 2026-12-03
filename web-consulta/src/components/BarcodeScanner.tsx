@@ -405,7 +405,7 @@ export default function BarcodeScanner({ onScan, onClose }: BarcodeScannerProps)
               onClick={toggleTorch}
               className={`p-2 rounded-xl border transition-colors ${
                 torchOn
-                  ? "bg-amber-500/20 border-amber-400/40 text-amber-300"
+                  ? "bg-white border-white text-[#0A0A10]"
                   : "bg-white/10 border-white/10 hover:bg-white/15 text-slate-200"
               }`}
               aria-label={torchOn ? "Apagar linterna" : "Encender linterna"}
@@ -432,7 +432,7 @@ export default function BarcodeScanner({ onScan, onClose }: BarcodeScannerProps)
               }
             >
               <SwitchCamera size={18} />
-              <span className="hidden xs:inline sm:inline">
+              <span className="hidden sm:inline">
                 {facingMode === "environment" ? "Frontal" : "Trasera"}
               </span>
             </button>
@@ -491,7 +491,7 @@ export default function BarcodeScanner({ onScan, onClose }: BarcodeScannerProps)
                   <span className="absolute bottom-0 right-0 w-6 h-6 border-b-[3px] border-r-[3px] border-violet-400 rounded-br-xl" />
 
                   {/* Línea láser animada */}
-                  <div className="absolute left-3 right-3 top-1/2 h-0.5 bg-amber-400/90 shadow-[0_0_10px_rgba(251,191,36,0.85)] animate-scan-line" />
+                  <div className="absolute left-3 right-3 top-1/2 h-0.5 bg-violet-400 shadow-[0_0_12px_rgba(167,139,250,0.9)] animate-scan-line" />
                 </div>
               </div>
             )}

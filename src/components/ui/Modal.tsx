@@ -31,9 +31,11 @@ interface ModalProps {
   icon?: React.ReactNode;
   headerRight?: React.ReactNode;
   footer?: React.ReactNode;
+  footerLeft?: React.ReactNode;
   size?: ModalSize;
   closeOnBackdrop?: boolean;
   closeOnEsc?: boolean;
+  accentBar?: boolean;
   bodyClassName?: string;
   children: React.ReactNode;
 }
@@ -46,9 +48,11 @@ export function Modal({
   icon,
   headerRight,
   footer,
+  footerLeft,
   size = "lg",
   closeOnBackdrop = true,
   closeOnEsc = true,
+  accentBar = true,
   bodyClassName = "p-4 sm:p-6",
   children,
 }: ModalProps) {
@@ -56,7 +60,12 @@ export function Modal({
     if (!open || !closeOnEsc) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        if (document.querySelector("[data-ui-portal]")) return;
+        if (
+          document.querySelector("[data-ui-portal]") ||
+          document.querySelector(".swal2-container")
+        ) {
+          return;
+        }
         onClose();
       }
     };
@@ -79,6 +88,10 @@ export function Modal({
         aria-modal="true"
         className={`bg-[#0E0E15] w-full ${SIZE_CLASSES[size]} max-h-[92vh] rounded-2xl shadow-2xl border border-white/12 flex flex-col overflow-hidden`}
       >
+        {accentBar && (
+          <div className="h-1 w-full bg-violet-600/85 shrink-0" />
+        )}
+
         {(title || icon || headerRight) && (
           <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-[#0A0A10] border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -101,10 +114,11 @@ export function Modal({
               <button
                 type="button"
                 onClick={onClose}
+                title="Cerrar (Esc)"
                 aria-label="Cerrar"
-                className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-white/[0.08] transition-colors"
+                className="p-2 rounded-xl bg-white/[0.05] hover:bg-rose-500/15 text-slate-400 hover:text-rose-300 border border-white/10 hover:border-rose-500/30 transition-colors"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
           </div>
@@ -116,9 +130,12 @@ export function Modal({
           {children}
         </div>
 
-        {footer && (
-          <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-[#0A0A10] border-t border-white/[0.08] flex flex-wrap items-center justify-end gap-2.5 shrink-0">
-            {footer}
+        {(footer || footerLeft) && (
+          <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-[#0A0A10] border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-3 shrink-0">
+            {footerLeft ? <div className="min-w-0">{footerLeft}</div> : <div />}
+            <div className="flex flex-wrap items-center justify-end gap-2.5 ml-auto">
+              {footer}
+            </div>
           </div>
         )}
       </div>

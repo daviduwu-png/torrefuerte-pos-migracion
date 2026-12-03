@@ -49,8 +49,8 @@ export default function LoginPage({ onSuccess, notice }: LoginPageProps) {
   }
 
   return (
-    <main className="min-h-[100dvh] flex flex-col items-center justify-center px-4 py-6 sm:p-6 bg-[#06060A]">
-      <div className="w-full max-w-sm glass-card rounded-3xl p-5 sm:p-7 flex flex-col gap-5">
+    <main className="min-h-[100dvh] flex flex-col items-center justify-center px-4 py-6 sm:p-8 bg-[#06060A]">
+      <div className="w-full max-w-sm sm:max-w-md glass-card rounded-3xl p-6 sm:p-8 flex flex-col gap-5">
         <div className="flex flex-col items-center text-center gap-2.5">
           <div className="w-20 h-20 rounded-full bg-white p-1 border-2 border-violet-500/50 flex items-center justify-center overflow-hidden shadow-[0_0_28px_-6px_rgba(139,92,246,0.55)]">
             <img

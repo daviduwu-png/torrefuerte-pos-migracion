@@ -147,6 +147,7 @@ impl Database {
             );
 
             CREATE INDEX IF NOT EXISTS idx_devolucion_ticket_id ON devolucion(ticket_id);
+            CREATE INDEX IF NOT EXISTS idx_devolucion_fecha ON devolucion(fecha);
 
             -- 7. Tabla Clientes
             CREATE TABLE IF NOT EXISTS cliente (

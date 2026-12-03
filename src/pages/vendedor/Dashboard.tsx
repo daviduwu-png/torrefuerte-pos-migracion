@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import {
   useCarrito,
   useBusqueda,
@@ -6,6 +6,7 @@ import {
   BusquedaPanel,
   CarritoPanel,
 } from "./dashboard";
+import { usePrecioCompraVisibility } from "./dashboard/hooks/usePrecioCompraVisibility";
 import { MetodoPago } from "./dashboard/types";
 import VerificarPrecios from "./VerificarPrecios";
 
@@ -32,57 +33,53 @@ export default function VendedorDashboard() {
   const [metodoPago, setMetodoPago] = useState<MetodoPago>("Efectivo");
   const [dineroRecibido, setDineroRecibido] = useState("");
   const [procesando, setProcesando] = useState(false);
+  const procesandoRef = useRef(false);
   const [isVerificarPreciosOpen, setIsVerificarPreciosOpen] = useState(false);
-  const [mostrarPrecioCompra, setMostrarPrecioCompra] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem("tf_vendedor_mostrar_precio_compra") === "1";
-    } catch {
-      return false;
-    }
-  });
-
-  const toggleMostrarPrecioCompra = () => {
-    setMostrarPrecioCompra((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem("tf_vendedor_mostrar_precio_compra", next ? "1" : "0");
-      } catch {
-        // ignore storage errors
-      }
-      return next;
-    });
-  };
+  const { mostrarPrecioCompra, toggleMostrarPrecioCompra } =
+    usePrecioCompraVisibility();
 
   useEffect(() => {
     searchInputRef.current?.focus();
   }, [searchInputRef]);
 
-  const handleSeleccionarProducto = (
-    producto: Parameters<typeof agregarAlCarrito>[0],
-  ) => {
-    agregarAlCarrito(producto);
-    limpiarBusqueda();
-  };
+  const handleSeleccionarProducto = useCallback(
+    (producto: Parameters<typeof agregarAlCarrito>[0]) => {
+      agregarAlCarrito(producto);
+      limpiarBusqueda();
+    },
+    [agregarAlCarrito, limpiarBusqueda],
+  );
+
+  const handleVentaExitosa = useCallback(() => {
+    vaciarCarrito();
+    setDineroRecibido("");
+    setMetodoPago("Efectivo");
+  }, [vaciarCarrito]);
+
+  const focusSearch = useCallback(() => {
+    searchInputRef.current?.focus();
+  }, [searchInputRef]);
 
   const { procesarVenta } = useVenta({
     carrito,
     metodoPago,
     dineroRecibido,
     calcularTotal,
-    onVentaExitosa: () => {
-      vaciarCarrito();
-      setDineroRecibido("");
-      setMetodoPago("Efectivo");
-      setProcesando(false);
-    },
-    focusSearch: () => searchInputRef.current?.focus(),
+    onVentaExitosa: handleVentaExitosa,
+    focusSearch,
   });
 
-  const handleProcesarVenta = async () => {
+  const handleProcesarVenta = useCallback(async () => {
+    if (procesandoRef.current) return;
+    procesandoRef.current = true;
     setProcesando(true);
-    await procesarVenta();
-    setProcesando(false);
-  };
+    try {
+      await procesarVenta();
+    } finally {
+      procesandoRef.current = false;
+      setProcesando(false);
+    }
+  }, [procesarVenta]);
 
   useEffect(() => {
     const handleShortcuts = (e: KeyboardEvent) => {
@@ -99,7 +96,7 @@ export default function VendedorDashboard() {
       } else if (
         (e.key === "F9" || (e.ctrlKey && e.key === "Enter")) &&
         !isVerificarPreciosOpen &&
-        !procesando &&
+        !procesandoRef.current &&
         carrito.length > 0
       ) {
         e.preventDefault();
@@ -111,7 +108,6 @@ export default function VendedorDashboard() {
     return () => window.removeEventListener("keydown", handleShortcuts);
   }, [
     isVerificarPreciosOpen,
-    procesando,
     carrito.length,
     handleProcesarVenta,
     searchInputRef,
@@ -125,11 +121,11 @@ export default function VendedorDashboard() {
           resultados={resultados}
           searchInputRef={searchInputRef}
           onBusquedaChange={buscarProducto}
+          onLimpiarBusqueda={limpiarBusqueda}
           onKeyDown={(e) => handleKeyDown(e, handleSeleccionarProducto)}
           onSeleccionar={handleSeleccionarProducto}
           onVerificarPrecios={() => setIsVerificarPreciosOpen(true)}
           mostrarPrecioCompra={mostrarPrecioCompra}
-          onTogglePrecioCompra={toggleMostrarPrecioCompra}
         />
 
         <CarritoPanel

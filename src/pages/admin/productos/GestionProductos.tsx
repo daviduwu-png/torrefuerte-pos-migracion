@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   useProductos,
   useProductosFiltros,
@@ -10,7 +11,17 @@ import {
 } from "./index";
 import { Producto, ProductoInput } from "./types";
 
-export default function GestionProductos() {
+interface GestionProductosProps {
+  onDataMutated?: () => void;
+  refreshTrigger?: number;
+}
+
+export default function GestionProductos({
+  onDataMutated,
+  refreshTrigger = 0,
+}: GestionProductosProps) {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialStockBajo = searchParams.get("stock") === "bajo";
   const {
     productos,
     categorias,
@@ -28,6 +39,8 @@ export default function GestionProductos() {
     setBusqueda,
     filtrosMarcas,
     filtrosProveedores,
+    soloStockBajo,
+    toggleStockBajo,
     busquedaMarca,
     setBusquedaMarca,
     busquedaProveedor,
@@ -35,12 +48,13 @@ export default function GestionProductos() {
     toggleMarca,
     toggleProveedor,
     limpiarFiltros,
+    hayFiltrosActivos,
     currentPage,
     goToPage,
     totalPages,
     filteredProductos,
     currentProductos,
-  } = useProductosFiltros(productos);
+  } = useProductosFiltros(productos, initialStockBajo);
 
   // Modal State
   const [modalOpen, setModalOpen] = useState(false);
@@ -50,6 +64,52 @@ export default function GestionProductos() {
   useEffect(() => {
     cargarDatos();
   }, [cargarDatos]);
+
+  // Recargar si Facturables aplicó cambios para evitar sobrescribir estado viejo
+  useEffect(() => {
+    if (refreshTrigger > 0) {
+      cargarDatos();
+    }
+  }, [refreshTrigger, cargarDatos]);
+
+  const handleLimpiarTodo = () => {
+    limpiarFiltros();
+    if (searchParams.has("stock")) {
+      const next = new URLSearchParams(searchParams);
+      next.delete("stock");
+      setSearchParams(next, { replace: true });
+    }
+  };
+
+  const handleSaveWithSync: typeof handleSave = async (
+    e,
+    data,
+    editando,
+    customMarca,
+    nuevaMarca,
+    customProveedor,
+    nuevoProveedor,
+    onSuccess,
+  ) => {
+    await handleSave(
+      e,
+      data,
+      editando,
+      customMarca,
+      nuevaMarca,
+      customProveedor,
+      nuevoProveedor,
+      () => {
+        onSuccess();
+        onDataMutated?.();
+      },
+    );
+  };
+
+  const handleDeleteWithSync = async (id: number) => {
+    await handleDelete(id);
+    onDataMutated?.();
+  };
 
   const openEditModal = (producto: Producto) => {
     setProductoEditando(producto);
@@ -93,13 +153,15 @@ export default function GestionProductos() {
           proveedores={proveedores}
           filtrosMarcas={filtrosMarcas}
           filtrosProveedores={filtrosProveedores}
+          soloStockBajo={soloStockBajo}
           busquedaMarca={busquedaMarca}
           busquedaProveedor={busquedaProveedor}
           onBusquedaMarcaChange={setBusquedaMarca}
           onBusquedaProveedorChange={setBusquedaProveedor}
           onToggleMarca={toggleMarca}
           onToggleProveedor={toggleProveedor}
-          onLimpiarFiltros={limpiarFiltros}
+          onToggleStockBajo={toggleStockBajo}
+          onLimpiarFiltros={handleLimpiarTodo}
         />
 
         <div className="flex-1 bg-[#0E0E15] rounded-2xl border border-white/[0.08] flex flex-col min-w-0 min-h-0 overflow-hidden">
@@ -114,9 +176,11 @@ export default function GestionProductos() {
             loading={loading}
             currentPage={currentPage}
             totalPages={totalPages}
+            hayFiltros={hayFiltrosActivos}
+            onLimpiarFiltros={handleLimpiarTodo}
             onGoToPage={goToPage}
             onEdit={openEditModal}
-            onDelete={handleDelete}
+            onDelete={handleDeleteWithSync}
           />
         </div>
       </div>
@@ -131,7 +195,7 @@ export default function GestionProductos() {
         proveedores={proveedores}
         onClose={closeModal}
         onFormChange={setFormData}
-        onSave={handleSave}
+        onSave={handleSaveWithSync}
       />
     </div>
   );
