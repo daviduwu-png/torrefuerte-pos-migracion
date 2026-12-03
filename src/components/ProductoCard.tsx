@@ -17,6 +17,7 @@ interface ProductoCardProps {
   producto: ProductoCardData;
   variant?: "compact" | "detailed" | "search";
   showPriceType?: "venta" | "all";
+  showPrecioCompra?: boolean;
   className?: string;
   precioCompraConIva?: boolean;
   size?: "sm" | "md";
@@ -26,6 +27,7 @@ export default function ProductoCard({
   producto,
   variant = "detailed",
   showPriceType = "all",
+  showPrecioCompra = true,
   className = "",
   precioCompraConIva = false,
   size = "sm",
@@ -149,35 +151,37 @@ export default function ProductoCard({
               </div>
             )}
 
-            <div className="flex items-center gap-1.5 bg-[#0A0A10] px-2 py-1 rounded-lg border border-white/[0.07] whitespace-nowrap shrink-0">
-              <span
-                className={
-                  size === "md"
-                    ? "text-xs text-slate-400 font-medium"
-                    : "text-[10px] text-slate-400 font-medium"
-                }
-              >
-                Compra:
-              </span>
-              <span
-                className={
-                  size === "md"
-                    ? "text-sm font-bold text-amber-400 tabular-nums"
-                    : "text-xs font-bold text-amber-400 tabular-nums"
-                }
-              >
-                $
-                {producto.precio_compra.toLocaleString("en-US", {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                })}
-              </span>
-              {tieneIva && (
-                <span className="text-[8px] bg-amber-500/25 text-amber-300 px-1 py-0.5 rounded font-bold">
-                  +IVA
+            {showPrecioCompra && (
+              <div className="flex items-center gap-1.5 bg-[#0A0A10] px-2 py-1 rounded-lg border border-white/[0.07] whitespace-nowrap shrink-0">
+                <span
+                  className={
+                    size === "md"
+                      ? "text-xs text-slate-400 font-medium"
+                      : "text-[10px] text-slate-400 font-medium"
+                  }
+                >
+                  Compra:
                 </span>
-              )}
-            </div>
+                <span
+                  className={
+                    size === "md"
+                      ? "text-sm font-bold text-amber-400 tabular-nums"
+                      : "text-xs font-bold text-amber-400 tabular-nums"
+                  }
+                >
+                  $
+                  {producto.precio_compra.toLocaleString("en-US", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
+                </span>
+                {tieneIva && (
+                  <span className="text-[8px] bg-amber-500/25 text-amber-300 px-1 py-0.5 rounded font-bold">
+                    +IVA
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         ) : (
           <div className="mt-0.5">
@@ -329,21 +333,23 @@ export default function ProductoCard({
             </div>
           )}
 
-          <div className="flex items-center gap-2 bg-[#0A0A10] px-3 py-2 rounded-xl border border-amber-500/20 whitespace-nowrap">
-            <span className="text-xs text-slate-400 font-medium">Compra:</span>
-            <span className="text-base sm:text-lg font-black text-amber-400 tabular-nums">
-              $
-              {producto.precio_compra.toLocaleString("en-US", {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              })}
-            </span>
-            {tieneIva && (
-              <span className="text-[10px] bg-amber-500/25 text-amber-300 px-1.5 py-0.5 rounded font-bold">
-                +IVA
+          {showPrecioCompra && (
+            <div className="flex items-center gap-2 bg-[#0A0A10] px-3 py-2 rounded-xl border border-amber-500/20 whitespace-nowrap">
+              <span className="text-xs text-slate-400 font-medium">Compra:</span>
+              <span className="text-base sm:text-lg font-black text-amber-400 tabular-nums">
+                $
+                {producto.precio_compra.toLocaleString("en-US", {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}
               </span>
-            )}
-          </div>
+              {tieneIva && (
+                <span className="text-[10px] bg-amber-500/25 text-amber-300 px-1.5 py-0.5 rounded font-bold">
+                  +IVA
+                </span>
+              )}
+            </div>
+          )}
         </div>
       ) : (
         <div className="mt-1">

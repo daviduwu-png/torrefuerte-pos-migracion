@@ -33,6 +33,25 @@ export default function VendedorDashboard() {
   const [dineroRecibido, setDineroRecibido] = useState("");
   const [procesando, setProcesando] = useState(false);
   const [isVerificarPreciosOpen, setIsVerificarPreciosOpen] = useState(false);
+  const [mostrarPrecioCompra, setMostrarPrecioCompra] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("tf_vendedor_mostrar_precio_compra") === "1";
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleMostrarPrecioCompra = () => {
+    setMostrarPrecioCompra((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("tf_vendedor_mostrar_precio_compra", next ? "1" : "0");
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     searchInputRef.current?.focus();
@@ -109,6 +128,8 @@ export default function VendedorDashboard() {
           onKeyDown={(e) => handleKeyDown(e, handleSeleccionarProducto)}
           onSeleccionar={handleSeleccionarProducto}
           onVerificarPrecios={() => setIsVerificarPreciosOpen(true)}
+          mostrarPrecioCompra={mostrarPrecioCompra}
+          onTogglePrecioCompra={toggleMostrarPrecioCompra}
         />
 
         <CarritoPanel
@@ -130,6 +151,8 @@ export default function VendedorDashboard() {
       <VerificarPrecios
         isOpen={isVerificarPreciosOpen}
         onClose={() => setIsVerificarPreciosOpen(false)}
+        mostrarPrecioCompra={mostrarPrecioCompra}
+        onTogglePrecioCompra={toggleMostrarPrecioCompra}
       />
     </>
   );

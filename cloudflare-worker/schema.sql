@@ -77,7 +77,9 @@ CREATE TABLE IF NOT EXISTS vendedores (
     actualizado_en  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );
 
-CREATE INDEX IF NOT EXISTS idx_vendedores_usuario ON vendedores(usuario);
+-- `usuario` ya tiene restricción UNIQUE (SQLite crea un índice único automático).
+-- Eliminamos el índice redundante para ahorrar espacio y escrituras en D1.
+DROP INDEX IF EXISTS idx_vendedores_usuario;
 
 -- 3. Control de intentos fallidos de login (Rate Limiting costo $0 sin dominio propio)
 CREATE TABLE IF NOT EXISTS login_intentos (

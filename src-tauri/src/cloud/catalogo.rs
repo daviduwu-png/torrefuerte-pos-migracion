@@ -13,27 +13,38 @@ use crate::models::ApiResponse;
 use chrono::Utc;
 use rusqlite::params;
 use serde::{Deserialize, Serialize};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicU8, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 use tauri::{command, State};
 use tokio::sync::Mutex as AsyncMutex;
 
-const BATCH_SIZE: usize = 100;
+const BATCH_SIZE: usize = 250;
 const MIN_DEBOUNCE_SECS: u64 = 60;
 const MAX_DEBOUNCE_SECS: u64 = 180;
 const DEFAULT_DEBOUNCE_SECS: u64 = 90;
 
 static DEBOUNCE_GEN: OnceLock<AtomicU64> = OnceLock::new();
+static LAST_FLUSHED_GEN: OnceLock<AtomicU64> = OnceLock::new();
 static FIRST_PENDING_SECS: OnceLock<AtomicU64> = OnceLock::new();
+/// 0 = desconocido, 1 = deshabilitado, 2 = habilitado (evita abrir SQLite/disco en cada venta)
+static ENABLED_CACHE: OnceLock<AtomicU8> = OnceLock::new();
 static SYNC_LOCK: OnceLock<AsyncMutex<()>> = OnceLock::new();
 
 fn debounce_gen() -> &'static AtomicU64 {
     DEBOUNCE_GEN.get_or_init(|| AtomicU64::new(0))
 }
 
+fn last_flushed_gen() -> &'static AtomicU64 {
+    LAST_FLUSHED_GEN.get_or_init(|| AtomicU64::new(0))
+}
+
 fn first_pending_secs() -> &'static AtomicU64 {
     FIRST_PENDING_SECS.get_or_init(|| AtomicU64::new(0))
+}
+
+fn enabled_cache() -> &'static AtomicU8 {
+    ENABLED_CACHE.get_or_init(|| AtomicU8::new(0))
 }
 
 fn sync_lock() -> &'static AsyncMutex<()> {
@@ -139,6 +150,8 @@ fn cargar_config(db: &Database) -> Result<CatalogoWebConfig, String> {
         .clamp(MIN_DEBOUNCE_SECS, MAX_DEBOUNCE_SECS);
 
     let has_api_key = !load_catalogo_api_key().trim().is_empty();
+    let ready = enabled && !endpoint.is_empty() && has_api_key;
+    enabled_cache().store(if ready { 2 } else { 1 }, Ordering::Relaxed);
 
     Ok(CatalogoWebConfig {
         enabled,
@@ -186,20 +199,26 @@ pub async fn ejecutar_publicacion(
             .lock()
             .map_err(|_| "No se pudo bloquear la base de datos".to_string())?;
 
+        // Normalizar cualquier fila con `actualizado_en IS NULL` para que no se reenvíe en cada sync
+        let _ = conn.execute(
+            "UPDATE producto SET actualizado_en = ?1 WHERE actualizado_en IS NULL",
+            params![&sync_started_at],
+        );
+
         let sql = if es_completo {
             "SELECT sync_uuid, nombre, codigo_barras, codigo_interno, marca, tipo_medida,
                     CAST(precio_venta AS REAL), CAST(precio_mayoreo AS REAL), CAST(stock AS REAL),
-                    COALESCE(actualizado_en, strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+                    actualizado_en
              FROM producto
              WHERE sync_uuid IS NOT NULL AND TRIM(sync_uuid) != ''
              ORDER BY id ASC"
         } else {
             "SELECT sync_uuid, nombre, codigo_barras, codigo_interno, marca, tipo_medida,
                     CAST(precio_venta AS REAL), CAST(precio_mayoreo AS REAL), CAST(stock AS REAL),
-                    COALESCE(actualizado_en, strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+                    actualizado_en
              FROM producto
              WHERE sync_uuid IS NOT NULL AND TRIM(sync_uuid) != ''
-               AND (actualizado_en IS NULL OR actualizado_en >= ?1)
+               AND actualizado_en >= ?1
              ORDER BY id ASC"
         };
 
@@ -309,6 +328,15 @@ pub async fn ejecutar_publicacion(
         lotes_enviados += 1;
     }
 
+    // Guardar checkpoint de productos antes de procesar bajas (las bajas tienen su propia cola)
+    if !productos.is_empty() {
+        let conn = db
+            .conn
+            .lock()
+            .map_err(|_| "No se pudo bloquear la base de datos".to_string())?;
+        guardar_config_clave(&conn, "CATALOGO_WEB_LAST_SYNC", &sync_started_at)?;
+    }
+
     for chunk_del in eliminados.chunks(BATCH_SIZE) {
         let payload = SyncCatalogoBatch {
             productos: &[],
@@ -347,8 +375,8 @@ pub async fn ejecutar_publicacion(
         lotes_enviados += 1;
     }
 
-    // 3. Guardar marca de última sincronización exitosa
-    {
+    // 3. Guardar marca de última sincronización exitosa (si solo hubo bajas)
+    if productos.is_empty() {
         let conn = db
             .conn
             .lock()
@@ -376,28 +404,38 @@ pub async fn ejecutar_publicacion(
 /// Dispara una publicación incremental en segundo plano con debounce (60–180 s)
 /// y un tope máximo de espera (`max_wait` = máx(debounce * 3, 240 s)) para que
 /// en horas pico con ventas continuas nunca se postergue indefinidamente.
-/// No bloquea el hilo llamador y nunca interrumpe ventas ni guardado de productos.
+/// No bloquea el hilo llamador ni lee disco/SQLite en el camino crítico de ventas.
 pub fn programar_publicacion(db: Arc<Database>) {
-    let config = match cargar_config(&db) {
-        Ok(c) => c,
-        Err(_) => return,
-    };
-
-    if !config.enabled || config.endpoint.is_empty() || !config.has_api_key {
+    // Atajo sin costo cuando ya sabemos en memoria que el catálogo web está deshabilitado
+    if enabled_cache().load(Ordering::Relaxed) == 1 {
         return;
     }
 
     let now_secs = Utc::now().timestamp().max(1) as u64;
     let _ = first_pending_secs().compare_exchange(0, now_secs, Ordering::SeqCst, Ordering::SeqCst);
-
-    let delay = Duration::from_secs(config.debounce_secs);
-    let max_wait_secs = (config.debounce_secs.saturating_mul(3)).max(240);
     let my_gen = debounce_gen().fetch_add(1, Ordering::SeqCst) + 1;
 
     tauri::async_runtime::spawn(async move {
+        let config = match cargar_config(&db) {
+            Ok(c) => c,
+            Err(_) => return,
+        };
+
+        if !config.enabled || config.endpoint.is_empty() || !config.has_api_key {
+            return;
+        }
+
+        let delay = Duration::from_secs(config.debounce_secs);
+        let max_wait_secs = (config.debounce_secs.saturating_mul(3)).max(240);
+
         tokio::time::sleep(delay).await;
 
         let latest_gen = debounce_gen().load(Ordering::SeqCst);
+        let flushed_gen = last_flushed_gen().load(Ordering::SeqCst);
+        if my_gen <= flushed_gen {
+            return;
+        }
+
         if latest_gen != my_gen {
             // Hubo otro cambio durante la espera: solo publicamos si ya se alcanzó el tope max_wait.
             let started = first_pending_secs().load(Ordering::SeqCst);
@@ -408,6 +446,7 @@ pub fn programar_publicacion(db: Arc<Database>) {
         }
 
         first_pending_secs().store(0, Ordering::SeqCst);
+        last_flushed_gen().store(latest_gen, Ordering::SeqCst);
 
         if let Err(err) = ejecutar_publicacion(db, false).await {
             eprintln!("[Catálogo Web] Publicación diferida omitida/error: {}", err);
