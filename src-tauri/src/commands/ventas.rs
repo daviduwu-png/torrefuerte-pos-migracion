@@ -73,6 +73,14 @@ pub fn generar_ticket(
     
     // Insertar productos del ticket y actualizar stock
     for prod in &ticket_input.productos {
+        if !prod.cantidad.is_finite() || prod.cantidad <= 0.0 {
+            conn.execute("ROLLBACK", []).ok();
+            return ApiResponse::error(&format!(
+                "Cantidad inválida ({}) para producto ID: {}",
+                prod.cantidad, prod.id
+            ));
+        }
+
         let subtotal = prod.precio_venta * prod.cantidad;
         
         // 1. Obtener costo actual para historial (Evitar futuros errores en reportes)
@@ -93,9 +101,9 @@ pub fn generar_ticket(
             return ApiResponse::error(&format!("Error al registrar producto: {}", e));
         }
         
-        // Actualizar stock
+        // Actualizar stock (redondeado a 3 decimales para evitar drift IEEE-754 en metros/kilos)
         let stock_result = conn.execute(
-            "UPDATE producto SET stock = stock - ? WHERE id = ? AND stock >= ?",
+            "UPDATE producto SET stock = MAX(0, ROUND(stock - ?, 3)) WHERE id = ? AND ROUND(stock, 3) >= ROUND(?, 3)",
             params![prod.cantidad, prod.id, prod.cantidad]
         );
         
@@ -333,7 +341,11 @@ pub fn realizar_devolucion(
         Err(_) => return ApiResponse::error("El producto no existe en el ticket"),
     };
     
-    if devolucion.cantidad > cantidad_vendida {
+    if !devolucion.cantidad.is_finite() || devolucion.cantidad <= 0.0 {
+        return ApiResponse::error("La cantidad a devolver debe ser mayor a 0");
+    }
+
+    if (devolucion.cantidad - cantidad_vendida) > 0.0005 {
         return ApiResponse::error(&format!(
             "No se puede devolver ({}) más de lo vendido ({})",
             devolucion.cantidad, cantidad_vendida
@@ -358,9 +370,9 @@ pub fn realizar_devolucion(
         return ApiResponse::error(&format!("Error al registrar devolución: {}", e));
     }
     
-    // Regresar stock
+    // Regresar stock (redondeado a 3 decimales)
     if let Err(e) = conn.execute(
-        "UPDATE producto SET stock = stock + ? WHERE id = ?",
+        "UPDATE producto SET stock = ROUND(stock + ?, 3) WHERE id = ?",
         params![devolucion.cantidad, devolucion.producto_id]
     ) {
         conn.execute("ROLLBACK", []).ok();
@@ -369,7 +381,7 @@ pub fn realizar_devolucion(
     
     // Actualizar ticket_producto
     if let Err(e) = conn.execute(
-        "UPDATE ticket_producto SET cantidad = cantidad - ?, subtotal = subtotal - ? WHERE ticket_id = ? AND producto_id = ?",
+        "UPDATE ticket_producto SET cantidad = MAX(0, ROUND(cantidad - ?, 3)), subtotal = MAX(0, ROUND(subtotal - ?, 2)) WHERE ticket_id = ? AND producto_id = ?",
         params![devolucion.cantidad, monto_devolucion, devolucion.ticket_id, devolucion.producto_id]
     ) {
         conn.execute("ROLLBACK", []).ok();

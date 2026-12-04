@@ -66,14 +66,14 @@ export default function LoginPage({ onSuccess, notice }: LoginPageProps) {
         </div>
 
         {notice && (
-          <div className="rounded-xl bg-violet-500/12 border border-violet-500/30 px-3.5 py-2.5 text-xs text-violet-200 flex items-start gap-2.5">
+          <div className="rounded-xl bg-violet-500/15 border border-violet-500/30 px-3.5 py-2.5 text-xs text-violet-200 flex items-start gap-2.5">
             <AlertTriangle size={16} className="shrink-0 mt-0.5 text-violet-400" />
             <span className="leading-relaxed">{notice}</span>
           </div>
         )}
 
         {error && (
-          <div className="rounded-xl bg-rose-500/12 border border-rose-500/30 px-3.5 py-2.5 text-xs text-rose-300 flex items-start gap-2.5">
+          <div className="rounded-xl bg-rose-500/15 border border-rose-500/30 px-3.5 py-2.5 text-xs text-rose-300 flex items-start gap-2.5">
             <AlertCircle size={16} className="shrink-0 mt-0.5 text-rose-400" />
             <span className="leading-relaxed">{error}</span>
           </div>

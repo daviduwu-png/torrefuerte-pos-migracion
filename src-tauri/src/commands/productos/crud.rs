@@ -50,6 +50,11 @@ pub fn ingresar_producto(producto: ProductoInput, state: State<AppState>) -> Api
         }
     }
 
+    if !producto.stock.is_finite() || producto.stock < 0.0 {
+        return ApiResponse::error("El stock no puede ser negativo");
+    }
+    let stock_limpio = (producto.stock * 1000.0).round() / 1000.0;
+
     let marca = producto.marca.map(|m| m.to_uppercase());
     let proveedor = producto
         .proveedor
@@ -76,7 +81,7 @@ pub fn ingresar_producto(producto: ProductoInput, state: State<AppState>) -> Api
             producto.precio_mayoreo,
             producto.precio_distribuidor,
             if producto.facturable { 1 } else { 0 },
-            producto.stock,
+            stock_limpio,
             if producto.precio_compra_incluye_iva { 1 } else { 0 }
         ]
     );
@@ -127,6 +132,11 @@ pub fn guardar_producto(producto: ProductoInput, state: State<AppState>) -> ApiR
         }
     }
 
+    if !producto.stock.is_finite() || producto.stock < 0.0 {
+        return ApiResponse::error("El stock no puede ser negativo");
+    }
+    let stock_limpio = (producto.stock * 1000.0).round() / 1000.0;
+
     let marca = producto.marca.map(|m| m.to_uppercase());
     let proveedor = producto
         .proveedor
@@ -155,7 +165,7 @@ pub fn guardar_producto(producto: ProductoInput, state: State<AppState>) -> ApiR
             producto.precio_mayoreo,
             producto.precio_distribuidor,
             if producto.facturable { 1 } else { 0 },
-            producto.stock,
+            stock_limpio,
             if producto.precio_compra_incluye_iva { 1 } else { 0 },
             id
         ],

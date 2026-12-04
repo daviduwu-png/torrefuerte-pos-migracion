@@ -155,7 +155,7 @@ export default function BuscadorPage({ session, onLogout }: BuscadorPageProps) {
                 placeholder="Buscar nombre, marca o código..."
                 autoComplete="off"
                 autoCorrect="off"
-                className="w-full min-h-[46px] pl-10 pr-10 py-2.5 rounded-xl bg-[#0E0E15] border border-white/12 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 focus:outline-none text-base sm:text-sm text-white placeholder:text-slate-500 transition-colors"
+                className="w-full min-h-[46px] pl-10 pr-10 py-2.5 rounded-xl bg-[#0E0E15] border border-white/10 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 focus:outline-none text-base sm:text-sm text-white placeholder:text-slate-500 transition-colors"
               />
               {query && (
                 <button
@@ -207,7 +207,7 @@ export default function BuscadorPage({ session, onLogout }: BuscadorPageProps) {
         )}
 
         {error && !loading && (
-          <div className="rounded-2xl bg-rose-500/12 border border-rose-500/30 p-4 text-xs sm:text-sm text-rose-300 flex items-start gap-2.5 max-w-2xl mx-auto w-full">
+          <div className="rounded-2xl bg-rose-500/15 border border-rose-500/30 p-4 text-xs sm:text-sm text-rose-300 flex items-start gap-2.5 max-w-2xl mx-auto w-full">
             <AlertCircle size={18} className="shrink-0 mt-0.5 text-rose-400" />
             <span>{error}</span>
           </div>
@@ -215,7 +215,7 @@ export default function BuscadorPage({ session, onLogout }: BuscadorPageProps) {
 
         {!loading && !error && !hasSearched && (
           <div className="flex-1 flex flex-col items-center justify-center text-center py-12 sm:py-20 gap-4 text-slate-500">
-            <div className="w-16 h-16 rounded-2xl bg-violet-500/12 border border-violet-500/25 flex items-center justify-center">
+            <div className="w-16 h-16 rounded-2xl bg-violet-500/15 border border-violet-500/25 flex items-center justify-center">
               <PackageSearch size={32} className="text-violet-400" />
             </div>
             <div className="space-y-1.5 max-w-sm">

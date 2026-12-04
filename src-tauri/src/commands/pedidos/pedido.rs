@@ -227,7 +227,7 @@ pub fn recibir_pedido(
 
     // Procesar cada item recibido
     for item in &items {
-        if item.cantidad_recibida < 0.0 {
+        if !item.cantidad_recibida.is_finite() || item.cantidad_recibida < 0.0 {
             conn.execute("ROLLBACK", []).ok();
             return ApiResponse::error("La cantidad recibida no puede ser negativa");
         }
@@ -258,10 +258,10 @@ pub fn recibir_pedido(
             return ApiResponse::error(&format!("Error al actualizar item: {}", e));
         }
 
-        // Incrementar stock del producto
+        // Incrementar stock del producto (redondeado a 3 decimales)
         if item.cantidad_recibida > 0.0 {
             if let Err(e) = conn.execute(
-                "UPDATE producto SET stock = stock + ?1 WHERE id = ?2",
+                "UPDATE producto SET stock = ROUND(stock + ?1, 3) WHERE id = ?2",
                 params![item.cantidad_recibida, item.producto_id],
             ) {
                 conn.execute("ROLLBACK", []).ok();
@@ -296,7 +296,13 @@ pub fn cambiar_estado_pedido(
     nuevo_estado: String,
     state: State<AppState>,
 ) -> ApiResponse<()> {
-    let estados_validos = ["pendiente", "enviado", "recibido", "cancelado"];
+    if nuevo_estado == "recibido" {
+        return ApiResponse::error(
+            "Usa 'Recibir mercancía' para marcar un pedido como recibido y sumar el stock correctamente",
+        );
+    }
+
+    let estados_validos = ["pendiente", "enviado", "cancelado"];
     if !estados_validos.contains(&nuevo_estado.as_str()) {
         return ApiResponse::error(&format!(
             "Estado inválido. Valores válidos: {}",

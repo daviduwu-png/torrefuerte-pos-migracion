@@ -195,7 +195,13 @@ fn get_catalogo_key_path() -> PathBuf {
 
     let dir = home.join(".torrefuerte_data");
     let _ = fs::create_dir_all(&dir);
-    dir.join(".catalogo_sync_key")
+    // Separar clave de desarrollo (`tauri dev`) y producción (`tauri build`) para
+    // evitar que pruebas locales envíen datos al Worker/D1 de producción.
+    if cfg!(debug_assertions) {
+        dir.join(".catalogo_sync_key_dev")
+    } else {
+        dir.join(".catalogo_sync_key")
+    }
 }
 
 /// Guarda `SYNC_API_KEY` cifrada con AES-256-GCM en `~/.torrefuerte_data/.catalogo_sync_key`.

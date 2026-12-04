@@ -38,6 +38,15 @@ pub async fn crear_apartado(
         return Ok(err("El apartado debe tener al menos un producto."));
     }
 
+    for item in &apartado.items {
+        if !item.cantidad.is_finite() || item.cantidad <= 0.0 {
+            return Ok(err(&format!(
+                "Cantidad inválida ({}) para el producto ID {}.",
+                item.cantidad, item.producto_id
+            )));
+        }
+    }
+
     // Calcular total
     let total: f64 = apartado.items.iter().map(|i| i.cantidad * i.precio_unitario).sum();
 
@@ -53,38 +62,41 @@ pub async fn crear_apartado(
     );
 
     if let Err(e) = insert_result {
-        conn.execute_batch("ROLLBACK;").map_err(|e| e.to_string())?;
+        let _ = conn.execute_batch("ROLLBACK;");
         return Ok(err(&format!("Error al crear apartado: {}", e)));
     }
 
     let apartado_id = conn.last_insert_rowid();
 
     // Crear cuenta por cobrar 
-    conn.execute(
+    if let Err(e) = conn.execute(
         "INSERT INTO cuenta_por_cobrar (cliente_id, concepto, monto_original, monto_pendiente, estado, fecha)
          VALUES (?1, ?2, ?3, ?3, 'pendiente', ?4)",
         params![apartado.cliente_id, format!("Apartado #{}", apartado_id), total, fecha_local],
-    ).map_err(|e| e.to_string())?;
+    ) {
+        let _ = conn.execute_batch("ROLLBACK;");
+        return Ok(err(&format!("Error al crear cuenta por cobrar: {}", e)));
+    }
 
     // Insertar productos y actualizar stock
     for item in &apartado.items {
-        // Verificar stock suficiente (stock real)
+        // Verificar stock suficiente (redondeado a 3 decimales para evitar drift IEEE-754)
         let stock_disponible: f64 = conn.query_row(
             "SELECT stock FROM producto WHERE id = ?1",
             params![item.producto_id],
             |r: &rusqlite::Row| r.get(0),
         ).unwrap_or(0.0);
 
-        if stock_disponible < item.cantidad {
-            conn.execute_batch("ROLLBACK;").map_err(|e| e.to_string())?;
+        if (stock_disponible * 1000.0).round() < (item.cantidad * 1000.0).round() {
+            let _ = conn.execute_batch("ROLLBACK;");
             return Ok(err(&format!(
-                "Stock insuficiente para el producto ID {}. Disponible: {:.2}",
+                "Stock insuficiente para el producto ID {}. Disponible: {:.3}",
                 item.producto_id, stock_disponible
             )));
         }
 
         // Insertar en apartado_producto
-        conn.execute(
+        if let Err(e) = conn.execute(
             "INSERT INTO apartado_producto (apartado_id, producto_id, cantidad, precio_unitario, subtotal)
              VALUES (?1, ?2, ?3, ?4, ?5)",
             params![
@@ -94,13 +106,19 @@ pub async fn crear_apartado(
                 item.precio_unitario,
                 item.cantidad * item.precio_unitario
             ],
-        ).map_err(|e| e.to_string())?;
+        ) {
+            let _ = conn.execute_batch("ROLLBACK;");
+            return Ok(err(&format!("Error al registrar producto del apartado: {}", e)));
+        }
 
-        // Descontar stock real inmediatamente (el cliente se lleva la mercancía a crédito)
-        conn.execute(
-            "UPDATE producto SET stock = stock - ?1 WHERE id = ?2",
+        // Descontar stock real inmediatamente (redondeado a 3 decimales)
+        if let Err(e) = conn.execute(
+            "UPDATE producto SET stock = MAX(0, ROUND(stock - ?1, 3)) WHERE id = ?2",
             params![item.cantidad, item.producto_id],
-        ).map_err(|e| e.to_string())?;
+        ) {
+            let _ = conn.execute_batch("ROLLBACK;");
+            return Ok(err(&format!("Error al actualizar stock del apartado: {}", e)));
+        }
     }
 
     conn.execute_batch("COMMIT;").map_err(|e| e.to_string())?;
@@ -501,16 +519,22 @@ pub async fn cancelar_apartado(
 
     for (producto_id, cantidad) in &items {
         // Devolver los productos al stock real ya que el crédito fue cancelado
-        conn.execute(
-            "UPDATE producto SET stock = stock + ?1 WHERE id = ?2",
+        if let Err(e) = conn.execute(
+            "UPDATE producto SET stock = ROUND(stock + ?1, 3) WHERE id = ?2",
             params![cantidad, producto_id],
-        ).map_err(|e| e.to_string())?;
+        ) {
+            let _ = conn.execute_batch("ROLLBACK;");
+            return Ok(err(&format!("Error al devolver stock del apartado: {}", e)));
+        }
     }
 
-    conn.execute(
+    if let Err(e) = conn.execute(
         "UPDATE apartado SET estado = 'cancelado' WHERE id = ?1",
         params![apartado_id],
-    ).map_err(|e| e.to_string())?;
+    ) {
+        let _ = conn.execute_batch("ROLLBACK;");
+        return Ok(err(&format!("Error al cancelar apartado: {}", e)));
+    }
 
     // Cancelar/Saldar la cuenta por cobrar asociada
     conn.execute(

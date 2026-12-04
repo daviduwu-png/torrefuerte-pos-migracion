@@ -24,12 +24,15 @@ export default function ProductoCard({ producto }: ProductoCardProps) {
 
   const isOutOfStock = producto.stock <= 0;
   const isLowStock = producto.stock > 0 && producto.stock <= 5;
+  const formattedStock = Number.isInteger(producto.stock)
+    ? String(producto.stock)
+    : Number(producto.stock.toFixed(3)).toString();
 
   const stockBadgeClass = isOutOfStock
-    ? "text-rose-300 border-rose-500/30 bg-rose-500/12"
+    ? "text-rose-300 border-rose-500/30 bg-rose-500/15"
     : isLowStock
       ? "text-violet-200 border-violet-500/35 bg-violet-500/15"
-      : "text-slate-200 border-white/10 bg-white/[0.05]";
+      : "text-slate-200 border-white/10 bg-white/[0.06]";
 
   const StockIcon = isOutOfStock ? XCircle : isLowStock ? AlertTriangle : CheckCircle2;
 
@@ -53,7 +56,7 @@ export default function ProductoCard({ producto }: ProductoCardProps) {
   }
 
   return (
-    <article className="glass-card rounded-2xl p-4 sm:p-4.5 flex flex-col justify-between gap-3.5 text-left min-w-0 h-full overflow-hidden transition-colors hover:border-violet-500/35 hover:bg-[#12121B]">
+    <article className="glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3.5 text-left min-w-0 h-full overflow-hidden transition-colors hover:border-violet-500/35 hover:bg-[#12121B]">
       <div className="flex flex-col gap-3 min-w-0">
         {/* Nombre y marca */}
         <div className="min-w-0">
@@ -76,7 +79,7 @@ export default function ProductoCard({ producto }: ProductoCardProps) {
               {producto.codigo_interno}
             </span>
           )}
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-lg bg-violet-500/12 border border-violet-500/25 text-violet-300 uppercase">
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-lg bg-violet-500/15 border border-violet-500/25 text-violet-300 uppercase">
             <Layers size={11} className="shrink-0 opacity-80" />
             {producto.tipo_medida || "UNIDAD"}
           </span>
@@ -85,14 +88,14 @@ export default function ProductoCard({ producto }: ProductoCardProps) {
           >
             <StockIcon size={12} className="shrink-0" />
             <span>
-              {isOutOfStock ? "AGOTADO" : `STOCK: ${producto.stock}`}
+              {isOutOfStock ? "AGOTADO" : `STOCK: ${formattedStock}`}
             </span>
           </span>
         </div>
 
         {/* Precios públicos (nunca costo de compra) */}
         <div className={`grid gap-2 ${hasMayoreo ? "grid-cols-2" : "grid-cols-1"}`}>
-          <div className="flex flex-col justify-center bg-[#0A0A10] px-3 py-2.5 rounded-xl border border-white/12 min-w-0">
+          <div className="flex flex-col justify-center bg-[#0A0A10] px-3 py-2.5 rounded-xl border border-white/10 min-w-0">
             <span className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
               Público
             </span>
