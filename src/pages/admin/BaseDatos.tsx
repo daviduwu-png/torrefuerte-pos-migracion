@@ -129,7 +129,7 @@ export default function BaseDatos() {
       if (res.success) {
         await Swal.fire({
           title: "¡Éxito!",
-          text: "Base de datos restaurada. El sistema se reiniciará ahora.",
+          text: res.message || "Base de datos restaurada. El sistema se reiniciará ahora.",
           icon: "success",
         });
         window.location.reload();

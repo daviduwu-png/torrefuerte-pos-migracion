@@ -5,6 +5,7 @@ import { Producto } from "../types";
 interface UseBusquedaReturn {
   busqueda: string;
   resultados: Producto[];
+  buscando: boolean;
   searchInputRef: React.RefObject<HTMLInputElement | null>;
   buscarProducto: (query: string) => void;
   handleKeyDown: (
@@ -17,6 +18,7 @@ interface UseBusquedaReturn {
 export function useBusqueda(): UseBusquedaReturn {
   const [busqueda, setBusqueda] = useState("");
   const [resultados, setResultados] = useState<Producto[]>([]);
+  const [buscando, setBuscando] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastSearchQuery = useRef("");
@@ -26,11 +28,13 @@ export function useBusqueda(): UseBusquedaReturn {
     const trimmed = query.trim();
     if (trimmed.length < 1) {
       setResultados([]);
+      setBuscando(false);
       lastSearchQuery.current = "";
       return;
     }
 
     const reqId = ++requestIdRef.current;
+    setBuscando(true);
     try {
       const res = await api.buscarProducto(trimmed);
       // Descartar respuesta si el usuario ya escribio una consulta mas reciente
@@ -47,6 +51,10 @@ export function useBusqueda(): UseBusquedaReturn {
       console.error("Error buscando producto:", error);
       setResultados([]);
       lastSearchQuery.current = trimmed;
+    } finally {
+      if (reqId === requestIdRef.current) {
+        setBuscando(false);
+      }
     }
   }, []);
 
@@ -57,9 +65,11 @@ export function useBusqueda(): UseBusquedaReturn {
       if (query.trim().length < 1) {
         requestIdRef.current++;
         setResultados([]);
+        setBuscando(false);
         lastSearchQuery.current = "";
         return;
       }
+      setBuscando(true);
       // 90ms aprovecha la velocidad de SQLite local sin saturar el IPC
       debounceRef.current = setTimeout(() => {
         ejecutarBusqueda(query);
@@ -86,6 +96,7 @@ export function useBusqueda(): UseBusquedaReturn {
 
       if (debounceRef.current) clearTimeout(debounceRef.current);
       const reqId = ++requestIdRef.current;
+      setBuscando(true);
 
       try {
         const res = await api.buscarProducto(currentQuery);
@@ -102,6 +113,10 @@ export function useBusqueda(): UseBusquedaReturn {
         console.error("Error buscando producto:", error);
         setResultados([]);
         lastSearchQuery.current = currentQuery;
+      } finally {
+        if (reqId === requestIdRef.current) {
+          setBuscando(false);
+        }
       }
     },
     [busqueda, resultados],
@@ -112,6 +127,7 @@ export function useBusqueda(): UseBusquedaReturn {
     requestIdRef.current++;
     setBusqueda("");
     setResultados([]);
+    setBuscando(false);
     lastSearchQuery.current = "";
     searchInputRef.current?.focus();
   }, []);
@@ -119,6 +135,7 @@ export function useBusqueda(): UseBusquedaReturn {
   return {
     busqueda,
     resultados,
+    buscando,
     searchInputRef,
     buscarProducto,
     handleKeyDown,

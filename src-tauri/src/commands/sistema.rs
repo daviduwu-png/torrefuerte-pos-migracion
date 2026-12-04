@@ -190,7 +190,35 @@ pub fn restaurar_base_datos(
                 return ApiResponse::error(&format!("Restaurada con éxito, pero falló la migración: {}", e));
             }
 
-            ApiResponse::success("Base de datos restaurada y actualizada exitosamente.", ())
+            // Invalida la caché de configuración del catálogo web para leer los valores de la BD restaurada
+            crate::cloud::catalogo::invalidar_cache_config();
+
+            // Si el catálogo web está configurado, recordar al usuario ejecutar "Subida Completa"
+            // para realinear Cloudflare D1 con el respaldo sin consumir escrituras automáticamente.
+            let tiene_catalogo_web = state
+                .db
+                .conn
+                .lock()
+                .ok()
+                .and_then(|conn| {
+                    conn.query_row(
+                        "SELECT valor FROM configuracion WHERE clave = 'CATALOGO_WEB_ENDPOINT'",
+                        [],
+                        |row| row.get::<_, String>(0),
+                    )
+                    .ok()
+                })
+                .map(|v| !v.trim().is_empty())
+                .unwrap_or(false);
+
+            if tiene_catalogo_web {
+                ApiResponse::success(
+                    "Base de datos restaurada exitosamente. Si usas el Catálogo Web, ejecuta una 'Subida Completa' en Configuración → Sistema para sincronizar la nube con este respaldo.",
+                    (),
+                )
+            } else {
+                ApiResponse::success("Base de datos restaurada y actualizada exitosamente.", ())
+            }
         }
         Err(e) => {
             // Si la copia falla, restauramos la copia de seguridad previa de emergencia

@@ -136,51 +136,56 @@ Antes de cambiar `CLOUD_SYNC_BETA_ENABLED = true` y habilitar el interruptor en 
 
 ---
 
-## 5. Proximamente: Consulta de precios web para vendedores (movil)
+## 5. Consulta de precios web para vendedores (movil)
 
-> **Estado:** idea planeada, aun sin implementar. **Costo objetivo: \$0 MXN.**
+> **Estado:** `IMPLEMENTADO Y ACTIVO` (`src-tauri/src/cloud/catalogo.rs`, `cloudflare-worker/`, `web-consulta/`). **Costo real: \$0 MXN (Cloudflare Free).**
 
-**Objetivo:** una pagina web ligera (PWA) para que los vendedores consulten **precio, stock y codigo** de un producto desde su celular, dentro o fuera del local, sin instalar nada y sin exponer la base de datos del POS.
+**Objetivo:** una pagina web ligera (PWA) para que los vendedores consulten **precio publico, mayoreo, stock y codigo** de un producto desde su celular, dentro o fuera del local, sin instalar nada y sin exponer la base de datos del POS.
 
-### Arquitectura recomendada (todo en Cloudflare Free, misma cuenta que R2)
+### Arquitectura implementada (todo en Cloudflare Free, misma cuenta que R2)
 
 ```text
 [Tauri POS (SQLite local)]  --- fuente de verdad, sigue 100% offline-first
-        |  PUSH unidireccional de catalogo (lotes, solo cuando hay cambios)
+        |  PUSH unidireccional incremental (lotes de 250, debounce 60-180 s)
+        |  + reintento automatico con backoff (2, 5, 10, 15 min) ante fallos de red
         v
-[Cloudflare Worker /api]    <- valida token; Free: 100,000 peticiones/dia
+[Cloudflare Worker /api]    <- valida SYNC_API_KEY (Bearer) / JWT de vendedor; Free: 100,000 req/dia
         |
         v
-[Cloudflare D1 (SQLite)]    <- tabla `catalogo_publico` (copia de solo lectura)
+[Cloudflare D1 (SQLite)]    <- `catalogo_publico` + `catalogo_fts` (FTS5) + `vendedores` + `login_intentos`
         ^
-        |  GET /api/buscar?q=...   (cache en el edge)
-[Cloudflare Pages (PWA)]    <- HTML/JS estatico, hosting gratis, HTTPS incluido
+        |  GET /api/buscar?q=...   (Cache-Control: private, max-age=15 + cache 20 s en PWA)
+[Cloudflare Pages (PWA)]    <- `web-consulta/` (React + Vite, hosting gratis, HTTPS incluido)
         ^
         |
- [Celular del vendedor]     <- login con PIN / enlace privado
+ [Celular del vendedor]     <- login con usuario + PIN de 6 digitos (JWT revocable)
 ```
 
-### Decisiones clave
+### Decisiones implementadas
 
-1. **Sincronizacion de un solo sentido (POS -> nube).** La web es solo lectura; asi no hay conflictos ni se necesita el `PUSH/PULL` bidireccional completo de las secciones anteriores. Reutiliza `sync_uuid` y el `sync_queue` solo para la tabla `producto`.
-2. **Publicar solo lo necesario:** `sync_uuid`, `nombre`, `codigo_barras`, `codigo_interno`, `marca`, `precio_venta`, `precio_mayoreo`, `stock`, `actualizado_en`. **Nunca** `precio_compra`, proveedores, clientes ni tickets.
-3. **Alternativa aun mas simple (MVP):** en lugar de D1, el POS genera un `catalogo.json` (o `.json.gz`) y lo sube a **R2** cada vez que se modifica el inventario o cada N minutos (ya existe el cliente R2 en `src-tauri/src/cloud/mod.rs`). La PWA descarga el archivo una vez, lo guarda en el celular (IndexedDB) y busca localmente en el navegador, con **busqueda instantanea y funcionamiento sin senal**. Con cientos o pocos miles de productos pesa unos cuantos cientos de KB.
-4. **Autenticacion gratuita:** token/PIN por vendedor validado en el Worker, o **Cloudflare Access** (gratis hasta 50 usuarios) con correo/OTP. Revocable desde el panel sin tocar el POS.
-5. **Escaner de codigo de barras desde la camara** con la API `BarcodeDetector` o la libreria `zxing-js` (ambas gratuitas), util para consultar precios escaneando el producto.
-6. **Indicador de frescura:** mostrar *"Actualizado hace X min"* en cada resultado, porque el stock web puede ir atrasado respecto al mostrador.
+1. **Sincronizacion de un solo sentido (POS -> nube):** la web es solo lectura; no hay conflictos ni depende del modulo multi-sucursal bidireccional (`CLOUD_SYNC_BETA_ENABLED` sigue en `false`). Utiliza `producto.actualizado_en` + trigger selectivo `trg_producto_catalogo_update` y la cola `catalogo_web_eliminados`.
+2. **Publicar solo los 8 campos publicos:** `sync_uuid`, `nombre`, `codigo_barras`, `codigo_interno`, `marca`, `tipo_medida`, `precio_venta`, `precio_mayoreo`, `stock` y `actualizado_en`. **Nunca** se envian `precio_compra`, `precio_distribuidor`, `proveedor`, `facturable`, clientes ni tickets.
+3. **Eventos que disparan publicacion automatica (con debounce 60-180 s):**
+   - Alta, edicion y eliminacion de productos (`ingresar_producto`, `guardar_producto`, `eliminar_producto`).
+   - Importacion masiva Truper (`importar_productos_truper`, solo filas con cambios reales en los 8 campos).
+   - Ventas y devoluciones (`generar_ticket`, `procesar_devolucion`).
+   - Apartados / creditos y cancelaciones (`crear_apartado`, `cancelar_apartado`).
+   - Recepcion de pedidos a proveedor (`recibir_pedido`) y asignacion de codigo de barras (`asignar_codigo_barras`).
+   - Al arrancar el POS (`programar_publicacion_al_inicio`, 0 peticiones HTTP si no hay cambios pendientes).
+4. **Ahorro maximo de cuota D1 (costo \$0):**
+   - El trigger local `trg_producto_catalogo_update` ignora ediciones sin cambio real (`WHEN OLD.x IS NOT NEW.x`) y campos privados.
+   - En D1, `trg_catalogo_au` solo reindexa FTS5 si cambian `nombre`, `marca` o codigos; los cambios de **precio** o **stock** escriben 1 sola fila (~70% menos escrituras).
+   - Lotes de hasta `250` productos (`BATCH_SIZE = 250`) y `ON CONFLICT(sync_uuid) DO UPDATE ... WHERE ... IS NOT excluded...`.
+   - En cortes temporales de red o errores HTTP 5xx/429, el POS reintenta automaticamente en `2, 5, 10 y 15 min` sin duplicar tareas ni gastar peticiones si el catalogo ya quedo al dia.
+5. **Autenticacion y seguridad gratuita:** usuario + PIN numerico de 6 digitos (hash en D1), JWT con `token_version` revocable desde *Configuracion -> Sistema -> Portal Catalogo Web Movil* (`CatalogoWebConfigCard.tsx`), `SYNC_API_KEY` cifrada en disco y rate limiting en D1 (`login_intentos`).
+6. **Escaner de codigo de barras e indicador de frescura:** escaneo desde camara en `web-consulta/src/components/BarcodeScanner.tsx` y etiqueta *"Actualizado hace X min"* en `ProductoCard.tsx`.
+7. **Nota sobre restauracion de respaldos:** si se restaura un respaldo antiguo de SQLite (`restaurar_base_datos`), el POS invalida la cache de configuracion y muestra un aviso para ejecutar **"Subida Completa"** desde *Configuracion -> Sistema* y realinear D1 con la base restaurada sin consumir escrituras de forma imprevista.
 
-### Por que esta opcion para este proyecto
+### Estado de implementacion
 
-- **No toca la operacion local:** el POS sigue usando SQLite sin depender de internet; si falla la nube, solo se pausa la consulta web.
-- **Costo \$0 real:** Pages (ilimitado en sitios estaticos), Workers (100k peticiones/dia), D1 (5 GB) y R2 (10 GB) quedan muy por debajo de los limites del plan Free para una ferreteria. Al llegar a un limite el servicio se bloquea, **no genera cobros**.
-- **Compatible con la Opcion B** (Workers + D1) de este documento: la misma infraestructura servira despues para el sync multi-sucursal.
-- **Sin servidor propio, sin IP publica, sin abrir puertos** en la red del local.
-
-### Pasos sugeridos
-
-- [ ] Crear proyecto Cloudflare (Pages + Worker + D1 o bucket R2 `catalogo`).
-- [ ] Agregar en Rust un comando `publicar_catalogo` (genera/sube el snapshot con los campos permitidos).
-- [ ] Disparar la publicacion al guardar/importar productos y al cerrar venta (debounce de 60-300 s).
-- [ ] Construir la PWA (React + Vite, reutilizando `ProductoCard`) con buscador, escaner y modo offline.
-- [ ] Configurar autenticacion (PIN por vendedor o Cloudflare Access) y limites de peticiones.
-- [ ] Alerta de uso en el panel de Cloudflare y prueba en celulares reales.
+- [x] Proyecto Cloudflare configurado (`cloudflare-worker/` con Worker + D1 + FTS5 + rate limiting).
+- [x] Motor en Rust (`src-tauri/src/cloud/catalogo.rs`) con comandos `publicar_catalogo`, `obtener_config_catalogo_web`, `guardar_config_catalogo_web` y `administrar_vendedor_web`.
+- [x] Disparo automatico con debounce (60-180 s), `max_wait` y reintento con backoff exponencial en todas las mutaciones de inventario/precios.
+- [x] PWA movil (`web-consulta/`) con buscador, cache local de 20 s, escaner de codigo de barras e indicador de frescura.
+- [x] Autenticacion por vendedor (PIN de 6 digitos, JWT revocable) y gestion desde la UI del POS (`CatalogoWebConfigCard.tsx`).
+- [ ] (Opcional) Configurar alertas de uso en el panel de Cloudflare si el volumen crece significativamente.

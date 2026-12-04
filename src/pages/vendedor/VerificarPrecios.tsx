@@ -1,16 +1,26 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { Eye, EyeOff, Search, ScanBarcode, X, PackageSearch } from "lucide-react";
+import {
+  Eye,
+  EyeOff,
+  Search,
+  ScanBarcode,
+  ShoppingCart,
+  X,
+  PackageSearch,
+} from "lucide-react";
 import { api, Producto } from "../../api/tauri";
 import { ProductoCard } from "../../components";
 import { useNavigate } from "react-router-dom";
 import { usePrecioCompraVisibility } from "./dashboard/hooks/usePrecioCompraVisibility";
+import { notify } from "../../utils/sileo";
 
 interface Props {
   isOpen?: boolean;
   onClose?: () => void;
   mostrarPrecioCompra?: boolean;
   onTogglePrecioCompra?: () => void;
+  onAgregarAlCarrito?: (producto: Producto) => void;
 }
 
 export default function VerificarPrecios({
@@ -18,6 +28,7 @@ export default function VerificarPrecios({
   onClose,
   mostrarPrecioCompra: mostrarPrecioCompraProp,
   onTogglePrecioCompra,
+  onAgregarAlCarrito,
 }: Props) {
   const [busqueda, setBusqueda] = useState("");
   const [productos, setProductos] = useState<Producto[]>([]);
@@ -267,14 +278,32 @@ export default function VerificarPrecios({
                 }`}
               >
                 {productos.map((prod) => (
-                  <ProductoCard
-                    key={prod.id}
-                    producto={prod}
-                    variant="detailed"
-                    showPriceType="all"
-                    showPrecioCompra={mostrarPrecioCompra}
-                    className="h-full"
-                  />
+                  <div key={prod.id} className="flex flex-col gap-2 h-full">
+                    <ProductoCard
+                      producto={prod}
+                      variant="detailed"
+                      showPriceType="all"
+                      showPrecioCompra={mostrarPrecioCompra}
+                      className="flex-1"
+                    />
+                    {onAgregarAlCarrito && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onAgregarAlCarrito(prod);
+                          notify.success({
+                            title: "Agregado al carrito",
+                            description: prod.nombre,
+                            duration: 2000,
+                          });
+                        }}
+                        className="w-full py-2.5 px-4 rounded-xl bg-violet-600 hover:bg-violet-500 active:bg-violet-700 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 border border-violet-400/30 transition-colors"
+                      >
+                        <ShoppingCart className="w-4 h-4" />
+                        <span>Agregar al carrito</span>
+                      </button>
+                    )}
+                  </div>
                 ))}
               </div>
             ) : error ? (

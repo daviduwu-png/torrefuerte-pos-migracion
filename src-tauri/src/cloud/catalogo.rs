@@ -3,8 +3,9 @@
 //! Principios de seguridad y rendimiento:
 //! - Solo lee y envía campos públicos de `producto` (NUNCA `precio_compra`, clientes ni tickets).
 //! - Libera el lock de SQLite antes de realizar peticiones HTTP para no bloquear ventas ni cortes.
-//! - Envía en lotes de 100 productos con `Authorization: Bearer <SYNC_API_KEY>` (cifrada en disco).
-//! - Soporta disparo automático con debounce (60–180 s) tras guardar/importar productos o cerrar venta.
+//! - Envía en lotes de 250 productos con `Authorization: Bearer <SYNC_API_KEY>` (cifrada en disco).
+//! - Soporta disparo automático con debounce (60–180 s) tras guardar/importar productos o cerrar venta,
+//!   con reintento automático (backoff exponencial) ante cortes temporales de red.
 
 use crate::commands::AppState;
 use crate::credentials::{load_catalogo_api_key, save_catalogo_api_key};
@@ -13,7 +14,7 @@ use crate::models::ApiResponse;
 use chrono::Utc;
 use rusqlite::params;
 use serde::{Deserialize, Serialize};
-use std::sync::atomic::{AtomicU64, AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 use tauri::{command, State};
@@ -23,12 +24,15 @@ const BATCH_SIZE: usize = 250;
 const MIN_DEBOUNCE_SECS: u64 = 60;
 const MAX_DEBOUNCE_SECS: u64 = 180;
 const DEFAULT_DEBOUNCE_SECS: u64 = 90;
+/// Esperas progresivas (2, 5, 10 y 15 min) para reintentar ante cortes temporales de red (costo $0)
+const RETRY_DELAYS_SECS: [u64; 4] = [120, 300, 600, 900];
 
 static DEBOUNCE_GEN: OnceLock<AtomicU64> = OnceLock::new();
 static LAST_FLUSHED_GEN: OnceLock<AtomicU64> = OnceLock::new();
 static FIRST_PENDING_SECS: OnceLock<AtomicU64> = OnceLock::new();
 /// 0 = desconocido, 1 = deshabilitado, 2 = habilitado (evita abrir SQLite/disco en cada venta)
 static ENABLED_CACHE: OnceLock<AtomicU8> = OnceLock::new();
+static RETRY_ACTIVE: OnceLock<AtomicBool> = OnceLock::new();
 static SYNC_LOCK: OnceLock<AsyncMutex<()>> = OnceLock::new();
 
 fn debounce_gen() -> &'static AtomicU64 {
@@ -45,6 +49,66 @@ fn first_pending_secs() -> &'static AtomicU64 {
 
 fn enabled_cache() -> &'static AtomicU8 {
     ENABLED_CACHE.get_or_init(|| AtomicU8::new(0))
+}
+
+fn retry_active() -> &'static AtomicBool {
+    RETRY_ACTIVE.get_or_init(|| AtomicBool::new(false))
+}
+
+/// Invalida la caché en memoria de configuración (ej. tras restaurar un respaldo de SQLite).
+pub fn invalidar_cache_config() {
+    enabled_cache().store(0, Ordering::Relaxed);
+}
+
+fn es_error_transitorio(err: &str) -> bool {
+    err.contains("Error de red")
+        || err.contains("HTTP 429")
+        || err.contains("HTTP 5")
+}
+
+/// Programa una única tarea de reintento con espera exponencial si falló una subida por red/5xx.
+/// Si ya existe un reintento activo o el catálogo queda al día por otra vía, no duplica peticiones.
+fn programar_reintento_con_backoff(db: Arc<Database>) {
+    if retry_active()
+        .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+        .is_err()
+    {
+        return;
+    }
+
+    tauri::async_runtime::spawn(async move {
+        for (idx, &wait_secs) in RETRY_DELAYS_SECS.iter().enumerate() {
+            eprintln!(
+                "[Catálogo Web] Reintento automático #{}/{} programado en {} s...",
+                idx + 1,
+                RETRY_DELAYS_SECS.len(),
+                wait_secs
+            );
+            tokio::time::sleep(Duration::from_secs(wait_secs)).await;
+
+            if enabled_cache().load(Ordering::Relaxed) == 1 {
+                break;
+            }
+
+            // Si los cambios ya fueron subidos por otra venta o sync manual,
+            // ejecutar_publicacion devuelve Ok con 0 peticiones HTTP.
+            match ejecutar_publicacion(db.clone(), false).await {
+                Ok(_) => break,
+                Err(err) => {
+                    eprintln!(
+                        "[Catálogo Web] Falló reintento #{}/{}: {}",
+                        idx + 1,
+                        RETRY_DELAYS_SECS.len(),
+                        err
+                    );
+                    if !es_error_transitorio(&err) {
+                        break;
+                    }
+                }
+            }
+        }
+        retry_active().store(false, Ordering::SeqCst);
+    });
 }
 
 fn sync_lock() -> &'static AsyncMutex<()> {
@@ -289,7 +353,7 @@ pub async fn ejecutar_publicacion(
         });
     }
 
-    // 2. Enviar por lotes de 100 hacia POST /api/sync/catalogo
+    // 2. Enviar por lotes de 250 (BATCH_SIZE) hacia POST /api/sync/catalogo
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(30))
         .build()
@@ -448,8 +512,11 @@ pub fn programar_publicacion(db: Arc<Database>) {
         first_pending_secs().store(0, Ordering::SeqCst);
         last_flushed_gen().store(latest_gen, Ordering::SeqCst);
 
-        if let Err(err) = ejecutar_publicacion(db, false).await {
+        if let Err(err) = ejecutar_publicacion(db.clone(), false).await {
             eprintln!("[Catálogo Web] Publicación diferida omitida/error: {}", err);
+            if es_error_transitorio(&err) {
+                programar_reintento_con_backoff(db);
+            }
         }
     });
 }

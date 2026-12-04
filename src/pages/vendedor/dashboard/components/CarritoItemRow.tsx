@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { X, Edit, Plus, Minus } from "lucide-react";
 import { CarritoItem } from "../types";
 import { esUnidadDecimal } from "../hooks/useCarrito";
@@ -6,6 +7,7 @@ interface CarritoItemRowProps {
   item: CarritoItem;
   onEliminar: (id: number) => void;
   onActualizarCantidad: (id: number, delta: number) => void;
+  onEstablecerCantidad: (id: number, cantidad: number) => void;
   onEditarPrecio: (id: number, precioActual: number) => void;
 }
 
@@ -13,10 +15,25 @@ export function CarritoItemRow({
   item,
   onEliminar,
   onActualizarCantidad,
+  onEstablecerCantidad,
   onEditarPrecio,
 }: CarritoItemRowProps) {
   const esDecimal = esUnidadDecimal(item.producto.tipo_medida);
   const step = esDecimal ? 0.25 : 1;
+  const [draftCantidad, setDraftCantidad] = useState(String(item.cantidad));
+
+  useEffect(() => {
+    setDraftCantidad(String(item.cantidad));
+  }, [item.cantidad]);
+
+  const confirmarCantidad = () => {
+    const parsed = parseFloat(draftCantidad.replace(",", "."));
+    if (Number.isFinite(parsed) && parsed > 0) {
+      onEstablecerCantidad(item.id, parsed);
+    } else {
+      setDraftCantidad(String(item.cantidad));
+    }
+  };
 
   return (
     <div className="glass-card p-3 sm:p-3.5 rounded-xl flex flex-col gap-2.5 group relative">
@@ -109,9 +126,34 @@ export function CarritoItemRow({
           >
             <Minus className="w-3.5 h-3.5" />
           </button>
-          <span className="px-2.5 text-center text-xs font-bold text-white min-w-[34px] font-mono tabular-nums">
-            {item.cantidad}
-          </span>
+          <input
+            type="text"
+            inputMode={esDecimal ? "decimal" : "numeric"}
+            value={draftCantidad}
+            onChange={(e) => {
+              const raw = e.target.value;
+              const regex = esDecimal ? /^[0-9]*[.,]?[0-9]*$/ : /^[0-9]*$/;
+              if (regex.test(raw)) {
+                setDraftCantidad(raw);
+              }
+            }}
+            onFocus={(e) => e.currentTarget.select()}
+            onBlur={confirmarCantidad}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                confirmarCantidad();
+                e.currentTarget.blur();
+              } else if (e.key === "Escape") {
+                e.preventDefault();
+                setDraftCantidad(String(item.cantidad));
+                e.currentTarget.blur();
+              }
+            }}
+            aria-label={`Cantidad de ${item.producto.nombre}`}
+            title="Haz clic para escribir cantidad directa"
+            className="w-12 px-1 text-center text-xs font-bold text-white bg-transparent rounded-md font-mono tabular-nums outline-none focus:bg-white/[0.08] focus:ring-1 focus:ring-violet-500/50 transition-colors"
+          />
           <button
             type="button"
             onClick={() => onActualizarCantidad(item.id, step)}

@@ -9,6 +9,7 @@ import {
 import { usePrecioCompraVisibility } from "./dashboard/hooks/usePrecioCompraVisibility";
 import { MetodoPago } from "./dashboard/types";
 import VerificarPrecios from "./VerificarPrecios";
+import { StyledSwal as Swal } from "../../utils/swal";
 
 export default function VendedorDashboard() {
   const {
@@ -16,6 +17,7 @@ export default function VendedorDashboard() {
     agregarAlCarrito,
     eliminarDelCarrito,
     actualizarCantidad,
+    establecerCantidad,
     editarPrecio,
     calcularTotal,
     vaciarCarrito,
@@ -24,6 +26,7 @@ export default function VendedorDashboard() {
   const {
     busqueda,
     resultados,
+    buscando,
     searchInputRef,
     buscarProducto,
     handleKeyDown,
@@ -55,6 +58,31 @@ export default function VendedorDashboard() {
     setDineroRecibido("");
     setMetodoPago("Efectivo");
   }, [vaciarCarrito]);
+
+  const handleVaciarCarrito = useCallback(async () => {
+    if (carrito.length === 0) return;
+    if (carrito.length === 1) {
+      vaciarCarrito();
+      setDineroRecibido("");
+      return;
+    }
+
+    const res = await Swal.fire({
+      icon: "warning",
+      title: "¿Vaciar carrito?",
+      text: `Se eliminarán ${carrito.length} artículos de la venta actual.`,
+      showCancelButton: true,
+      confirmButtonText: "Sí, vaciar",
+      cancelButtonText: "Cancelar",
+      confirmButtonColor: "#e11d48",
+    });
+
+    if (res.isConfirmed) {
+      vaciarCarrito();
+      setDineroRecibido("");
+      searchInputRef.current?.focus();
+    }
+  }, [carrito.length, vaciarCarrito, searchInputRef]);
 
   const focusSearch = useCallback(() => {
     searchInputRef.current?.focus();
@@ -119,6 +147,7 @@ export default function VendedorDashboard() {
         <BusquedaPanel
           busqueda={busqueda}
           resultados={resultados}
+          buscando={buscando}
           searchInputRef={searchInputRef}
           onBusquedaChange={buscarProducto}
           onLimpiarBusqueda={limpiarBusqueda}
@@ -134,9 +163,10 @@ export default function VendedorDashboard() {
           dineroRecibido={dineroRecibido}
           total={calcularTotal()}
           procesando={procesando}
-          onVaciarCarrito={vaciarCarrito}
+          onVaciarCarrito={handleVaciarCarrito}
           onEliminarItem={eliminarDelCarrito}
           onActualizarCantidad={actualizarCantidad}
+          onEstablecerCantidad={establecerCantidad}
           onEditarPrecio={editarPrecio}
           onMetodoPagoChange={setMetodoPago}
           onDineroRecibidoChange={setDineroRecibido}
@@ -149,6 +179,7 @@ export default function VendedorDashboard() {
         onClose={() => setIsVerificarPreciosOpen(false)}
         mostrarPrecioCompra={mostrarPrecioCompra}
         onTogglePrecioCompra={toggleMostrarPrecioCompra}
+        onAgregarAlCarrito={agregarAlCarrito}
       />
     </>
   );

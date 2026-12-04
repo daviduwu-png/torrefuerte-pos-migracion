@@ -1,10 +1,11 @@
-import { ScanBarcode, Search, X } from "lucide-react";
+import { Loader2, ScanBarcode, Search, X } from "lucide-react";
 import { ProductoCard } from "../../../../components";
 import { Producto } from "../types";
 
 interface BusquedaPanelProps {
   busqueda: string;
   resultados: Producto[];
+  buscando: boolean;
   searchInputRef: React.RefObject<HTMLInputElement | null>;
   onBusquedaChange: (query: string) => void;
   onLimpiarBusqueda: () => void;
@@ -17,6 +18,7 @@ interface BusquedaPanelProps {
 export function BusquedaPanel({
   busqueda,
   resultados,
+  buscando,
   searchInputRef,
   onBusquedaChange,
   onLimpiarBusqueda,
@@ -114,7 +116,18 @@ export function BusquedaPanel({
               </div>
             ))}
 
-            {busqueda && resultados.length === 0 && (
+            {busqueda && buscando && resultados.length === 0 && (
+              <div className="h-full min-h-[180px] flex flex-col items-center justify-center text-slate-400 p-6 text-center">
+                <div className="w-14 h-14 rounded-2xl bg-violet-500/12 border border-violet-500/25 flex items-center justify-center mb-3">
+                  <Loader2 className="w-6 h-6 text-violet-300 animate-spin" />
+                </div>
+                <p className="text-sm font-bold text-slate-200">
+                  Buscando...
+                </p>
+              </div>
+            )}
+
+            {busqueda && !buscando && resultados.length === 0 && (
               <div className="h-full min-h-[180px] flex flex-col items-center justify-center text-slate-500 p-6 text-center">
                 <div className="w-16 h-16 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center mb-3">
                   <Search className="w-7 h-7 text-slate-400" />
