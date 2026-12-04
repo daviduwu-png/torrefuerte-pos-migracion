@@ -12,6 +12,7 @@ interface CarritoPanelProps {
   onVaciarCarrito: () => void;
   onEliminarItem: (id: number) => void;
   onActualizarCantidad: (id: number, delta: number) => void;
+  onEstablecerCantidad: (id: number, cantidad: number) => void;
   onEditarPrecio: (id: number, precioActual: number) => void;
   onMetodoPagoChange: (metodo: MetodoPago) => void;
   onDineroRecibidoChange: (value: string) => void;
@@ -27,6 +28,7 @@ export function CarritoPanel({
   onVaciarCarrito,
   onEliminarItem,
   onActualizarCantidad,
+  onEstablecerCantidad,
   onEditarPrecio,
   onMetodoPagoChange,
   onDineroRecibidoChange,
@@ -87,6 +89,7 @@ export function CarritoPanel({
                 item={item}
                 onEliminar={onEliminarItem}
                 onActualizarCantidad={onActualizarCantidad}
+                onEstablecerCantidad={onEstablecerCantidad}
                 onEditarPrecio={onEditarPrecio}
               />
             ))

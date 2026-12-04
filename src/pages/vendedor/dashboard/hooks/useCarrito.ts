@@ -8,6 +8,7 @@ interface UseCarritoReturn {
   agregarAlCarrito: (producto: Producto) => void;
   eliminarDelCarrito: (id: number) => void;
   actualizarCantidad: (id: number, delta: number) => void;
+  establecerCantidad: (id: number, cantidad: number) => void;
   editarPrecio: (id: number, precioActual: number) => Promise<void>;
   calcularTotal: () => number;
   vaciarCarrito: () => void;
@@ -76,6 +77,20 @@ export function useCarrito(): UseCarritoReturn {
     });
   }, []);
 
+  const establecerCantidad = useCallback((id: number, cantidad: number) => {
+    if (!Number.isFinite(cantidad) || cantidad <= 0) return;
+    setCarrito((prev) =>
+      prev.map((i) => {
+        if (i.id !== id) return i;
+        const esDecimal = esUnidadDecimal(i.producto.tipo_medida);
+        const normalizada = esDecimal
+          ? Math.max(0.01, Number(cantidad.toFixed(4)))
+          : Math.max(1, Math.round(cantidad));
+        return { ...i, cantidad: normalizada };
+      }),
+    );
+  }, []);
+
   const editarPrecio = useCallback(async (id: number, precioActual: number) => {
     const { value: nuevoPrecio } = await Swal.fire({
       title: "Precio Preferencial",
@@ -132,6 +147,7 @@ export function useCarrito(): UseCarritoReturn {
     agregarAlCarrito,
     eliminarDelCarrito,
     actualizarCantidad,
+    establecerCantidad,
     editarPrecio,
     calcularTotal,
     vaciarCarrito,

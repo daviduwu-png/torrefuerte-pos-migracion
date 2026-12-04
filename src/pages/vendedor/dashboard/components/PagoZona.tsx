@@ -70,6 +70,11 @@ export function PagoZona({
   const diferencia = recibidoNum - total;
   const mostrarCambio =
     metodoPago === "Efectivo" && total > 0 && dineroRecibido.trim() !== "";
+  const billetesRapidos = [50, 100, 200, 500, 1000]
+    .filter((b) => b > total)
+    .slice(0, 2);
+  const totalExactoStr =
+    total > 0 ? String(Math.round(total * 100) / 100) : "";
 
   return (
     <div className="p-3.5 sm:p-4 border-t border-white/[0.08] bg-[#0A0A10] z-20 shrink-0 space-y-3">
@@ -131,8 +136,8 @@ export function PagoZona({
                   </span>
                 )}
               </div>
-              <div className="relative group">
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-base group-focus-within:text-violet-400 transition-colors">
+              <div className="flex items-center gap-1.5 bg-[#14141E] border border-white/10 rounded-xl px-3 h-[42px] focus-within:border-violet-500 focus-within:ring-2 focus-within:ring-violet-500/20 transition-all group">
+                <span className="text-slate-400 font-bold text-base group-focus-within:text-violet-400 transition-colors shrink-0">
                   $
                 </span>
                 <input
@@ -145,8 +150,29 @@ export function PagoZona({
                     }
                   }}
                   placeholder="0.00"
-                  className="w-full pl-8 pr-3 py-2 bg-[#14141E] border border-white/10 rounded-xl text-lg font-bold tabular-nums outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 text-white transition-all h-[42px]"
+                  className="flex-1 min-w-[70px] bg-transparent text-lg font-bold tabular-nums outline-none text-white"
                 />
+                {total > 0 && (
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => onDineroRecibidoChange(totalExactoStr)}
+                      className="px-2 py-1 rounded-lg text-[11px] font-bold bg-violet-500/15 hover:bg-violet-500/25 text-violet-200 border border-violet-500/30 transition-colors tabular-nums"
+                    >
+                      Exacto
+                    </button>
+                    {billetesRapidos.map((billete) => (
+                      <button
+                        key={billete}
+                        type="button"
+                        onClick={() => onDineroRecibidoChange(String(billete))}
+                        className="hidden sm:inline-flex px-2 py-1 rounded-lg text-[11px] font-bold font-mono bg-white/[0.04] hover:bg-white/[0.1] text-slate-300 hover:text-white border border-white/10 transition-colors tabular-nums"
+                      >
+                        ${billete.toLocaleString("en-US")}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             </>
           ) : (
